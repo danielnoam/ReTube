@@ -169,6 +169,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
         boolean isPlaylist = opener != null && opener.getPlaylistId() != null;
 
         mHeaderAdapter.setPlaylist(isPlaylist ? opener : null);
+        mHeaderAdapter.setSortable(isPlaylist && PlaylistSort.canSort(opener));
         applyToolbarTitleAlpha();
         mAdapter.setWatchLaterList(isPlaylist && WatchLaterTab.isWatchLaterPlaylist(opener.getPlaylistId())
                 ? mWatchLaterList : null);
@@ -250,6 +251,11 @@ public class MobileChannelUploadsActivity extends MobileActivity
             @Override
             public void onShuffle() {
                 shuffle();
+            }
+
+            @Override
+            public void onSort() {
+                sort();
             }
         });
 
@@ -358,6 +364,24 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
         mPresenter.onVideoItemLongClicked(video);
         return true;
+    }
+
+    /** NEWTUBE(playlist-sort): YouTube re-orders the playlist, then the list reloads from its new top. */
+    private void sort() {
+        Video opener = mPresenter != null ? mPresenter.getChannel() : null;
+        if (!PlaylistSort.canSort(opener)) {
+            return;
+        }
+
+        String playlistId = opener.getPlaylistId();
+        PlaylistSort.show(this, playlistId, () -> {
+            Video current = mPresenter != null ? mPresenter.getChannel() : null;
+            if (isDestroyed() || current == null || !playlistId.equals(current.getPlaylistId())) {
+                return;
+            }
+            mGrid.scrollToPosition(0);
+            mPresenter.reload(!mVideos.isEmpty());
+        });
     }
 
     /** Start from the first playable item, carrying this destination's playlist context. */

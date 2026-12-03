@@ -150,6 +150,28 @@
                 app:iconSize="22dp"
                 app:iconTint="@color/mobile_color_on_surface" />
 
+            <!-- NEWTUBE(playlist-sort): YouTube's own orders (PlaylistSort); only on the account's playlists. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mobile_channel_uploads_sort"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/mobile_color_subscribed_button"
+                android:contentDescription="@string/mobile_playlist_sort"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:visibility="gone"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_mobile_sort"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/mobile_color_on_surface"
+                tools:visibility="visible" />
+
         </LinearLayout>
 
     </LinearLayout>
