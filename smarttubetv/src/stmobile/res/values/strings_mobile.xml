@@ -37,6 +37,17 @@
     <string name="mobile_player_next">Next</string>
     <string name="mobile_playlist_play_all">Play all</string>
     <string name="mobile_playlist_shuffle">Shuffle</string>
+    <!-- NEWTUBE(playlist-sort): YouTube's own playlist orders, set on the account (PlaylistSort) -->
+    <string name="mobile_playlist_sort">Sort</string>
+    <string name="mobile_playlist_sort_title">Sort playlist</string>
+    <string name="mobile_playlist_sort_note">Changes the order on YouTube, on all your devices</string>
+    <string name="mobile_playlist_sort_added_newest">Date added (newest)</string>
+    <string name="mobile_playlist_sort_added_oldest">Date added (oldest)</string>
+    <string name="mobile_playlist_sort_popular">Most popular</string>
+    <string name="mobile_playlist_sort_published_newest">Date published (newest)</string>
+    <string name="mobile_playlist_sort_published_oldest">Date published (oldest)</string>
+    <string name="mobile_playlist_sorted">Sorted by %1$s</string>
+    <string name="mobile_playlist_sort_refused">YouTube only lets you sort playlists you made</string>
     <!-- Shown after Shuffle, because it also turns the player's repeat mode to shuffle -->
     <!-- Pinch-zoom hint chip, same copy as the YouTube app -->
     <string name="mobile_player_zoom_fill">Zoomed to fill</string>
