@@ -1382,7 +1382,12 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
 
-        mPresenter.onVideoItemSelected(video);
+        // A channel row on You > Channels skips "selected": that is the TV multi-grid's cue to load
+        // the channel's uploads into its second column, and the phone has only one grid, so the
+        // list was replaced by the uploads and Back from the channel came back to them (#181).
+        if (!isChannelListRow(video)) {
+            mPresenter.onVideoItemSelected(video);
+        }
 
         // A finished one plays with the rest of the downloads queued after it.
         if (download != null) {
@@ -1735,6 +1740,12 @@ public class MobileBrowseActivity extends MobileActivity
     /** NEWTUBE(playlists): a sign-in finished while this screen is in front. */
     private final MediaServiceManager.AccountChangeListener mCopyOfferListener =
             account -> runOnUiThread(() -> LocalCopyOffer.onAccountChanged(this));
+
+    /** Mirrors BrowsePresenter.belongsToChannelUploadsMultiGrid: a channel in the Channels list. */
+    private boolean isChannelListRow(Video video) {
+        return mPresenter.isMultiGridChannelUploadsSection()
+                && video.belongsToChannelUploads() && !video.hasVideo();
+    }
 
     private boolean isLocalSectionShowing() {
         return isLocalSection(mCurrentSectionId) && !mYouShowing;
