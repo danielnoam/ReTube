@@ -6,6 +6,7 @@ import android.app.Fragment;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.Lifecycle;
@@ -58,6 +59,16 @@ public class ViewManager {
      * rendering them inside the tiny PiP window.
      */
     private static WeakReference<Activity> sForegroundActivity = new WeakReference<>(null);
+    /**
+     * NEWTUBE(mini-expand-restart): the live touch player, registered by the touch flavor (never set
+     * on TV). Before Android 11 the system ignores REORDER_TO_FRONT on the app-context NEW_TASK
+     * launch below whenever the player is not the task root (ActivityStarter.setTaskFromIntentActivity
+     * sets mAddingToTask, and setTaskFromSourceRecord only reorders when it is false), so tapping the
+     * mini player stacked a second player that started the video again from 0:00 (upstream #184,
+     * Android 7.1). Launched from the player itself, the start has a source record and no NEW_TASK,
+     * which reorders on every version, the same way SystemPipBridge.restore expands the PiP task.
+     */
+    private static WeakReference<Activity> sPlayerActivity = new WeakReference<>(null);
     private final Context mContext;
     private final Map<Class<?>, Class<? extends Activity>> mViewMapping;
     private final Map<Class<? extends Activity>, Class<? extends Activity>> mParentMapping;
@@ -101,6 +112,18 @@ public class ViewManager {
     public static void unsetForegroundActivity(Activity activity) {
         if (sForegroundActivity.get() == activity) {
             sForegroundActivity = new WeakReference<>(null);
+        }
+    }
+
+    /** NEWTUBE(mini-expand-restart): see {@link #sPlayerActivity}. Call from the player's onCreate. */
+    public static void setPlayerActivity(Activity activity) {
+        sPlayerActivity = new WeakReference<>(activity);
+    }
+
+    /** NEWTUBE(mini-expand-restart): counterpart of {@link #setPlayerActivity}; only clears its own registration. */
+    public static void unsetPlayerActivity(Activity activity) {
+        if (sPlayerActivity.get() == activity) {
+            sPlayerActivity = new WeakReference<>(null);
         }
     }
 
@@ -249,6 +272,16 @@ public class ViewManager {
             }
 
             safeStartActivity(foreground, intent);
+            return;
+        }
+
+        Activity player = playerTarget ? sPlayerActivity.get() : null;
+
+        if (sReorderToFrontEnabled && Build.VERSION.SDK_INT < 30 && player != null
+                && !player.isFinishing() && !player.isDestroyed()) {
+            Intent intent = new Intent(player, activityClass)
+                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            safeStartActivity(player, intent);
             return;
         }
 
