@@ -16,10 +16,11 @@ prefers bug fixes over features.
 | aleixrodriala/newtube | main | Our upstream (NewTube). Last synced at 1.17.1 = `6f96a1b` |
 | aleixrodriala/MediaServiceCore | master | Upstream of our MSC fork |
 | yuliskov/MediaServiceCore | master | SmartTube's core, upstream of Aleix's MSC |
-| aleixrodriala/SharedModules | master | What ReTube's `SharedModules` submodule points at (no fork of our own yet) |
+| aleixrodriala/SharedModules | master | Upstream of our SharedModules fork |
 | yuliskov/SharedModules | master | Upstream of Aleix's SharedModules |
 | danielnoam/ReTube | main | Ours (the `danielnoam/newtube` path redirects) |
 | danielnoam/MediaServiceCore | master | Ours, the `MediaServiceCore` submodule |
+| danielnoam/SharedModules | master | Ours, the `SharedModules` submodule (since 2026-12-07) |
 
 ## Baselines
 
@@ -56,19 +57,19 @@ git -C yMSC show --stat --format='%s%n%b' <sha>      # size + intent of each com
 What does the fork lack? Fetch upstream into the fork's clone and diff the ranges:
 
 ```bash
-git clone -q --bare --filter=blob:none https://github.com/aleixrodriala/SharedModules.git aSM
+git clone -q --bare --filter=blob:none https://github.com/danielnoam/SharedModules.git aSM
 git -C aSM fetch -q https://github.com/yuliskov/SharedModules.git master:refs/y/master
 git -C aSM log --date=short --format='%h %ad %s' --no-merges --since=<date> master..refs/y/master
 ```
 
 Before calling a commit "missing", check the fork log (`refs/y/master..master`) for the same fix
-under another name. For example, Aleix's `2521380` already reverts the Rx pool the same way
+under another name, and for an `(cherry picked from commit ...)` line. For example, Aleix's `2521380` already reverts the Rx pool the same way
 yuliskov's `5b6b5d1` does.
 
 To test whether a candidate applies, use a normal (non-bare) clone:
 
 ```bash
-git clone -q https://github.com/aleixrodriala/SharedModules.git w && cd w
+git clone -q https://github.com/danielnoam/SharedModules.git w && cd w
 git config core.autocrlf false        # upstream build files are CRLF
 git fetch -q https://github.com/yuliskov/SharedModules.git master:refs/y/master
 git checkout -q -b t
@@ -78,8 +79,9 @@ for c in <shas>; do
 done
 ```
 
-For MediaServiceCore, compare against **our** fork (`https://github.com/danielnoam/mediaservicecore.git`),
-not Aleix's. Check whether the touched files even exist there (`git ls-tree -r --name-only master | grep ...`).
+For both submodules, compare against **our** forks (the SharedModules example above already does), not
+Aleix's. For MediaServiceCore that is `https://github.com/danielnoam/mediaservicecore.git`. Check whether
+the touched files even exist there (`git ls-tree -r --name-only master | grep ...`).
 Our fork has its own nsig warm-up (`MemoWarmup`, `V8Lane`), its own `PoTokenGate` layout, and the phone's
 `/player` order comes from `PhoneSourcePlanner`. So upstream PoToken, solver and client-order commits are
 usually N/A, and TV-only items (Lounge/casting, SABR live, TV tiles) are too.
@@ -92,7 +94,7 @@ usually N/A, and TV-only items (Lounge/casting, SABR live, TV tiles) are too.
 ```bash
 for t in is:issue is:pull-request; do
   for r in aleixrodriala/newtube aleixrodriala/MediaServiceCore aleixrodriala/SharedModules \
-           yuliskov/MediaServiceCore yuliskov/SharedModules danielnoam/ReTube danielnoam/MediaServiceCore; do
+           yuliskov/MediaServiceCore yuliskov/SharedModules danielnoam/ReTube danielnoam/MediaServiceCore danielnoam/SharedModules; do
     echo "== $r $t"
     gh api -X GET search/issues -f q="repo:$r $t updated:>=<last check date>" -f per_page=50 \
       --jq '.items[] | "\(.number) cr=\(.created_at[:10]) upd=\(.updated_at[:10]) \(.state) c=\(.comments) \(.title)"'
@@ -117,8 +119,7 @@ section per area:
 
 1. **aleixrodriala/newtube**: commits, new issues (bugs first), new PRs.
 2. **MediaServiceCore upstreams**: new commits or PRs, each with a port / skip / N/A verdict and a short reason.
-3. **SharedModules upstreams**: same. If there's anything to port, note that ReTube still points at
-   Aleix's SharedModules (until Daniel forks it), so a port first needs our own fork.
+3. **SharedModules upstreams**: same, compared against our fork (danielnoam/SharedModules).
 4. **Our repos**: open issues and PRs, plus any that changed.
 
 End with a short recommendation: what to port (bug fixes first) and how big each port is.
