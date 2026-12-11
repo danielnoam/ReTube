@@ -41,6 +41,7 @@ import java.util.List;
 public final class SettingsPages {
     public static final String ROOT = "root";
     public static final String GENERAL = "general";
+    public static final String DOWNLOAD_QUALITY = "download_quality";
     public static final String FEEDS = "feeds";
     public static final String FEEDS_TABS = "feeds_tabs";
     public static final String FEEDS_HIDDEN = "feeds_hidden";
@@ -76,6 +77,8 @@ public final class SettingsPages {
         switch (id) {
             case GENERAL:
                 return AppPages.general(context);
+            case DOWNLOAD_QUALITY:
+                return AppPages.downloadQuality(context);
             case FEEDS:
                 return AppPages.feeds(context);
             case FEEDS_TABS:

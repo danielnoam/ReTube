@@ -27,7 +27,9 @@ import io.reactivex.rxjava3.disposables.Disposable;
 /**
  * "Download" tapped: resolve the formats (the same single-flight /player fetch the player uses,
  * so from the watch page it is instant), then offer the rungs as one app dialog - the same
- * bottom sheet every other picker in the app is - and hand the choice to the service.
+ * bottom sheet every other picker in the app is - and hand the choice to the service. With a
+ * default quality list set (Settings > General > Downloads), the first quality of it the video
+ * offers starts at once instead, and only {@code choose} (a long press) opens the sheet.
  */
 public final class DownloadPicker {
     private static final long SLOW_FETCH_NOTICE_MS = 700;
@@ -40,6 +42,11 @@ public final class DownloadPicker {
     }
 
     public static void show(Context context, Video video) {
+        show(context, video, false);
+    }
+
+    /** {@code choose}: always open the sheet, even when a default quality is set. */
+    public static void show(Context context, Video video, boolean choose) {
         if (context == null || video == null || video.videoId == null) {
             return;
         }
@@ -60,7 +67,13 @@ public final class DownloadPicker {
                 MobileSnackbar.show(context, reason != null ? reason : context.getString(R.string.mobile_download_unavailable), null, null);
                 return;
             }
-            present(context, choice);
+            DownloadOption preferred = choose ? null
+                    : DownloadOptions.pickPreferred(choice.options, DownloadPrefs.getPreferredQualities(context));
+            if (preferred != null) {
+                start(context, choice, preferred);
+            } else {
+                present(context, choice);
+            }
         });
     }
 
@@ -89,29 +102,31 @@ public final class DownloadPicker {
         AppDialogPresenter dialog = AppDialogPresenter.instance(context);
 
         for (DownloadOption option : choice.options) {
-            boolean alreadyHere = choice.alreadyHere(option);
             dialog.appendSingleButton(UiOptionItem.from(choice.label(option), choice.description(option), optionItem -> {
                 dialog.closeDialog();
-                if (alreadyHere) {
-                    // NEWTUBE(snackbar): the same file is already on the device - say so rather
-                    // than queue a second copy under a "Download started".
-                    MobileSnackbar.show(context, context.getString(R.string.mobile_download_already_here),
-                            context.getString(R.string.mobile_download_view), () -> openDownloads(context));
-                    return;
-                }
-                DownloadItem item = choice.enqueue(option);
-                // NEWTUBE(snackbar): confirm with the size, and a way to the Downloads tab.
-                String size = DownloadOptions.formatBytes(option.totalBytes);
-                String started = size.isEmpty()
-                        ? context.getString(R.string.mobile_download_started)
-                        : context.getString(R.string.mobile_download_started_size, size);
-                MobileSnackbar.show(context, started,
-                        context.getString(R.string.mobile_download_view), () -> openDownloads(context));
-                rewordWhenDone(context, item, started, size);
+                start(context, choice, option);
             }));
         }
 
         dialog.showDialog(context.getString(R.string.dialog_download));
+    }
+
+    private static void start(Context context, Choice choice, DownloadOption option) {
+        if (choice.alreadyHere(option)) {
+            // NEWTUBE(snackbar): the same file is already on the device - say so rather
+            // than queue a second copy under a "Download started".
+            MobileSnackbar.show(context, context.getString(R.string.mobile_download_already_here),
+                    context.getString(R.string.mobile_download_view), () -> openDownloads(context));
+            return;
+        }
+        DownloadItem item = choice.enqueue(option);
+        // NEWTUBE(snackbar): confirm with the quality and size, and a way to the Downloads tab.
+        String size = DownloadOptions.formatBytes(option.totalBytes);
+        String what = size.isEmpty() ? choice.label(option) : choice.label(option) + MetaSeparator.DOT + size;
+        String started = context.getString(R.string.mobile_download_started_size, what);
+        MobileSnackbar.show(context, started,
+                context.getString(R.string.mobile_download_view), () -> openDownloads(context));
+        rewordWhenDone(context, item, started, what);
     }
 
     /**

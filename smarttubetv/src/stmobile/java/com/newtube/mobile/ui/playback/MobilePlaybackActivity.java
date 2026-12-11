@@ -134,6 +134,7 @@ import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.newtube.mobile.downloads.DownloadItem;
 import com.newtube.mobile.downloads.DownloadMenu;
 import com.newtube.mobile.downloads.DownloadOption;
+import com.newtube.mobile.downloads.DownloadPicker;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
 import com.newtube.mobile.ui.common.FrameGate;
@@ -1127,8 +1128,10 @@ public class MobilePlaybackActivity extends MobileActivity
                 openLocalSaveSheet();
             }
         });
-        // Download: the quality picker, or the download's own menu once it is on the device.
+        // Download: the quality picker (or the default quality, when one is set), or the
+        // download's own menu once it is on the device. A long press always opens the picker.
         mWatchDownload.setOnClickListener(v -> onDownloadTapped());
+        mWatchDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         DownloadRegistry.instance(this).addListener(mDownloadsListener);
 
         // Channel row (avatar + name/subs) opens the channel page; the Subscribe button inside
@@ -8637,6 +8640,15 @@ public class MobilePlaybackActivity extends MobileActivity
             return getString(R.string.mobile_download_retry);
         }
         return getString(R.string.mobile_download_badge_queued);
+    }
+
+    private boolean onDownloadLongPressed() {
+        Video video = getVideo();
+        if (!VideoDownloads.canDownload(video)) {
+            return false;
+        }
+        DownloadPicker.show(this, video, true);
+        return true;
     }
 
     private void onDownloadTapped() {

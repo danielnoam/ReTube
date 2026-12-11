@@ -319,4 +319,28 @@ public class DownloadOptionsTest {
         assertEquals(120 + ".mp4".length(), DownloadOptions.fileNameFor(longTitle, "abc", "mp4").length());
         assertFalse(DownloadOptions.fileNameFor("a\tb\nc:d|e", "abc", "mp4").matches(".*[\\t\\n:|].*"));
     }
+
+    @Test
+    public void preferredQualityTakesTheFirstListedRungTheVideoHas() {
+        List<MediaFormat> adaptive = Arrays.asList(
+                FakeMediaFormat.video("137", 1080, 2_500_000, 120_000_000),
+                FakeMediaFormat.video("135", 480, 800_000, 40_000_000),
+                AAC);
+        List<DownloadOption> options = DownloadOptions.build(adaptive, null);
+
+        assertEquals("480p", DownloadOptions.pickPreferred(options, Arrays.asList(720, 480, 1080)).qualityLabel);
+        assertEquals("1080p", DownloadOptions.pickPreferred(options, Arrays.asList(1080, 480)).qualityLabel);
+        assertTrue(DownloadOptions.pickPreferred(options,
+                Arrays.asList(2160, DownloadOptions.QUALITY_AUDIO, 1080)).isAudioOnly());
+        assertNull(DownloadOptions.pickPreferred(options, Arrays.asList(2160, 720)));
+        assertNull(DownloadOptions.pickPreferred(options, Collections.<Integer>emptyList()));
+    }
+
+    @Test
+    public void preferredQualityMatchesByLabelSoVerticalAndHighFrameRateRungsCount() {
+        FakeMediaFormat vertical = FakeMediaFormat.video("299", 1920, 4_000_000, 150_000_000).withQualityLabel("1080p60");
+        List<DownloadOption> options = DownloadOptions.build(Arrays.<MediaFormat>asList(vertical, AAC), null);
+
+        assertSame(vertical, DownloadOptions.pickPreferred(options, Collections.singletonList(1080)).video);
+    }
 }
