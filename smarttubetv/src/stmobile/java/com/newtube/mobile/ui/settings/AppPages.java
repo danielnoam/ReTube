@@ -43,24 +43,23 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The app-side pages of the phone Settings: General, Feeds (tabs, hidden videos, the video menu),
- * History and privacy, Backup. Every row here was checked against what the phone actually reads
- * (the 2026-10 audit); rows that only ever did something on a TV are not offered (their stored
- * values are left alone).
+ * The app-side pages of the phone Settings: Appearance, General, Downloads, Bottom bar and You,
+ * Hidden videos, the video menu, History and privacy, Backup. Every row here was checked against
+ * what the phone actually reads (the 2026-10 audit); rows that only ever did something on a TV
+ * are not offered (their stored values are left alone).
  */
 final class AppPages {
     private AppPages() {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // General
+    // Appearance, General, Downloads
     // ---------------------------------------------------------------------------------------------
 
-    static SettingsPages.Page general(Context context) {
+    static SettingsPages.Page appearance(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         GeneralData generalData = GeneralData.instance(context);
         MainUIData mainUIData = MainUIData.instance(context);
-        SearchData searchData = SearchData.instance(context);
 
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_theme))
                 .option(context.getString(R.string.mobile_theme_system), ThemeMode.SYSTEM)
@@ -74,23 +73,49 @@ final class AppPages {
                 ThemeMode::isPureBlack, on -> ThemeMode.setPureBlack(context, on))
                 .enabledWhen(() -> ThemeMode.get() != ThemeMode.LIGHT));
 
+        rows.add(interfaceSize(context, mainUIData));
+
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_24_hour),
+                context.getString(R.string.mobile_settings_24_hour_summary),
+                generalData::is24HourLocaleEnabled, generalData::set24HourLocaleEnabled).needsRestart());
+
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_card_buttons)));
+        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_thumbnails))
+                .option(context.getString(R.string.mobile_settings_thumbnails_default), ClickbaitRemover.THUMB_QUALITY_DEFAULT)
+                .option(context.getString(R.string.mobile_settings_thumbnails_start), ClickbaitRemover.THUMB_QUALITY_START)
+                .option(context.getString(R.string.mobile_settings_thumbnails_middle), ClickbaitRemover.THUMB_QUALITY_MIDDLE)
+                .option(context.getString(R.string.mobile_settings_thumbnails_end), ClickbaitRemover.THUMB_QUALITY_END)
+                .bind(mainUIData::getThumbQuality, mainUIData::setThumbQuality));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_card_watch_later), null,
+                () -> CardButtons.isWatchLaterOn(context), on -> CardButtons.setWatchLaterOn(context, on)));
+
+        rows.add(SettingsRow.divider());
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_video_menu),
+                () -> context.getString(R.string.mobile_settings_video_menu_summary), SettingsPages.FEEDS_MENU));
+
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_appearance), rows);
+    }
+
+    static SettingsPages.Page general(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        MainUIData mainUIData = MainUIData.instance(context);
+        SearchData searchData = SearchData.instance(context);
+
         LanguageSettingsPresenter language = LanguageSettingsPresenter.instance(context);
         rows.add(SettingsRow.fromRadio(language.createLanguageCategory(),
                 context.getString(R.string.mobile_settings_language)).needsRestart());
         rows.add(SettingsRow.fromRadio(language.createCountryCategory(),
                 context.getString(R.string.mobile_settings_country)).needsRestart());
 
-        rows.add(interfaceSize(context, mainUIData));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_original_titles),
+                context.getString(R.string.mobile_settings_original_titles_summary),
+                // NEWTUBE(#45): no longer turns DeArrow titles off - both can be on; DeArrow's
+                // crowd title wins and the original title is the fallback (Video.getTitle()).
+                mainUIData::isUnlocalizedTitlesEnabled, mainUIData::setUnlocalizedTitlesEnabled));
 
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_voice_search),
                 context.getString(R.string.mobile_settings_voice_search_summary),
                 searchData::isInstantVoiceSearchEnabled, searchData::setInstantVoiceSearchEnabled));
-
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_24_hour),
-                context.getString(R.string.mobile_settings_24_hour_summary),
-                generalData::is24HourLocaleEnabled, generalData::set24HourLocaleEnabled).needsRestart());
-
-        downloads(context, rows);
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_general), rows);
     }
@@ -99,17 +124,22 @@ final class AppPages {
      * Where downloads go (Movies/ReTube and Music/ReTube unless a folder is chosen, Android 8+:
      * DownloadFolders) and what they leave out.
      */
-    private static void downloads(Context context, List<SettingsRow> rows) {
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_downloads_header)));
+    static SettingsPages.Page downloads(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
         rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_download_quality),
                 () -> downloadQualitySummary(context), SettingsPages.DOWNLOAD_QUALITY));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_cut_sponsors),
                 context.getString(R.string.mobile_settings_download_cut_sponsors_summary),
                 () -> DownloadPrefs.isCutSponsorsEnabled(context),
                 on -> DownloadPrefs.setCutSponsorsEnabled(context, on)));
-        if (!DownloadFolders.isSupported()) {
-            return;
+        if (DownloadFolders.isSupported()) {
+            downloadFolders(context, rows);
         }
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_downloads_header), rows);
+    }
+
+    private static void downloadFolders(Context context, List<SettingsRow> rows) {
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_folders)));
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_download_folder_video),
                 () -> DownloadFolders.label(context, false), page -> page.pickDownloadFolder(false)));
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_download_folder_audio),
@@ -141,7 +171,7 @@ final class AppPages {
     }
 
     /** "1080p, 720p, Audio only", or "Ask every time" when none is on. */
-    private static CharSequence downloadQualitySummary(Context context) {
+    static CharSequence downloadQualitySummary(Context context) {
         List<Integer> preferred = DownloadPrefs.getPreferredQualities(context);
         if (preferred.isEmpty()) {
             return context.getString(R.string.mobile_settings_download_quality_ask);
@@ -262,39 +292,12 @@ final class AppPages {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Feeds
+    // Bottom bar and You
     // ---------------------------------------------------------------------------------------------
 
-    static SettingsPages.Page feeds(Context context) {
-        List<SettingsRow> rows = new ArrayList<>();
+    /** What You's Channels and Playlists rows and the pinned channels hold. */
+    private static void youChoices(Context context, List<SettingsRow> rows) {
         MainUIData mainUIData = MainUIData.instance(context);
-
-        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_tabs),
-                () -> context.getString(R.string.mobile_settings_tabs_summary), SettingsPages.FEEDS_TABS));
-        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_hidden),
-                () -> hiddenSummary(context), SettingsPages.FEEDS_HIDDEN));
-        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_video_menu),
-                () -> context.getString(R.string.mobile_settings_video_menu_summary), SettingsPages.FEEDS_MENU));
-
-        rows.add(SettingsRow.divider());
-
-        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_thumbnails))
-                .option(context.getString(R.string.mobile_settings_thumbnails_default), ClickbaitRemover.THUMB_QUALITY_DEFAULT)
-                .option(context.getString(R.string.mobile_settings_thumbnails_start), ClickbaitRemover.THUMB_QUALITY_START)
-                .option(context.getString(R.string.mobile_settings_thumbnails_middle), ClickbaitRemover.THUMB_QUALITY_MIDDLE)
-                .option(context.getString(R.string.mobile_settings_thumbnails_end), ClickbaitRemover.THUMB_QUALITY_END)
-                .bind(mainUIData::getThumbQuality, mainUIData::setThumbQuality));
-
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_card_buttons)));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_card_watch_later), null,
-                () -> CardButtons.isWatchLaterOn(context), on -> CardButtons.setWatchLaterOn(context, on)));
-        rows.add(SettingsRow.divider());
-
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_original_titles),
-                context.getString(R.string.mobile_settings_original_titles_summary),
-                // NEWTUBE(#45): no longer turns DeArrow titles off - both can be on; DeArrow's
-                // crowd title wins and the original title is the fallback (Video.getTitle()).
-                mainUIData::isUnlocalizedTitlesEnabled, mainUIData::setUnlocalizedTitlesEnabled));
 
         // On the phone these change what the feed holds, not its layout (both work): kept as choices.
         rows.add(SettingsRow.<Boolean>choice(context.getString(R.string.mobile_settings_pinned_channels))
@@ -318,8 +321,6 @@ final class AppPages {
                     mainUIData.setChannelCategorySorting(sorting);
                     BrowsePresenter.instance(context).updateChannelSorting();
                 }));
-
-        return new SettingsPages.Page(context.getString(R.string.mobile_settings_feeds), rows);
     }
 
     /** Which feeds exist, grouped the way the app shows them: bottom bar, You, Explore. */
@@ -347,6 +348,7 @@ final class AppPages {
         rows.add(startTab(context));
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_tabs_you)));
         addSectionToggles(context, rows, sections, you, true);
+        youChoices(context, rows);
         rows.add(SettingsRow.header(context.getString(R.string.mobile_you_explore)));
         // Everything else the section list offers (Trending, Music, Live, ...).
         List<Integer> listed = new ArrayList<>();
@@ -400,7 +402,7 @@ final class AppPages {
     }
 
     /** "Upcoming on Home" / "3 kinds of videos" / "Nothing hidden". */
-    private static CharSequence hiddenSummary(Context context) {
+    static CharSequence hiddenSummary(Context context) {
         MediaServiceData data = MediaServiceData.instance();
         int count = 0;
         for (int flag : HIDDEN_FLAGS) {

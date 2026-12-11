@@ -68,6 +68,7 @@ final class SettingsSearch {
      */
     private static final int[][] KEYWORDS = {
             {R.string.mobile_settings_account, R.string.mobile_settings_search_kw_account},
+            {R.string.mobile_settings_appearance, R.string.mobile_settings_search_kw_appearance},
             {R.string.mobile_theme, R.string.mobile_settings_search_kw_theme},
             {R.string.mobile_theme_pure_black, R.string.mobile_settings_search_kw_pure_black},
             {R.string.mobile_settings_country, R.string.mobile_settings_search_kw_country},
@@ -78,6 +79,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_video_menu, R.string.mobile_settings_search_kw_video_menu},
             {R.string.mobile_settings_channels_order, R.string.mobile_settings_search_kw_channels_order},
             {R.string.mobile_settings_watch_history, R.string.mobile_settings_search_kw_watch_history},
+            {R.string.mobile_settings_player_screen, R.string.mobile_settings_search_kw_player_screen},
             {R.string.mobile_settings_gesture_brightness, R.string.mobile_settings_search_kw_gesture_brightness},
             {R.string.mobile_settings_gesture_volume, R.string.mobile_settings_search_kw_gesture_volume},
             {R.string.mobile_settings_gesture_seek, R.string.mobile_settings_search_kw_gesture_seek},
@@ -95,6 +97,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_captions, R.string.mobile_settings_search_kw_captions},
             {R.string.content_block_provider, R.string.mobile_settings_search_kw_sponsorblock},
             {R.string.dearrow_provider, R.string.mobile_settings_search_kw_dearrow},
+            {R.string.mobile_settings_downloads_header, R.string.mobile_settings_search_kw_downloads},
             {R.string.mobile_settings_backup, R.string.mobile_settings_search_kw_backup},
             {R.string.mobile_settings_import, R.string.mobile_settings_search_kw_import},
             {R.string.mobile_settings_video_format, R.string.mobile_settings_search_kw_video_format},
@@ -115,7 +118,7 @@ final class SettingsSearch {
         /** The account row: its "page" is the accounts sheet. */
         final boolean account;
         final CharSequence title;
-        /** "Tabs and feeds › Hidden videos › Live streams": the pages and the group the row sits in. */
+        /** "Hidden videos › Live streams": the pages and the group the row sits in. */
         final String path;
         /** The icon of the top-level section the row belongs to. */
         @DrawableRes final int icon;

@@ -39,4 +39,7 @@
     <string name="mobile_settings_search_kw_gesture_volume">gestos volumen</string>
     <string name="mobile_settings_search_kw_gesture_seek">gestos adelantar retroceder saltar</string>
     <string name="mobile_settings_search_kw_clock">reloj hora pantalla completa</string>
+    <string name="mobile_settings_search_kw_appearance">aspecto diseño modo oscuro colores estilo</string>
+    <string name="mobile_settings_search_kw_downloads">sin conexión guardar descargar carpeta almacenamiento</string>
+    <string name="mobile_settings_search_kw_player_screen">gestos deslizar pantalla completa controles</string>
 </resources>

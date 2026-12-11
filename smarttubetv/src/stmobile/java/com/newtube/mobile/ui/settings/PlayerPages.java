@@ -71,6 +71,13 @@ final class PlayerPages {
                 .option(context.getString(R.string.mobile_settings_video_ends_close), PlayerConstants.PLAYBACK_MODE_CLOSE)
                 .bind(playerData::getPlaybackMode, playerData::setPlaybackMode));
 
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_queue_mode),
+                context.getString(R.string.mobile_settings_queue_mode_summary),
+                tweaks::isQueueRespectsPlaybackMode, tweaks::setQueueRespectsPlaybackMode));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_list_queue),
+                context.getString(R.string.mobile_settings_list_queue_summary),
+                tweaks::isSectionPlaylistEnabled, tweaks::setSectionPlaylistEnabled));
+
         boolean pip = Helpers.isPictureInPictureSupported(context);
         SettingsRow.Choice<Integer> background = SettingsRow.choice(context.getString(R.string.mobile_settings_background));
         if (pip) {
@@ -87,6 +94,9 @@ final class PlayerPages {
                     generalData.setBackgroundPlaybackShortcut(GeneralData.BACKGROUND_PLAYBACK_SHORTCUT_HOME);
                 }));
 
+        rows.add(sleepTimer(context, playerData));
+
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_speed)));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_remember_speed))
                 .option(context.getString(R.string.mobile_settings_remember_speed_channel), SPEED_PER_CHANNEL)
                 .option(context.getString(R.string.mobile_settings_remember_speed_video), SPEED_PER_VIDEO)
@@ -133,12 +143,6 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_natural_voice_summary),
                 tweaks::isAudioTimeStretchingEnabled, tweaks::setAudioTimeStretchingEnabled));
 
-        rows.add(sleepTimer(context, playerData));
-
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_audio_focus),
-                context.getString(R.string.mobile_settings_audio_focus_summary),
-                tweaks::isAudioFocusEnabled, tweaks::setAudioFocusEnabled));
-
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_resume)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_resume_short),
                 context.getString(R.string.mobile_settings_resume_short_summary),
@@ -146,6 +150,19 @@ final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_resume_live),
                 context.getString(R.string.mobile_settings_resume_live_summary),
                 tweaks::isRememberPositionOfLiveVideosEnabled, tweaks::setRememberPositionOfLiveVideosEnabled));
+
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_playback), rows);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Player screen
+    // ---------------------------------------------------------------------------------------------
+
+    /** What you see and touch while watching: gestures, the controls, the page under the video. */
+    static SettingsPages.Page playerScreen(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        PlayerData playerData = PlayerData.instance(context);
+        PlayerTweaksData tweaks = PlayerTweaksData.instance(context);
 
         // NEWTUBE(gestures): the optional player swipes (#12), on by default (PlayerGesturePrefs);
         // the fullscreen and minimize swipes are always on.
@@ -163,10 +180,17 @@ final class PlayerPages {
                 () -> PlayerGesturePrefs.isSeekSwipeOn(context),
                 on -> PlayerGesturePrefs.setSeekSwipeOn(context, on)));
 
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_controls)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_controls_on_next),
+                context.getString(R.string.mobile_settings_controls_on_next_summary),
+                tweaks::isPlayerUiOnNextEnabled, tweaks::setPlayerUiOnNextEnabled));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_chapter_popup),
+                context.getString(R.string.mobile_settings_chapter_popup_summary),
+                tweaks::isChapterNotificationEnabled, tweaks::setChapterNotificationEnabled));
+
         // NEWTUBE(clock): the time beside the title in fullscreen, where the status bar is hidden.
         // PlayerData's own clock pref (the TV's "Show clock in controls bar", on by default), which
         // the phone never read until now.
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_fullscreen)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_clock),
                 context.getString(R.string.mobile_settings_clock_summary),
                 playerData::isClockEnabled, playerData::setClockEnabled));
@@ -183,7 +207,7 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_paid_promotion_summary),
                 sponsorBlock::isPaidContentNotificationEnabled, sponsorBlock::setPaidContentNotificationEnabled));
 
-        return new SettingsPages.Page(context.getString(R.string.mobile_settings_playback), rows);
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_player_screen), rows);
     }
 
     private static final int SPEED_PER_CHANNEL = 0;
@@ -268,6 +292,9 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_loudness_summary),
                 tweaks::isPlayerAutoVolumeEnabled, tweaks::setPlayerAutoVolumeEnabled));
         rows.add(playerVolume(context, playerData));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_audio_focus),
+                context.getString(R.string.mobile_settings_audio_focus_summary),
+                tweaks::isAudioFocusEnabled, tweaks::setAudioFocusEnabled));
 
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_quality_data_saver_note)));
 
@@ -625,20 +652,6 @@ final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_live_hls),
                 context.getString(R.string.mobile_settings_live_hls_summary),
                 tweaks::isHlsStreamsForced, tweaks::setHlsStreamsForced));
-
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_player)));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_controls_on_next),
-                context.getString(R.string.mobile_settings_controls_on_next_summary),
-                tweaks::isPlayerUiOnNextEnabled, tweaks::setPlayerUiOnNextEnabled));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_list_queue),
-                context.getString(R.string.mobile_settings_list_queue_summary),
-                tweaks::isSectionPlaylistEnabled, tweaks::setSectionPlaylistEnabled));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_queue_mode),
-                context.getString(R.string.mobile_settings_queue_mode_summary),
-                tweaks::isQueueRespectsPlaybackMode, tweaks::setQueueRespectsPlaybackMode));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_chapter_popup),
-                context.getString(R.string.mobile_settings_chapter_popup_summary),
-                tweaks::isChapterNotificationEnabled, tweaks::setChapterNotificationEnabled));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_network)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_proxy),

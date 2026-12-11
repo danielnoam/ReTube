@@ -24,11 +24,15 @@
     <string name="mobile_settings_account_signed_out">Sin iniciar sesión · Inicia sesión para ver tus suscripciones</string>
     <string name="mobile_settings_account_switch">Cambiar o gestionar cuentas</string>
     <string name="mobile_settings_group_app">Aplicación</string>
-    <string name="mobile_settings_group_video">Vídeo y audio</string>
+    <string name="mobile_settings_group_video">Reproductor</string>
+    <string name="mobile_settings_group_features">Funciones</string>
     <string name="mobile_settings_group_other">Otros</string>
     <string name="mobile_settings_general">General</string>
-    <string name="mobile_settings_general_summary">Tema, idioma, pantalla de inicio</string>
-    <string name="mobile_settings_general_summary_value">Tema %1$s, idioma, pantalla de inicio</string>
+    <string name="mobile_settings_general_summary">Idioma, ubicación, búsqueda por voz</string>
+    <string name="mobile_settings_appearance_summary_value">Tema %1$s, miniaturas, menú de vídeo</string>
+    <string name="mobile_settings_appearance">Apariencia</string>
+    <string name="mobile_settings_player_screen">Pantalla del reproductor</string>
+    <string name="mobile_settings_player_screen_summary">Gestos, controles, bajo el vídeo</string>
     <string name="mobile_settings_theme_system_short">del sistema</string>
     <string name="mobile_settings_theme_light_short">claro</string>
     <string name="mobile_settings_theme_dark_short">oscuro</string>
@@ -38,7 +42,7 @@
     <string name="mobile_settings_privacy_summary">Historial de reproducciones y de búsqueda</string>
     <string name="mobile_settings_playback">Reproducción</string>
     <string name="mobile_settings_playback_summary">Reproducción automática, en segundo plano, velocidad</string>
-    <string name="mobile_settings_quality">Calidad de vídeo</string>
+    <string name="mobile_settings_quality">Calidad y sonido</string>
     <string name="mobile_settings_captions">Subtítulos</string>
     <string name="mobile_settings_captions_summary">Estilo, tamaño y posición</string>
     <string name="mobile_settings_sponsorblock_on">Activado · salta patrocinios e intros</string>
@@ -48,13 +52,13 @@
     <string name="mobile_settings_backup">Copia de seguridad</string>
     <string name="mobile_settings_backup_summary">Guarda tus ajustes en un archivo</string>
     <string name="mobile_settings_advanced">Avanzado</string>
-    <string name="mobile_settings_advanced_summary">Streaming, red y correcciones</string>
+    <string name="mobile_settings_advanced_summary">Streaming, red, cuentas</string>
     <string name="mobile_settings_about">Acerca de</string>
 
     <!-- General -->
     <string name="mobile_settings_language">Idioma</string>
     <string name="mobile_settings_country">Ubicación</string>
-    <string name="mobile_settings_start_screen">Pestaña de inicio</string>
+    <string name="mobile_settings_start_screen">Abrir la app en</string>
     <string name="mobile_settings_interface_size">Tamaño de la interfaz</string>
     <string name="mobile_settings_voice_search">Buscar por voz al instante</string>
     <string name="mobile_settings_voice_search_summary">Al abrir Buscar empieza a escuchar</string>
@@ -68,15 +72,16 @@
     <string name="mobile_settings_download_folder_default">%1$s (predeterminada)</string>
     <string name="mobile_settings_download_folder_internal">Almacenamiento interno</string>
     <string name="mobile_settings_download_folder_reset">Usar las carpetas predeterminadas</string>
+    <string name="mobile_settings_download_folders">Carpetas</string>
 
     <!-- Tabs and feeds -->
-    <string name="mobile_settings_tabs">Pestañas</string>
+    <string name="mobile_settings_tabs">Barra inferior y Tú</string>
     <string name="mobile_settings_tabs_summary">Elige qué aparece en la barra inferior y en Tú, y la pestaña con la que se abre la app</string>
     <string name="mobile_settings_tabs_bottom_bar">Barra inferior</string>
     <string name="mobile_settings_tabs_watch_later">Ver más tarde</string>
     <string name="mobile_settings_tabs_bar_note">Arrastra el asa de una pestaña para cambiar el orden de la barra. Admite cuatro pestañas más Tú; las que pasen de cuatro van a Tú.</string>
-    <string name="mobile_settings_card_buttons">Botones en las miniaturas</string>
-    <string name="mobile_settings_card_watch_later">Ver más tarde</string>
+    <string name="mobile_settings_card_buttons">Miniaturas</string>
+    <string name="mobile_settings_card_watch_later">Botón Ver más tarde</string>
     <string name="mobile_settings_tabs_you">Tú</string>
     <string name="mobile_settings_tabs_note">También puedes mantener pulsada una pestaña o una fila de Tú para moverla, renombrarla u ocultarla.</string>
     <string name="mobile_settings_hidden">Vídeos ocultos</string>
@@ -114,7 +119,7 @@
     <string name="mobile_settings_menu_usual_order">Orden habitual</string>
     <string name="mobile_settings_menu_usual_order_summary">Devuelve los elementos del menú a su sitio habitual</string>
     <string name="mobile_settings_menu_usual_order_done">Orden del menú restaurado</string>
-    <string name="mobile_settings_thumbnails">Miniaturas</string>
+    <string name="mobile_settings_thumbnails">Imagen de la miniatura</string>
     <string name="mobile_settings_thumbnails_default">La miniatura del autor</string>
     <string name="mobile_settings_thumbnails_start">Un fotograma del principio del vídeo</string>
     <string name="mobile_settings_thumbnails_middle">Un fotograma de la mitad del vídeo</string>
@@ -193,6 +198,8 @@
     <string name="mobile_settings_background_pip_desc">El vídeo sigue en una ventana pequeña</string>
     <string name="mobile_settings_background_audio_desc">Solo sigue sonando el audio</string>
     <string name="mobile_settings_remember_speed">Recordar la velocidad</string>
+    <string name="mobile_settings_speed">Velocidad</string>
+    <string name="mobile_settings_controls">Controles</string>
     <string name="mobile_settings_remember_speed_channel">Por canal</string>
     <string name="mobile_settings_remember_speed_video">Por vídeo</string>
     <string name="mobile_settings_remember_speed_all">La misma para todos los vídeos</string>
