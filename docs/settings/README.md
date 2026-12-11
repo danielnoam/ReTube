@@ -28,10 +28,10 @@ Settings
   Account                       name / email, or "Not signed in"; opens the accounts sheet
   App
     Appearance                  Theme · Pure black · Interface size · Use 24-hour time ·
-                                Thumbnails: Thumbnail picture · Watch later button · Video menu ›
-    General                     Language · Location · Original titles · Search by voice right away
-    Bottom bar and You          Bottom bar tabs (order, Watch later) · Open the app on · You sections ·
-                                Order of Channels / Playlists in You / Pinned channels show · Explore
+                                Layout: Bottom bar › · You tab › · Video menu › ·
+                                Thumbnails: Thumbnail picture · Watch later button
+    General                     Language · Location · Open the app on · Original titles ·
+                                Search by voice right away
     Hidden videos               Watched · Upcoming · Live · Remove watched videos from Watch later
     History and privacy         Watch history · Clear watch history · Don't keep search history ·
                                 Clear search history
@@ -54,7 +54,8 @@ Settings
 ```
 
 Reorganised 2026-12-11 (ReTube): pages are named for what they change. "Tabs and feeds" was split
-into Bottom bar and You, Hidden videos and rows on Appearance; Downloads and Player screen got their
+into Bottom bar and You tab (both under Appearance › Layout; "Open the app on" in General), Hidden
+videos and rows on Appearance; Downloads and Player screen got their
 own pages; Advanced's Player rows (controls on the next video, chapter pop-ups, the two queue rows)
 moved to where people look for them. Only rows moved: every row reads and writes the same pref.
 Page ids `feeds_tabs`, `feeds_hidden` and `feeds_menu` kept their names.
@@ -100,8 +101,8 @@ without touching the rest.
   `MaterialSharedAxis.X`. Not exported; opened from You › Settings (`MobileBrowseActivity.openSettings`).
   It is registered in `ViewManager` with Home as its parent: without the mapping, `addTop()` of a
   screen with no parent clears ViewManager's stack, and Back from Settings left the app.
-- `SettingsPages` (ids, the root page, About), `AppPages` (Appearance, General, Downloads, Bottom bar
-  and You, Hidden videos, Video menu, History and privacy, Backup), `PlayerPages` (Playback, Player
+- `SettingsPages` (ids, the root page, About), `AppPages` (Appearance, General, Downloads, Bottom bar,
+  You tab, Hidden videos, Video menu, History and privacy, Backup), `PlayerPages` (Playback, Player
   screen, Quality and sound, Captions,
   SponsorBlock and its marks page, DeArrow, Advanced). Each page is a static method that reads the
   prefs and returns rows. Page ids are strings, so a recreated activity (the theme switch recreates

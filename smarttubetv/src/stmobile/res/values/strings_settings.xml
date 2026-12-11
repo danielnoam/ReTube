@@ -30,8 +30,8 @@
     <string name="mobile_settings_group_features">Features</string>
     <string name="mobile_settings_group_other">Other</string>
     <string name="mobile_settings_general">General</string>
-    <string name="mobile_settings_general_summary">Language, location, voice search</string>
-    <string name="mobile_settings_appearance_summary_value">%1$s theme, thumbnails, video menu</string>
+    <string name="mobile_settings_general_summary">Language, location, the tab the app opens on</string>
+    <string name="mobile_settings_appearance_summary_value">%1$s theme, bottom bar, thumbnails</string>
     <string name="mobile_settings_appearance">Appearance</string>
     <string name="mobile_settings_player_screen">Player screen</string>
     <string name="mobile_settings_player_screen_summary">Gestures, controls, under the video</string>
@@ -97,8 +97,12 @@
     <string name="mobile_settings_download_subtitles_note">\"Same as the player\" is the language of the captions you last turned on, or your phone\'s language. Hold Download on a video to pick other subtitles for one download. Audio-only downloads never get subtitles, and with SponsorBlock cuts on, the subtitle times follow the shorter file.</string>
 
     <!-- Tabs and feeds -->
-    <string name="mobile_settings_tabs">Bottom bar and You</string>
-    <string name="mobile_settings_tabs_summary">Choose what shows in the bottom bar and in You, and the tab the app opens on</string>
+    <string name="mobile_settings_tabs">Bottom bar</string>
+    <string name="mobile_settings_tabs_summary">Which tabs show and their order</string>
+    <string name="mobile_settings_you_tab">You tab</string>
+    <string name="mobile_settings_you_tab_summary">Its sections, channels and playlists, Explore</string>
+    <string name="mobile_settings_you_sections">Sections</string>
+    <string name="mobile_settings_layout">Layout</string>
     <string name="mobile_settings_tabs_bottom_bar">Bottom bar</string>
     <string name="mobile_settings_tabs_watch_later">Watch later</string>
     <string name="mobile_settings_tabs_bar_note">Drag a tab by its handle to change the bar\'s order. The bar holds four tabs plus You; any after the fourth move to You.</string>
