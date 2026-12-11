@@ -27,30 +27,37 @@ every page, old and new, with uiautomator dumps and scrolling to the end.
 Settings
   Account                       name / email, or "Not signed in"; opens the accounts sheet
   App
-    General                     Theme · Pure black · Language · Location · Start screen · Interface size ·
-                                Search by voice right away · Use 24-hour time ·
-                                Downloads: Default quality › · Cut SponsorBlock segments · Video folder ·
-                                Audio folder · Use the default folders
-    Tabs and feeds              Tabs › · Hidden videos › · Video menu › · Thumbnails ·
-                                Original titles · Order of Channels in You
+    Appearance                  Theme · Pure black · Interface size · Use 24-hour time ·
+                                Thumbnails: Thumbnail picture · Watch later button · Video menu ›
+    General                     Language · Location · Original titles · Search by voice right away
+    Bottom bar and You          Bottom bar tabs (order, Watch later) · Open the app on · You sections ·
+                                Order of Channels / Playlists in You / Pinned channels show · Explore
+    Hidden videos               Watched · Upcoming · Live · Remove watched videos from Watch later
     History and privacy         Watch history · Clear watch history · Don't keep search history ·
                                 Clear search history
-    Stats                       its own screen (StatsFragment): watch time by day / week / month,
-                                streamed vs downloads, counts, top channels. Opt-in on first
-                                open; stored on the phone (LocalStats, retube_local_stats.xml),
-                                included in backups like the settings
-  Video and audio
-    Playback                    When a video ends · When you leave the app · speed · sleep timer ·
-                                audio focus · Resume · Fullscreen · Under the video
-    Video quality               Default quality (Auto or a cap: 2160p…360p) · loudness · volume
+  Player
+    Playback                    When a video ends · Queue follows it · Play the list you started from ·
+                                When you leave the app · Sleep timer · Speed · Resume
+    Player screen               Gestures · Controls (on the next video, chapter pop-ups, clock) ·
+                                Under the video
+    Quality and sound           Default quality · loudness · volume · Pause for other sounds
     Captions                    Style · Size · Distance from the bottom · per channel · Android's settings
+  Features
+    Downloads                   Default quality › · Cut SponsorBlock segments · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
     DeArrow                     Better titles · Better thumbnails
+    Stats                       its own screen (StatsFragment), opt-in, kept on the phone
   Other
-    Backup and restore          Back up now · Restore · Automatic backup
-    Advanced                    Streaming · Live streams · Player · Network · Accounts · Tabs and feeds
+    Backup and restore          Back up now · Restore · Automatic backup · Import subscriptions
+    Advanced                    Streaming · Live streams · Network · Accounts · Older feeds
     About                       updates · diagnostic log · star / share · source · license
 ```
+
+Reorganised 2026-12-11 (ReTube): pages are named for what they change. "Tabs and feeds" was split
+into Bottom bar and You, Hidden videos and rows on Appearance; Downloads and Player screen got their
+own pages; Advanced's Player rows (controls on the next video, chapter pop-ups, the two queue rows)
+moved to where people look for them. Only rows moved: every row reads and writes the same pref.
+Page ids `feeds_tabs`, `feeds_hidden` and `feeds_menu` kept their names.
 
 Things that are per video stay in the player, not here: quality for this video, audio track,
 speed, captions on/off, zoom (gear › More › Zoom / aspect ratio, or pinch).
@@ -93,8 +100,9 @@ without touching the rest.
   `MaterialSharedAxis.X`. Not exported; opened from You › Settings (`MobileBrowseActivity.openSettings`).
   It is registered in `ViewManager` with Home as its parent: without the mapping, `addTop()` of a
   screen with no parent clears ViewManager's stack, and Back from Settings left the app.
-- `SettingsPages` (ids, the root page, About), `AppPages` (General, Tabs and feeds and its three
-  sub-pages, History and privacy, Backup), `PlayerPages` (Playback, Video quality, Captions,
+- `SettingsPages` (ids, the root page, About), `AppPages` (Appearance, General, Downloads, Bottom bar
+  and You, Hidden videos, Video menu, History and privacy, Backup), `PlayerPages` (Playback, Player
+  screen, Quality and sound, Captions,
   SponsorBlock and its marks page, DeArrow, Advanced). Each page is a static method that reads the
   prefs and returns rows. Page ids are strings, so a recreated activity (the theme switch recreates
   it) rebuilds the same stack.
