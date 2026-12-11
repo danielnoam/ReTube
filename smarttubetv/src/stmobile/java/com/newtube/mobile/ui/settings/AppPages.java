@@ -43,7 +43,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The app-side pages of the phone Settings: Appearance, General, Downloads, Bottom bar and You,
+ * The app-side pages of the phone Settings: Appearance, General, Downloads, Bottom bar, You tab,
  * Hidden videos, the video menu, History and privacy, Backup. Every row here was checked against
  * what the phone actually reads (the 2026-10 audit); rows that only ever did something on a TV
  * are not offered (their stored values are left alone).
@@ -79,6 +79,14 @@ final class AppPages {
                 context.getString(R.string.mobile_settings_24_hour_summary),
                 generalData::is24HourLocaleEnabled, generalData::set24HourLocaleEnabled).needsRestart());
 
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_layout)));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_tabs),
+                () -> context.getString(R.string.mobile_settings_tabs_summary), SettingsPages.FEEDS_TABS));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_you_tab),
+                () -> context.getString(R.string.mobile_settings_you_tab_summary), SettingsPages.YOU_TAB));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_video_menu),
+                () -> context.getString(R.string.mobile_settings_video_menu_summary), SettingsPages.FEEDS_MENU));
+
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_card_buttons)));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_thumbnails))
                 .option(context.getString(R.string.mobile_settings_thumbnails_default), ClickbaitRemover.THUMB_QUALITY_DEFAULT)
@@ -89,9 +97,6 @@ final class AppPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_card_watch_later), null,
                 () -> CardButtons.isWatchLaterOn(context), on -> CardButtons.setWatchLaterOn(context, on)));
 
-        rows.add(SettingsRow.divider());
-        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_video_menu),
-                () -> context.getString(R.string.mobile_settings_video_menu_summary), SettingsPages.FEEDS_MENU));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_appearance), rows);
     }
@@ -106,6 +111,7 @@ final class AppPages {
                 context.getString(R.string.mobile_settings_language)).needsRestart());
         rows.add(SettingsRow.fromRadio(language.createCountryCategory(),
                 context.getString(R.string.mobile_settings_country)).needsRestart());
+        rows.add(startTab(context));
 
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_original_titles),
                 context.getString(R.string.mobile_settings_original_titles_summary),
@@ -292,7 +298,7 @@ final class AppPages {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Bottom bar and You
+    // Bottom bar, You tab
     // ---------------------------------------------------------------------------------------------
 
     /** What You's Channels and Playlists rows and the pinned channels hold. */
@@ -323,17 +329,12 @@ final class AppPages {
                 }));
     }
 
-    /** Which feeds exist, grouped the way the app shows them: bottom bar, You, Explore. */
+    /** The bottom bar's tabs: which are on and their order. */
     static SettingsPages.Page tabs(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         SidebarService sidebar = SidebarService.instance(context);
         Map<Integer, Integer> sections = sidebar.getDefaultSections();
 
-        int[] bottomBar = {MediaGroup.TYPE_HOME, MediaGroup.TYPE_SUBSCRIPTIONS, MediaGroup.TYPE_HISTORY, VideoDownloads.SECTION_ID};
-        int[] you = {MediaGroup.TYPE_USER_PLAYLISTS, MediaGroup.TYPE_MY_VIDEOS, MediaGroup.TYPE_CHANNEL_UPLOADS,
-                MediaGroup.TYPE_PLAYBACK_QUEUE, MediaGroup.TYPE_BLOCKED_CHANNELS};
-
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_tabs_bottom_bar)));
         java.util.function.Consumer<List<Integer>> onReorder = order -> TabOrder.set(context, order);
         for (int id : TabOrder.get(context)) {
             SettingsRow row = id == TabOrder.WATCH_LATER
@@ -345,8 +346,21 @@ final class AppPages {
             }
         }
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_tabs_bar_note)));
-        rows.add(startTab(context));
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_tabs_you)));
+
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_tabs), rows);
+    }
+
+    /** What the You tab lists: its own sections, then Explore (everything else the section list offers). */
+    static SettingsPages.Page youTab(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        SidebarService sidebar = SidebarService.instance(context);
+        Map<Integer, Integer> sections = sidebar.getDefaultSections();
+
+        int[] bottomBar = {MediaGroup.TYPE_HOME, MediaGroup.TYPE_SUBSCRIPTIONS, MediaGroup.TYPE_HISTORY, VideoDownloads.SECTION_ID};
+        int[] you = {MediaGroup.TYPE_USER_PLAYLISTS, MediaGroup.TYPE_MY_VIDEOS, MediaGroup.TYPE_CHANNEL_UPLOADS,
+                MediaGroup.TYPE_PLAYBACK_QUEUE, MediaGroup.TYPE_BLOCKED_CHANNELS};
+
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_you_sections)));
         addSectionToggles(context, rows, sections, you, true);
         youChoices(context, rows);
         rows.add(SettingsRow.header(context.getString(R.string.mobile_you_explore)));
@@ -368,7 +382,7 @@ final class AppPages {
         addSectionToggles(context, rows, sections, Arrays.copyOf(rest, count), false);
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_tabs_note)));
 
-        return new SettingsPages.Page(context.getString(R.string.mobile_settings_tabs), rows);
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_you_tab), rows);
     }
 
     private static void addSectionToggles(Context context, List<SettingsRow> rows, Map<Integer, Integer> sections,

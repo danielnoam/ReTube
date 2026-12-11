@@ -28,8 +28,8 @@
     <string name="mobile_settings_group_features">Funciones</string>
     <string name="mobile_settings_group_other">Otros</string>
     <string name="mobile_settings_general">General</string>
-    <string name="mobile_settings_general_summary">Idioma, ubicación, búsqueda por voz</string>
-    <string name="mobile_settings_appearance_summary_value">Tema %1$s, miniaturas, menú de vídeo</string>
+    <string name="mobile_settings_general_summary">Idioma, ubicación, la pestaña con la que se abre la app</string>
+    <string name="mobile_settings_appearance_summary_value">Tema %1$s, barra inferior, miniaturas</string>
     <string name="mobile_settings_appearance">Apariencia</string>
     <string name="mobile_settings_player_screen">Pantalla del reproductor</string>
     <string name="mobile_settings_player_screen_summary">Gestos, controles, bajo el vídeo</string>
@@ -75,8 +75,12 @@
     <string name="mobile_settings_download_folders">Carpetas</string>
 
     <!-- Tabs and feeds -->
-    <string name="mobile_settings_tabs">Barra inferior y Tú</string>
-    <string name="mobile_settings_tabs_summary">Elige qué aparece en la barra inferior y en Tú, y la pestaña con la que se abre la app</string>
+    <string name="mobile_settings_tabs">Barra inferior</string>
+    <string name="mobile_settings_tabs_summary">Qué pestañas aparecen y en qué orden</string>
+    <string name="mobile_settings_you_tab">Pestaña Tú</string>
+    <string name="mobile_settings_you_tab_summary">Sus secciones, canales y listas, Explorar</string>
+    <string name="mobile_settings_you_sections">Secciones</string>
+    <string name="mobile_settings_layout">Diseño</string>
     <string name="mobile_settings_tabs_bottom_bar">Barra inferior</string>
     <string name="mobile_settings_tabs_watch_later">Ver más tarde</string>
     <string name="mobile_settings_tabs_bar_note">Arrastra el asa de una pestaña para cambiar el orden de la barra. Admite cuatro pestañas más Tú; las que pasen de cuatro van a Tú.</string>
