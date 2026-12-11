@@ -75,6 +75,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_start_screen, R.string.mobile_settings_search_kw_start_screen},
             {R.string.mobile_settings_interface_size, R.string.mobile_settings_search_kw_interface_size},
             {R.string.mobile_settings_tabs, R.string.mobile_settings_search_kw_tabs},
+            {R.string.mobile_settings_you_tab, R.string.mobile_settings_search_kw_you_tab},
             {R.string.mobile_settings_hidden, R.string.mobile_settings_search_kw_hidden},
             {R.string.mobile_settings_video_menu, R.string.mobile_settings_search_kw_video_menu},
             {R.string.mobile_settings_channels_order, R.string.mobile_settings_search_kw_channels_order},

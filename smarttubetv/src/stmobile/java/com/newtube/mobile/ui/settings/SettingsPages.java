@@ -33,7 +33,7 @@ import java.util.List;
  * Settings
  *   [ Search settings ]          (SettingsSearchFragment: every row of every page)
  *   Account                      (the accounts sheet)
- *   App:      Appearance · General · Bottom bar and You · Hidden videos · History and privacy
+ *   App:      Appearance (› Bottom bar, You tab, Video menu) · General · Hidden videos · History and privacy
  *   Player:   Playback · Player screen · Quality and sound · Captions
  *   Features: Downloads · SponsorBlock · DeArrow · Stats (StatsFragment)
  *   Other:    Backup and restore · Advanced · About
@@ -46,6 +46,7 @@ public final class SettingsPages {
     public static final String DOWNLOADS = "downloads";
     public static final String DOWNLOAD_QUALITY = "download_quality";
     public static final String FEEDS_TABS = "feeds_tabs";
+    public static final String YOU_TAB = "you_tab";
     public static final String FEEDS_HIDDEN = "feeds_hidden";
     public static final String FEEDS_MENU = "feeds_menu";
     public static final String PRIVACY = "privacy";
@@ -88,6 +89,8 @@ public final class SettingsPages {
                 return AppPages.downloadQuality(context);
             case FEEDS_TABS:
                 return AppPages.tabs(context);
+            case YOU_TAB:
+                return AppPages.youTab(context);
             case FEEDS_HIDDEN:
                 return AppPages.hidden(context);
             case FEEDS_MENU:
@@ -138,8 +141,6 @@ public final class SettingsPages {
                 null, APPEARANCE).summary(() -> appearanceSummary(context)));
         rows.add(SettingsRow.page(R.drawable.ic_settings_general, context.getString(R.string.mobile_settings_general),
                 context.getString(R.string.mobile_settings_general_summary), GENERAL));
-        rows.add(SettingsRow.page(R.drawable.ic_settings_tabs, context.getString(R.string.mobile_settings_tabs),
-                context.getString(R.string.mobile_settings_tabs_summary), FEEDS_TABS));
         rows.add(SettingsRow.page(R.drawable.ic_settings_hidden, context.getString(R.string.mobile_settings_hidden),
                 null, FEEDS_HIDDEN).summary(() -> AppPages.hiddenSummary(context)));
         rows.add(SettingsRow.page(R.drawable.ic_settings_privacy, context.getString(R.string.mobile_settings_privacy),
