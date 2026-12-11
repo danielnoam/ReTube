@@ -33,7 +33,43 @@ import java.util.regex.Pattern;
  * streams (itag 18/22) are offered instead - those need no muxing.
  */
 public final class DownloadOptions {
+    /** The "Audio only" entry of a preferred-quality list; every other entry is a video height. */
+    public static final int QUALITY_AUDIO = 0;
+
+    private static final Pattern LEADING_NUMBER = Pattern.compile("^(\\d+)");
+
     private DownloadOptions() {
+    }
+
+    /**
+     * The first of {@code preferred} (heights like 1080, or {@link #QUALITY_AUDIO}) this video
+     * offers, or null when it offers none of them. A rung matches by the number of its quality
+     * label ("1080p60" is 1080), so a vertical video's 1080x1920 rung is its 1080p too.
+     */
+    @Nullable
+    public static DownloadOption pickPreferred(@Nullable List<DownloadOption> options, @Nullable List<Integer> preferred) {
+        if (options == null || preferred == null) {
+            return null;
+        }
+        for (int quality : preferred) {
+            for (DownloadOption option : options) {
+                if (quality == QUALITY_AUDIO ? option.isAudioOnly()
+                        : !option.isAudioOnly() && rungOf(option) == quality) {
+                    return option;
+                }
+            }
+        }
+        return null;
+    }
+
+    static int rungOf(DownloadOption option) {
+        if (option.qualityLabel != null) {
+            Matcher matcher = LEADING_NUMBER.matcher(option.qualityLabel);
+            if (matcher.find()) {
+                return Integer.parseInt(matcher.group(1));
+            }
+        }
+        return option.height;
     }
 
     public static List<DownloadOption> build(@Nullable List<MediaFormat> adaptiveFormats,

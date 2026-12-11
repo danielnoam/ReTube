@@ -27,6 +27,7 @@ import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.CardMenuMigration;
 import com.newtube.mobile.downloads.DownloadFolders;
+import com.newtube.mobile.downloads.DownloadOptions;
 import com.newtube.mobile.downloads.DownloadPrefs;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.TabOrder;
@@ -100,6 +101,8 @@ final class AppPages {
      */
     private static void downloads(Context context, List<SettingsRow> rows) {
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_downloads_header)));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_download_quality),
+                () -> downloadQualitySummary(context), SettingsPages.DOWNLOAD_QUALITY));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_cut_sponsors),
                 context.getString(R.string.mobile_settings_download_cut_sponsors_summary),
                 () -> DownloadPrefs.isCutSponsorsEnabled(context),
@@ -116,6 +119,47 @@ final class AppPages {
                     DownloadFolders.reset(context);
                     page.rebuild();
                 }).enabledWhen(() -> DownloadFolders.hasCustom(context)));
+    }
+
+    /**
+     * The default download quality: an ordered list like the bottom bar's tabs. Download starts
+     * the first quality that is on and that the video offers; with none on it asks every time.
+     */
+    static SettingsPages.Page downloadQuality(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_quality_note)));
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_quality_order)));
+        java.util.function.Consumer<List<Integer>> onReorder = order -> DownloadPrefs.setQualityOrder(context, order);
+        for (int quality : DownloadPrefs.getQualityOrder(context)) {
+            rows.add(SettingsRow.toggle(downloadQualityLabel(context, quality), null,
+                    () -> DownloadPrefs.isQualityOn(context, quality),
+                    on -> DownloadPrefs.setQualityOn(context, quality, on))
+                    .reorderable(quality, onReorder));
+        }
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_quality_hold)));
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_download_quality), rows);
+    }
+
+    /** "1080p, 720p, Audio only", or "Ask every time" when none is on. */
+    private static CharSequence downloadQualitySummary(Context context) {
+        List<Integer> preferred = DownloadPrefs.getPreferredQualities(context);
+        if (preferred.isEmpty()) {
+            return context.getString(R.string.mobile_settings_download_quality_ask);
+        }
+        StringBuilder summary = new StringBuilder();
+        for (int quality : preferred) {
+            if (summary.length() > 0) {
+                summary.append(", ");
+            }
+            summary.append(downloadQualityLabel(context, quality));
+        }
+        return summary;
+    }
+
+    private static String downloadQualityLabel(Context context, int quality) {
+        return quality == DownloadOptions.QUALITY_AUDIO
+                ? context.getString(R.string.mobile_download_audio_only)
+                : quality + "p";
     }
 
     /**
