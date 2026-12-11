@@ -5044,6 +5044,17 @@ public class MobilePlaybackActivity extends MobileActivity
     private final TextureView.SurfaceTextureListener mVideoTextureListener = new TextureView.SurfaceTextureListener() {
         @Override
         public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
+            if (mSessionTexture != null && !MiniPlayerBridge.isUsable(mSessionTexture)) {
+                // #123: the session texture was released behind our back. Adopting it would throw
+                // ("Cannot setSurfaceTexture to a released SurfaceTexture") and the codec's surface
+                // is dead anyway: start a new session on this texture instead.
+                logPip("surface-available session-released: new session texture");
+                if (mSessionSurface != null) {
+                    mSessionSurface.release();
+                    mSessionSurface = null;
+                }
+                mSessionTexture = null;
+            }
             if (mSessionTexture == null) {
                 // Very first availability: adopt this texture for the whole session.
                 mSessionTexture = texture;
@@ -8039,6 +8050,16 @@ public class MobilePlaybackActivity extends MobileActivity
         @Override
         public void onCommentVideoLink(String videoId) {
             onRelatedClicked(Video.from(videoId));
+        }
+
+        @Override
+        public void onCommentAuthor(String channelId) {
+            // #190: the same route as the watch page's channel row (openCurrentChannel); the
+            // "@handle" id resolves like a youtube.com/@handle link.
+            Video channel = new Video();
+            channel.channelId = channelId;
+            MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
+            MediaServiceManager.chooseChannelPresenter(MobilePlaybackActivity.this, channel);
         }
 
         @Override
