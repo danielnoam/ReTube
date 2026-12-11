@@ -45,6 +45,7 @@ public final class SettingsPages {
     public static final String GENERAL = "general";
     public static final String DOWNLOADS = "downloads";
     public static final String DOWNLOAD_QUALITY = "download_quality";
+    public static final String DOWNLOAD_SUBTITLES = "download_subtitles";
     public static final String FEEDS_TABS = "feeds_tabs";
     public static final String FEEDS_HIDDEN = "feeds_hidden";
     public static final String FEEDS_MENU = "feeds_menu";
@@ -86,6 +87,8 @@ public final class SettingsPages {
                 return AppPages.downloads(context);
             case DOWNLOAD_QUALITY:
                 return AppPages.downloadQuality(context);
+            case DOWNLOAD_SUBTITLES:
+                return AppPages.downloadSubtitles(context);
             case FEEDS_TABS:
                 return AppPages.tabs(context);
             case FEEDS_HIDDEN:

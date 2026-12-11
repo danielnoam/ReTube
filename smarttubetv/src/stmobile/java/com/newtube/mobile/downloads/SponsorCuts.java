@@ -100,6 +100,22 @@ final class SponsorCuts {
         return shift;
     }
 
+    /**
+     * Where a time of the uncut video lands in the cut file: earlier by every cut before it, and a
+     * time inside a cut lands where that cut was taken out.
+     */
+    long mapUs(long timeUs) {
+        for (long[] cut : mCuts) {
+            if (timeUs < cut[0]) {
+                break;
+            }
+            if (timeUs < cut[1]) {
+                return cut[0] - shiftAt(cut[0]);
+            }
+        }
+        return timeUs - shiftAt(timeUs);
+    }
+
     long totalUs() {
         return shiftAt(Long.MAX_VALUE);
     }

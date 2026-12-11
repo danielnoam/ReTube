@@ -378,6 +378,10 @@
     <string name="mobile_download_unavailable">Este vídeo no se puede descargar</string>
     <string name="mobile_download_unavailable_live">Los directos no se pueden descargar</string>
     <string name="mobile_download_audio_only">Solo audio</string>
+    <string name="mobile_download_subtitles">Subtítulos</string>
+    <string name="mobile_download_subtitles_off">Sin subtítulos</string>
+    <string name="mobile_download_subtitles_auto">%1$s (automáticos)</string>
+    <string name="mobile_download_subtitles_translated">%1$s (traducción automática)</string>
     <string name="mobile_download_already">ya descargado</string>
     <string name="mobile_download_state_queued">Esperando para descargar</string>
     <string name="mobile_download_state_downloading">Descargando · %1$d%% · %2$s de %3$s</string>

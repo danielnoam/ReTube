@@ -80,6 +80,21 @@
     <string name="mobile_settings_download_folder_internal">Internal storage</string>
     <string name="mobile_settings_download_folder_reset">Use the default folders</string>
     <string name="mobile_settings_download_folders">Folders</string>
+    <string name="mobile_settings_download_subtitles">Subtitles</string>
+    <string name="mobile_settings_download_subtitles_off">Off</string>
+    <string name="mobile_settings_download_subtitles_summary_auto">%1$s, auto-generated if needed</string>
+    <string name="mobile_settings_download_subtitles_save">Save subtitles with videos</string>
+    <string name="mobile_settings_download_subtitles_save_summary">An .srt file with the same name, next to the video. VLC, MX Player and ReTube pick it up.</string>
+    <string name="mobile_settings_download_subtitles_language">Language</string>
+    <string name="mobile_settings_download_subtitles_like_player">Same as the player</string>
+    <string name="mobile_settings_download_subtitles_all">Every language</string>
+    <string name="mobile_settings_download_subtitles_all_summary">Every language the creator uploaded</string>
+    <string name="mobile_settings_download_subtitles_fallback">When the video has none in that language</string>
+    <string name="mobile_settings_download_subtitles_auto">Use auto-generated subtitles</string>
+    <string name="mobile_settings_download_subtitles_auto_summary">YouTube\'s speech captions</string>
+    <string name="mobile_settings_download_subtitles_translate">Use an auto-translation</string>
+    <string name="mobile_settings_download_subtitles_translate_summary">YouTube\'s machine translation from another language</string>
+    <string name="mobile_settings_download_subtitles_note">\"Same as the player\" is the language of the captions you last turned on, or your phone\'s language. Hold Download on a video to pick other subtitles for one download. Audio-only downloads never get subtitles, and with SponsorBlock cuts on, the subtitle times follow the shorter file.</string>
 
     <!-- Tabs and feeds -->
     <string name="mobile_settings_tabs">Bottom bar and You</string>

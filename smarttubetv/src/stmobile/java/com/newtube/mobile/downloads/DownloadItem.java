@@ -2,9 +2,12 @@ package com.newtube.mobile.downloads;
 
 import androidx.annotation.Nullable;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -49,6 +52,10 @@ public final class DownloadItem {
     @Nullable public volatile String fileName;
     @Nullable public volatile String thumbPath;
     public volatile long durationMs;
+    /** Which caption tracks to save ({@link SubtitlePicker} spec); null = none. */
+    @Nullable public volatile String subtitleSpec;
+    /** The caption tracks saved with the finished file. */
+    public volatile List<DownloadSubtitles.Saved> subtitles = Collections.emptyList();
     /** Short, user-facing failure reason (already localized) or null. */
     @Nullable public volatile String error;
 
@@ -138,6 +145,10 @@ public final class DownloadItem {
         json.putOpt("thumbPath", thumbPath);
         json.put("durationMs", durationMs);
         json.putOpt("error", error);
+        json.putOpt("subtitleSpec", subtitleSpec);
+        if (!subtitles.isEmpty()) {
+            json.put("subtitles", new JSONArray(DownloadSubtitles.toJson(subtitles)));
+        }
         return json;
     }
 
@@ -157,6 +168,8 @@ public final class DownloadItem {
         item.thumbPath = optString(json, "thumbPath");
         item.durationMs = json.optLong("durationMs", 0);
         item.error = optString(json, "error");
+        item.subtitleSpec = optString(json, "subtitleSpec");
+        item.subtitles = DownloadSubtitles.fromJson(json.optJSONArray("subtitles"));
         return item;
     }
 

@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
@@ -19,6 +20,7 @@ import com.newtube.mobile.ui.browse.MobileBrowseActivity;
 import com.newtube.mobile.ui.common.MetaSeparator;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -108,7 +110,49 @@ public final class DownloadPicker {
             }));
         }
 
+        appendSubtitles(context, dialog, choice);
+
         dialog.showDialog(context.getString(R.string.dialog_download));
+    }
+
+    /**
+     * The sheet's Subtitles choice for this one download, preset from Settings > Downloads >
+     * Subtitles: Off, the settings' pick when the video has it, and every track the video carries
+     * (the creator's, then the auto-generated one). Audio-only downloads ignore it.
+     */
+    private static void appendSubtitles(Context context, AppDialogPresenter dialog, Choice choice) {
+        List<SubtitleTrack> offered = new ArrayList<>();
+        for (SubtitleTrack track : choice.tracks) {
+            if (track.kind != SubtitleTrack.KIND_TRANSLATED) {
+                offered.add(track);
+            }
+        }
+        if (offered.isEmpty()) {
+            return;
+        }
+        String preset = choice.subtitleSpec;
+        List<SubtitleTrack> presetTracks = SubtitlePicker.pick(choice.tracks, preset);
+        List<OptionItem> items = new ArrayList<>();
+        items.add(UiOptionItem.from(context.getString(R.string.mobile_download_subtitles_off),
+                option -> choice.subtitleSpec = null, presetTracks.isEmpty()));
+        boolean presetListed = presetTracks.size() == 1 && offered.contains(presetTracks.get(0));
+        if (!presetTracks.isEmpty() && !presetListed) {
+            // "Every language" or a translation: one row for the whole preset.
+            StringBuilder label = new StringBuilder();
+            for (SubtitleTrack track : presetTracks) {
+                if (label.length() > 0) {
+                    label.append(", ");
+                }
+                label.append(DownloadSubtitles.label(context, track));
+            }
+            items.add(UiOptionItem.from(label, option -> choice.subtitleSpec = preset, true));
+        }
+        for (SubtitleTrack track : offered) {
+            String spec = SubtitlePicker.track(track);
+            items.add(UiOptionItem.from(DownloadSubtitles.label(context, track),
+                    option -> choice.subtitleSpec = spec, presetListed && presetTracks.get(0) == track));
+        }
+        dialog.appendRadioCategory(context.getString(R.string.mobile_download_subtitles), items);
     }
 
     private static void start(Context context, Choice choice, DownloadOption option) {
@@ -140,9 +184,14 @@ public final class DownloadPicker {
         @Nullable private final String mAuthor;
         private final String mThumb;
         final List<DownloadOption> options;
+        /** The video's caption tracks, and the ones a video download saves (settings, or the sheet). */
+        final List<SubtitleTrack> tracks;
+        @Nullable String subtitleSpec;
 
         Choice(Context context, Video video, MediaItemFormatInfo info, List<DownloadOption> options) {
             mContext = context;
+            tracks = DownloadSubtitles.tracksOf(info);
+            subtitleSpec = DownloadSubtitles.defaultSpec(context);
             mVideoId = video.videoId;
             // The format info carries the canonical title/author; the card may only have a partial one.
             String title = video.getTitle() != null ? video.getTitle() : info.getTitle();
@@ -182,6 +231,9 @@ public final class DownloadPicker {
 
         DownloadItem enqueue(DownloadOption option) {
             DownloadItem item = DownloadItem.create(mVideoId, mTitle, mAuthor, mThumb, option);
+            if (!option.isAudioOnly() && !SubtitlePicker.pick(tracks, subtitleSpec).isEmpty()) {
+                item.subtitleSpec = subtitleSpec;
+            }
             MobileDownloadService.enqueue(mContext, item);
             return item;
         }
