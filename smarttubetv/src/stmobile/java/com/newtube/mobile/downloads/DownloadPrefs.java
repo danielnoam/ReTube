@@ -6,12 +6,21 @@ import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Download behaviour switches (Settings > General > Downloads). */
+/** Download behaviour switches (Settings > Downloads). */
 public final class DownloadPrefs {
     private static final String PREFS_NAME = "retube_download_prefs";
     private static final String KEY_CUT_SPONSORS = "cut_sponsor_segments";
     private static final String KEY_QUALITY_ORDER = "quality_order";
     private static final String KEY_QUALITY_ON = "quality_on";
+    private static final String KEY_SUBTITLES = "subtitles";
+    private static final String KEY_SUBTITLE_LANGUAGE = "subtitle_language";
+    private static final String KEY_SUBTITLE_AUTO = "subtitle_auto";
+    private static final String KEY_SUBTITLE_TRANSLATE = "subtitle_translate";
+
+    /** {@link #getSubtitleLanguage}: the language last picked in the player's captions. */
+    public static final String SUBTITLES_LIKE_PLAYER = "player";
+    /** {@link #getSubtitleLanguage}: every language the creator uploaded. */
+    public static final String SUBTITLES_ALL = "all";
 
     /** The rows of the default-quality list: video heights, tallest first, then audio only. */
     public static final int[] QUALITIES = {2160, 1440, 1080, 720, 480, 360, 240, 144, DownloadOptions.QUALITY_AUDIO};
@@ -26,6 +35,42 @@ public final class DownloadPrefs {
 
     public static void setCutSponsorsEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_CUT_SPONSORS, enabled).apply();
+    }
+
+    /** Save subtitles next to downloaded videos. Off by default. */
+    public static boolean isSubtitlesEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_SUBTITLES, false);
+    }
+
+    public static void setSubtitlesEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SUBTITLES, enabled).apply();
+    }
+
+    /** {@link #SUBTITLES_LIKE_PLAYER}, {@link #SUBTITLES_ALL} or a language code. */
+    public static String getSubtitleLanguage(Context context) {
+        return prefs(context).getString(KEY_SUBTITLE_LANGUAGE, SUBTITLES_LIKE_PLAYER);
+    }
+
+    public static void setSubtitleLanguage(Context context, String language) {
+        prefs(context).edit().putString(KEY_SUBTITLE_LANGUAGE, language).apply();
+    }
+
+    /** Fall back to YouTube's auto-generated track. On by default. */
+    public static boolean isSubtitleAutoEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_SUBTITLE_AUTO, true);
+    }
+
+    public static void setSubtitleAutoEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SUBTITLE_AUTO, enabled).apply();
+    }
+
+    /** Fall back to a machine translation. Off by default. */
+    public static boolean isSubtitleTranslateEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_SUBTITLE_TRANSLATE, false);
+    }
+
+    public static void setSubtitleTranslateEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SUBTITLE_TRANSLATE, enabled).apply();
     }
 
     /** Every quality, in the order the user arranged them (on or off). */

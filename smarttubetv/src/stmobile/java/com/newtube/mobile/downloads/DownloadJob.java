@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -306,7 +307,8 @@ final class DownloadJob {
         MediaMuxer muxer = null;
         try {
             muxer = mStorage.openMuxer(target, mItem.webm);
-            long durationMs = MediaMuxHelper.mux(videoPart, audioPart, muxer, sponsorCuts(),
+            SponsorCuts cuts = MediaMuxHelper.cutsFor(videoPart, sponsorCuts());
+            long durationMs = MediaMuxHelper.mux(videoPart, audioPart, muxer, cuts,
                     (timeUs, durationUs) -> !mItem.cancelRequested);
             muxer.release();
             muxer = null;
@@ -314,6 +316,7 @@ final class DownloadJob {
                 writeTags(target);
             }
             mStorage.commit(target);
+            saveSubtitles(target, fileName, cuts);
             mItem.durationMs = durationMs;
             mItem.outputUri = target.uri.toString();
             mItem.fileName = fileName;
@@ -335,6 +338,27 @@ final class DownloadJob {
             }
             throw e instanceof IOException ? (IOException) e : new IOException("mux failed", e);
         }
+    }
+
+    /**
+     * The caption tracks this download asked for, as .srt files next to the video and in the
+     * app's own folder. A video without them, or a track that fails, still makes a good download.
+     */
+    private void saveSubtitles(DownloadStorage.Target target, String fileName, SponsorCuts cuts) {
+        mItem.subtitles = Collections.emptyList();
+        if (mItem.isAudioOnly() || mItem.subtitleSpec == null || mItem.subtitleSpec.isEmpty()) {
+            return;
+        }
+        List<SubtitleTrack> tracks;
+        try {
+            tracks = DownloadSubtitles.tracksOf(YouTubeMediaItemService.instance()
+                    .getFormatInfoObserve(mItem.videoId).blockingFirst());
+        } catch (RuntimeException e) {
+            NetPath.log("download subtitles video=" + mItem.videoId + " none (" + e.getMessage() + ")");
+            return;
+        }
+        mItem.subtitles = DownloadSubtitles.save(mContext, mItem, tracks, cuts::mapUs, mFetcher, mStorage, target,
+                mStorage.displayName(target, fileName));
     }
 
     /**
@@ -447,6 +471,7 @@ final class DownloadJob {
                     //noinspection ResultOfMethodCallIgnored
                     new File(other.thumbPath).delete();
                 }
+                DownloadSubtitles.delete(mContext, other);
                 mRegistry.remove(other);
             }
         }

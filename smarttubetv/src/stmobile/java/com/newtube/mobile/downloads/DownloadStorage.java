@@ -3,6 +3,7 @@ package com.newtube.mobile.downloads;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
 import android.media.MediaMuxer;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -10,6 +11,7 @@ import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -18,7 +20,9 @@ import com.liskovsoft.sharedutils.helpers.FileHelpers;
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 
 /**
  * Where finished downloads live, and how they are opened, shared and deleted.
@@ -155,6 +159,89 @@ final class DownloadStorage {
             }
         } else if (target.file != null) {
             MediaScannerConnection.scanFile(mContext, new String[]{target.file.getAbsolutePath()}, null, null);
+        }
+    }
+
+    /**
+     * The name the published file actually got: MediaStore and document providers rename a file
+     * whose name is taken ("Title (1).mp4"), and a sidecar file must share that name.
+     */
+    String displayName(Target target, String requested) {
+        if (target.file != null) {
+            return target.file.getName();
+        }
+        try (Cursor cursor = mContext.getContentResolver().query(target.uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && !name.isEmpty()) {
+                    return name;
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "display name unavailable: " + e.getMessage());
+        }
+        return requested;
+    }
+
+    /**
+     * A small file next to a published video (its subtitles), in the same folder: the chosen
+     * folder, the MediaStore folder ({@code Movies/ReTube}; Android 11+ takes subtitles there,
+     * earlier versions may refuse), or the legacy folder. Null when it can't be written there.
+     */
+    @Nullable
+    Uri writeSidecar(Target video, String fileName, String mime, byte[] bytes) {
+        ContentResolver resolver = mContext.getContentResolver();
+        try {
+            if (video.file != null) {
+                File file = uniqueFile(video.file.getParentFile(), fileName);
+                try (OutputStream out = new FileOutputStream(file)) {
+                    out.write(bytes);
+                }
+                MediaScannerConnection.scanFile(mContext, new String[]{file.getAbsolutePath()}, null, null);
+                return Uri.fromFile(file);
+            }
+            Uri uri;
+            boolean pending = false;
+            if (DocumentsContract.isDocumentUri(mContext, video.uri) && !MediaStore.AUTHORITY.equals(video.uri.getAuthority())) {
+                Uri tree = DownloadFolders.get(mContext, false);
+                if (tree == null) {
+                    return null;
+                }
+                Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                uri = DocumentsContract.createDocument(resolver, dir, mime, fileName);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies" + File.separator + FOLDER);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = resolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
+                pending = true;
+            } else {
+                return null;
+            }
+            if (uri == null) {
+                return null;
+            }
+            try (OutputStream out = resolver.openOutputStream(uri, "w")) {
+                if (out == null) {
+                    throw new IOException("no stream");
+                }
+                out.write(bytes);
+            } catch (IOException | RuntimeException e) {
+                delete(uri.toString());
+                throw e;
+            }
+            if (pending) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                resolver.update(uri, values, null, null);
+            }
+            return uri;
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "sidecar " + fileName + " not written: " + e.getMessage());
+            return null;
         }
     }
 

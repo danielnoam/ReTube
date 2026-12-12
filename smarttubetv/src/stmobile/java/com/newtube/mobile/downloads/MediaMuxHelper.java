@@ -43,15 +43,20 @@ final class MediaMuxHelper {
     }
 
     /**
-     * @param cuts time ranges to leave out; with a video track they are first shrunk to its
-     *             keyframes ({@link SponsorCuts#snappedTo}) and applied to both tracks alike
+     * The cuts a file with this video part can take: shrunk to its keyframes
+     * ({@link SponsorCuts#snappedTo}). An audio-only file is cut exactly.
+     */
+    static SponsorCuts cutsFor(@Nullable File videoPart, SponsorCuts cuts) throws IOException {
+        return !cuts.isEmpty() && videoPart != null ? cuts.snappedTo(keyframesOf(videoPart)) : cuts;
+    }
+
+    /**
+     * @param cuts time ranges to leave out, applied to both tracks alike; with a video track they
+     *             must already be shrunk to its keyframes ({@link #cutsFor})
      * @return the media duration in ms (less what was cut) when the tracks report it, else 0
      */
     static long mux(@Nullable File videoPart, @Nullable File audioPart, MediaMuxer muxer, SponsorCuts cuts,
                     Progress progress) throws IOException {
-        if (!cuts.isEmpty() && videoPart != null) {
-            cuts = cuts.snappedTo(keyframesOf(videoPart));
-        }
         Track video = videoPart != null ? Track.open(videoPart, "video/", VIDEO_BUFFER_BYTES) : null;
         // A progressive stream (no separate audio part) carries its audio in the same file.
         Track audio = audioPart != null ? Track.open(audioPart, "audio/", AUDIO_BUFFER_BYTES)

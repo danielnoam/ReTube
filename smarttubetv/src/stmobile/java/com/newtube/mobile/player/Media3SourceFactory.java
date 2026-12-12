@@ -1202,14 +1202,40 @@ public class Media3SourceFactory {
         if (isLocalUri(uri)) {
             // NEWTUBE(downloads): a downloaded file. The HTTP/cache tiers cannot open content://
             // or file:// - DefaultDataSource routes those to the content and file readers.
-            return new ProgressiveMediaSource.Factory(new DefaultDataSource.Factory(mContext))
-                    .createMediaSource(MediaItem.fromUri(uri));
+            DataSource.Factory local = new DefaultDataSource.Factory(mContext);
+            MediaSource file = new ProgressiveMediaSource.Factory(local).createMediaSource(MediaItem.fromUri(uri));
+            return withDownloadedSubtitles(file, local, uri);
         }
 
         return new ProgressiveMediaSource.Factory(
                         gate != null ? cachedOver(gate.wrap(mHttpDataSourceFactory)) : mCachedDataSourceFactory)
                 .setLoadErrorHandlingPolicy(newLoadErrorPolicy())
                 .createMediaSource(MediaItem.fromUri(uri));
+    }
+
+    /** NEWTUBE(downloads): the .srt tracks saved with a download, as the CC button's tracks. */
+    private MediaSource withDownloadedSubtitles(MediaSource file, DataSource.Factory local, Uri uri) {
+        java.util.List<com.newtube.mobile.downloads.DownloadSubtitles.Saved> saved =
+                com.newtube.mobile.downloads.DownloadSubtitles.forOutput(mContext, uri.toString());
+        if (saved.isEmpty()) {
+            return file;
+        }
+        java.util.ArrayList<MediaSource> sources = new java.util.ArrayList<>();
+        sources.add(file);
+        for (com.newtube.mobile.downloads.DownloadSubtitles.Saved subtitle : saved) {
+            androidx.media3.common.Format format = new androidx.media3.common.Format.Builder()
+                    .setId("download:" + subtitle.path.hashCode())
+                    .setSampleMimeType(androidx.media3.common.MimeTypes.APPLICATION_SUBRIP)
+                    .setLanguage(subtitle.language).setLabel(subtitle.label).build();
+            try {
+                sources.add(androidx.media3.exoplayer.source.SabrSubtitleSourceFactory.create(
+                        local, format, Uri.fromFile(new java.io.File(subtitle.path))));
+            } catch (IllegalArgumentException e) {
+                Log.w(TAG, "downloaded subtitle skipped: " + e.getMessage());
+            }
+        }
+        NetPath.log("download playback subtitles=" + (sources.size() - 1));
+        return sources.size() == 1 ? file : new MergingMediaSource(sources.toArray(new MediaSource[0]));
     }
 
     private static boolean isLocalUri(Uri uri) {

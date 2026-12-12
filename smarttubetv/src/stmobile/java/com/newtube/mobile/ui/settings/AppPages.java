@@ -29,6 +29,7 @@ import com.newtube.mobile.CardMenuMigration;
 import com.newtube.mobile.downloads.DownloadFolders;
 import com.newtube.mobile.downloads.DownloadOptions;
 import com.newtube.mobile.downloads.DownloadPrefs;
+import com.newtube.mobile.downloads.DownloadSubtitles;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.TabOrder;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
@@ -138,6 +139,8 @@ final class AppPages {
                 context.getString(R.string.mobile_settings_download_cut_sponsors_summary),
                 () -> DownloadPrefs.isCutSponsorsEnabled(context),
                 on -> DownloadPrefs.setCutSponsorsEnabled(context, on)));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_download_subtitles),
+                () -> downloadSubtitlesSummary(context), SettingsPages.DOWNLOAD_SUBTITLES));
         if (DownloadFolders.isSupported()) {
             downloadFolders(context, rows);
         }
@@ -174,6 +177,88 @@ final class AppPages {
         }
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_quality_hold)));
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_download_quality), rows);
+    }
+
+    /**
+     * Subtitles saved with video downloads: whether, which language, and what stands in when the
+     * video has no track of that language. The download sheet can still change it per download.
+     */
+    static SettingsPages.Page downloadSubtitles(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_subtitles_save),
+                context.getString(R.string.mobile_settings_download_subtitles_save_summary),
+                () -> DownloadPrefs.isSubtitlesEnabled(context),
+                on -> DownloadPrefs.setSubtitlesEnabled(context, on)));
+
+        SettingsRow.Choice<String> language = SettingsRow.<String>choice(
+                context.getString(R.string.mobile_settings_download_subtitles_language))
+                .option(context.getString(R.string.mobile_settings_download_subtitles_like_player),
+                        DownloadSubtitles.languageName(DownloadSubtitles.playerLanguage(context)),
+                        DownloadPrefs.SUBTITLES_LIKE_PLAYER)
+                .option(context.getString(R.string.mobile_settings_download_subtitles_all),
+                        context.getString(R.string.mobile_settings_download_subtitles_all_summary),
+                        DownloadPrefs.SUBTITLES_ALL);
+        for (String code : subtitleLanguages()) {
+            language.option(DownloadSubtitles.languageName(code), code);
+        }
+        rows.add(language.bind(() -> DownloadPrefs.getSubtitleLanguage(context),
+                value -> DownloadPrefs.setSubtitleLanguage(context, value))
+                .summary(() -> subtitleLanguageLabel(context))
+                .enabledWhen(() -> DownloadPrefs.isSubtitlesEnabled(context)));
+
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_subtitles_fallback)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_subtitles_auto),
+                context.getString(R.string.mobile_settings_download_subtitles_auto_summary),
+                () -> DownloadPrefs.isSubtitleAutoEnabled(context),
+                on -> DownloadPrefs.setSubtitleAutoEnabled(context, on))
+                .enabledWhen(() -> DownloadPrefs.isSubtitlesEnabled(context)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_subtitles_translate),
+                context.getString(R.string.mobile_settings_download_subtitles_translate_summary),
+                () -> DownloadPrefs.isSubtitleTranslateEnabled(context),
+                on -> DownloadPrefs.setSubtitleTranslateEnabled(context, on))
+                .enabledWhen(() -> DownloadPrefs.isSubtitlesEnabled(context)
+                        && !DownloadPrefs.SUBTITLES_ALL.equals(DownloadPrefs.getSubtitleLanguage(context))));
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_subtitles_note)));
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_download_subtitles), rows);
+    }
+
+    /** "Off", "English, auto-generated if needed", "Every language". */
+    static CharSequence downloadSubtitlesSummary(Context context) {
+        if (!DownloadPrefs.isSubtitlesEnabled(context)) {
+            return context.getString(R.string.mobile_settings_download_subtitles_off);
+        }
+        String language = subtitleLanguageLabel(context);
+        if (DownloadPrefs.SUBTITLES_ALL.equals(DownloadPrefs.getSubtitleLanguage(context))) {
+            return language;
+        }
+        return DownloadPrefs.isSubtitleAutoEnabled(context)
+                ? context.getString(R.string.mobile_settings_download_subtitles_summary_auto, language)
+                : language;
+    }
+
+    private static String subtitleLanguageLabel(Context context) {
+        String language = DownloadPrefs.getSubtitleLanguage(context);
+        if (DownloadPrefs.SUBTITLES_ALL.equals(language)) {
+            return context.getString(R.string.mobile_settings_download_subtitles_all);
+        }
+        if (DownloadPrefs.SUBTITLES_LIKE_PLAYER.equals(language)) {
+            return DownloadSubtitles.languageName(DownloadSubtitles.playerLanguage(context));
+        }
+        return DownloadSubtitles.languageName(language);
+    }
+
+    /** Two-letter language codes, sorted by their name in the app's language. */
+    private static List<String> subtitleLanguages() {
+        List<String> codes = new ArrayList<>();
+        for (String code : java.util.Locale.getISOLanguages()) {
+            if (code.length() == 2 && !DownloadSubtitles.languageName(code).equalsIgnoreCase(code)) {
+                codes.add(code);
+            }
+        }
+        java.text.Collator collator = java.text.Collator.getInstance();
+        java.util.Collections.sort(codes, (a, b) -> collator.compare(DownloadSubtitles.languageName(a),
+                DownloadSubtitles.languageName(b)));
+        return codes;
     }
 
     /** "1080p, 720p, Audio only", or "Ask every time" when none is on. */
