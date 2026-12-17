@@ -1345,8 +1345,14 @@ public class MobilePlaybackActivity extends MobileActivity
         mPlayer.addAnalyticsListener(new com.newtube.mobile.player.VideoRungLog());
         if (BuildConfig.DEBUG) {
             mPlayer.addAnalyticsListener(new androidx.media3.exoplayer.util.EventLogger());
-            mPlayer.addAnalyticsListener(new NetPathLoadListener(this));
-        } else if (BuildConfig.BENCHMARK) {
+            mPlayer.addAnalyticsListener(new NetPathLoadListener(this, false));
+        } else {
+            // Settings › Developer › Player events: the same two taps in every other build, silent
+            // unless a recording asks for them (a volatile read per event otherwise).
+            mPlayer.addAnalyticsListener(new DevLogEventLogger());
+            mPlayer.addAnalyticsListener(new NetPathLoadListener(this, true));
+        }
+        if (!BuildConfig.DEBUG && BuildConfig.BENCHMARK) {
             // Release-like timing evidence without verbose per-chunk/debug transport logging.
             mPlayer.addListener(new Player.Listener() {
                 private boolean tracksLogged;
@@ -9655,20 +9661,44 @@ public class MobilePlaybackActivity extends MobileActivity
         return false;
     }
 
+    /** media3's EventLogger, writing only while Settings › Developer records player events. */
+    private static final class DevLogEventLogger extends androidx.media3.exoplayer.util.EventLogger {
+        @Override
+        protected void logd(String msg) {
+            if (com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER)) {
+                super.logd(msg);
+            }
+        }
+
+        @Override
+        protected void loge(String msg) {
+            if (com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER)) {
+                super.loge(msg);
+            }
+        }
+    }
+
     /**
      * NEWTUBE(diagnostics): debug-only per-chunk load logging under tag {@code NetPath}. media3's
      * stock {@code EventLogger} prints loadError only - loadStarted/loadCompleted (bytes, duration,
      * media position per chunk) never reach logcat with it. One dense line per event:
      * {@code load[S|C|X|E] <dataType>/<trackType> <uri-tail> bytes=<n> ms=<n> pos=<n>}
      * (S=started, C=completed, X=canceled, E=error; E appends the exception class+message).
-     * Registered next to EventLogger in {@link #createPlayerObjects()} behind the same
-     * {@code BuildConfig.DEBUG} gate. Uses android.util.Log directly so lines always reach logcat.
+     * Registered next to EventLogger in {@link #createPlayerObjects()}: always on in debug builds,
+     * and in the others only while Settings › Developer records player events. Uses android.util.Log directly so lines always reach logcat.
      */
     private static final class NetPathLoadListener implements androidx.media3.exoplayer.analytics.AnalyticsListener {
         private final Context mContext;
+        /** Outside debug builds: log only while Settings › Developer records player events. */
+        private final boolean mGated;
 
-        NetPathLoadListener(Context context) {
+        NetPathLoadListener(Context context, boolean gated) {
             mContext = context.getApplicationContext();
+            mGated = gated;
+        }
+
+        private boolean silent() {
+            return mGated && !com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER);
         }
 
         @Override
@@ -9700,6 +9730,9 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onPositionDiscontinuity(EventTime eventTime,
                 androidx.media3.common.Player.PositionInfo oldPosition,
                 androidx.media3.common.Player.PositionInfo newPosition, int reason) {
+            if (silent()) {
+                return;
+            }
             android.util.Log.d(com.liskovsoft.smartyoutubetv2.common.misc.NetPath.TAG,
                     com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context()
                             + " position-discontinuity reason=" + discontinuityReason(reason)
@@ -9711,7 +9744,7 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onDownstreamFormatChanged(EventTime eventTime,
                 androidx.media3.exoplayer.source.MediaLoadData mediaLoadData) {
             androidx.media3.common.Format format = mediaLoadData.trackFormat;
-            if (format == null) {
+            if (format == null || silent()) {
                 return;
             }
             android.util.Log.d(com.liskovsoft.smartyoutubetv2.common.misc.NetPath.TAG,
@@ -9728,6 +9761,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 androidx.media3.exoplayer.source.LoadEventInfo info,
                 androidx.media3.exoplayer.source.MediaLoadData data,
                 @Nullable Exception error) {
+            if (silent()) {
+                return;
+            }
             StringBuilder line = new StringBuilder(
                     com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context())
                     .append(' ').append(event)

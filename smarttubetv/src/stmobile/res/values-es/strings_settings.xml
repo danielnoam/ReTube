@@ -345,4 +345,32 @@
     <!-- About -->
     <string name="mobile_settings_version">Versión</string>
     <string name="mobile_settings_update_notify_summary">Te avisa cuando sale una versión nueva</string>
+
+    <!-- Ajustes › Otros › Desarrollador -->
+    <string name="mobile_settings_developer">Desarrollador</string>
+    <string name="mobile_settings_developer_summary">Registros para informar de un error</string>
+    <string name="mobile_settings_developer_recording">Grabando · quedan %1$s</string>
+    <string name="mobile_settings_developer_note">Graba lo que hace la app, para informar de un error. El registro se queda en este teléfono hasta que lo compartas.</string>
+    <string name="mobile_settings_developer_logging">Registro</string>
+    <string name="mobile_settings_developer_record">Grabar registro</string>
+    <string name="mobile_settings_developer_record_on">Activado · se apaga en %1$s</string>
+    <string name="mobile_settings_developer_record_off">Desactivado. Se apaga solo a los 5 minutos</string>
+    <string name="mobile_settings_developer_what">Qué grabar</string>
+    <string name="mobile_settings_developer_cards">Tarjetas de vídeo</string>
+    <string name="mobile_settings_developer_cards_summary">La duración y la barra roja de cada tarjeta, y la posición guardada</string>
+    <string name="mobile_settings_developer_feed">Datos de los feeds</string>
+    <string name="mobile_settings_developer_feed_summary">Lo que YouTube envió de cada vídeo, en todas las pantallas. Largo</string>
+    <string name="mobile_settings_developer_network">Peticiones de red</string>
+    <string name="mobile_settings_developer_network_summary">Una línea por petición a YouTube: dirección, estado, tiempo</string>
+    <string name="mobile_settings_developer_player">Eventos del reproductor</string>
+    <string name="mobile_settings_developer_player_summary">Cambios de calidad, pista y carga</string>
+    <string name="mobile_settings_developer_download">Descargar registro</string>
+    <string name="mobile_settings_developer_download_summary">Guárdalo como archivo de texto en Download/ReTube. Se quitan los datos personales</string>
+    <string name="mobile_settings_developer_downloaded">Guardado en %1$s</string>
+    <string name="mobile_settings_developer_open">Abrir</string>
+    <string name="mobile_settings_developer_download_failed">No se pudo guardar el registro</string>
+    <string name="mobile_settings_developer_no_viewer">No hay ninguna app para abrir archivos de texto</string>
+    <string name="mobile_settings_developer_clear">Borrar registro</string>
+    <string name="mobile_settings_developer_clear_summary">Empieza la próxima grabación vacía</string>
+    <string name="mobile_settings_developer_cleared">Registro borrado</string>
 </resources>

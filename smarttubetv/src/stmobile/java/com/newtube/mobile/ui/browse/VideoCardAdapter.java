@@ -351,6 +351,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             bindProgress(video);
             bindReadiness(video);
             bindThumbnail(context, video);
+            com.newtube.mobile.DevLogTap.onCardBound(context, video); // Settings › Developer
         }
 
         /**
@@ -370,6 +371,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             bindBadge(context, video);
             bindProgress(video);
             bindReadiness(video);
+            com.newtube.mobile.DevLogTap.onCardBound(context, video); // Settings › Developer
 
             String thumbnailUrl = thumbnailUrl(context, video);
             if (thumbnailUrl == null ? mBoundThumbUrl != null : !thumbnailUrl.equals(mBoundThumbUrl)) {

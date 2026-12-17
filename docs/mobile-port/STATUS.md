@@ -9,6 +9,43 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Home cards without a time (2026-12-17, branch ccr-30002a22-ludamy, Trello "Video time doesnt always show")
+
+Found with the Developer page's feed log (Galaxy S23, signed in): every card without a time was in
+Home's first row, YouTube's "Previews for you" carousel (TV tiles styled `TILE_STYLE_YTLR_CAROUSEL`).
+Those tiles carry no length and no watch percent: their one overlay is `progressOverlayViewModel`,
+the inline preview's bar (its `durationMs` is the 40 s preview). Not a parser bug; the data isn't
+there. 5 of the 6 were also in another Home row with their time.
+
+The tiles carry no channel, views or age either (the test build showed the time, then an empty line
+under the title). `MissingDetails` (browse grid, every update): a card takes what it lacks (time, the
+"channel · views · age" line, channel name and id) from the same video elsewhere in the list, never
+replacing what it has; a card still without a time is looked up once, at most 4 per update, by
+`DetailsLookup`: a signed-out TV `/next` on the base shared client, reading the replay item's
+`lengthText`, `shortBylineText` (+ browse id) and `viewCountText`, and `videoMetadataRenderer.dateText`
+("1d ago"). Only a missing time starts a lookup, so rows that just lack an info line cost nothing. Not `MediaItemService.getMetadata`: that also sets `ChannelGroupServiceImpl.cachedChannel`
+(the channel a like is credited to) and syncs subscriptions, which a Home lookup must not touch while
+something plays. Live, upcoming, Shorts, playlists and downloads are left alone.
+
+## Developer logging page (2026-12-17, branch ccr-30002a22-ludamy, not yet on a device)
+
+Settings › Other › Developer, for everyone, off by default. "Record logs" opens a 5-minute window
+(`DevLogging`: the stored end time is the whole state, so it ends by itself and a process started after
+the window starts off). What to record: video cards (badge, percent, saved position per card), feed
+data (what YouTube sent for each video in browse/search/next, with the raw JSON of items the parser
+misses), network requests (method, host/path, status, protocol, time, size) and player events (media3
+EventLogger plus the NetPath per-chunk lines, which were debug-only). "Download log" saves the
+redacted "Send diagnostic log" report to `Download/ReTube` (MediaStore, Android 10+) or
+`Android/media/<package>/ReTube` (7-9), no permission, with "Open" on the message; "Clear log"
+empties its ring. The lines go to logcat under `DevLog`, where `DiagnosticLog`
+already keeps them, so no adb is needed.
+
+`DevLogTap` builds the shared OkHttp client in `MobileMainApplication`'s static initializer, right
+after the HTTP/2 flag, and swaps in a `newBuilder()` copy with the tap first (reflection on
+`OkHttpManager.mClient`: the submodule forks were out of reach). Idle, it costs a volatile read per
+request. Written for the Trello bugs "Video time doesnt always show" and "Sometimes doesn't show red
+bar for partially watched videos" (Home, signed in), which don't reproduce signed out.
+
 ## Quality start: vertical 1080p, startup chunks replaced (2026-10-19, branch fix/quality-start, Pixel)
 
 Reports: Auto takes too long to reach full quality; a 1080p default is "not obeyed". Fixed:
