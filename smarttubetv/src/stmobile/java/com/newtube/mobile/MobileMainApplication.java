@@ -119,6 +119,9 @@ public class MobileMainApplication extends MainApplication {
         // OkHttpManager.getClient) built the client first, and the flag silently did nothing.
         // OkHttpManager now reports a late call. TV never calls this.
         OkHttpManager.setPreferHttp2(true);
+        // TEMPORARY, test builds only: video-card time/progress diagnostics. Builds the shared
+        // client here, after the HTTP/2 flag, with a read-only /browse tap (CardDiagnostics).
+        CardDiagnostics.install();
     }
 
     @Override
