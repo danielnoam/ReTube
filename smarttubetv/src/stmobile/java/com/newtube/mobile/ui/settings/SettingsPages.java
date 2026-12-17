@@ -13,6 +13,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.DiagnosticLog;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.DevLogExport;
 import com.newtube.mobile.DevLogging;
 import com.newtube.mobile.stats.LocalStats;
 import com.newtube.mobile.stats.StatsCalendar;
@@ -248,9 +249,9 @@ public final class SettingsPages {
                 R.string.mobile_settings_developer_player_summary));
 
         rows.add(SettingsRow.divider());
-        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_developer_send),
-                context.getString(R.string.mobile_settings_developer_send_summary),
-                page -> DiagnosticLog.share(page.requireContext())));
+        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_developer_download),
+                context.getString(R.string.mobile_settings_developer_download_summary),
+                page -> DevLogExport.download(page.requireContext())));
         rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_developer_clear),
                 context.getString(R.string.mobile_settings_developer_clear_summary),
                 page -> {

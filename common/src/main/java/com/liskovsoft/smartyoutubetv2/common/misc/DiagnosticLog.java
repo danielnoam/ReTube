@@ -219,7 +219,8 @@ public final class DiagnosticLog {
         }
     }
 
-    static File writeReport(Context context) throws IOException {
+    /** The redacted report as a file in the app's cache (Settings › Developer › Download log copies it out). */
+    public static File writeReport(Context context) throws IOException {
         synchronized (sReportLock) {
             return writeReportLocked(context);
         }

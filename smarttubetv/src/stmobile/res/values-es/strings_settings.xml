@@ -364,8 +364,12 @@
     <string name="mobile_settings_developer_network_summary">Una línea por petición a YouTube: dirección, estado, tiempo</string>
     <string name="mobile_settings_developer_player">Eventos del reproductor</string>
     <string name="mobile_settings_developer_player_summary">Cambios de calidad, pista y carga</string>
-    <string name="mobile_settings_developer_send">Enviar registro</string>
-    <string name="mobile_settings_developer_send_summary">Compártelo como archivo de texto. Se quitan los datos personales</string>
+    <string name="mobile_settings_developer_download">Descargar registro</string>
+    <string name="mobile_settings_developer_download_summary">Guárdalo como archivo de texto en Download/ReTube. Se quitan los datos personales</string>
+    <string name="mobile_settings_developer_downloaded">Guardado en %1$s</string>
+    <string name="mobile_settings_developer_open">Abrir</string>
+    <string name="mobile_settings_developer_download_failed">No se pudo guardar el registro</string>
+    <string name="mobile_settings_developer_no_viewer">No hay ninguna app para abrir archivos de texto</string>
     <string name="mobile_settings_developer_clear">Borrar registro</string>
     <string name="mobile_settings_developer_clear_summary">Empieza la próxima grabación vacía</string>
     <string name="mobile_settings_developer_cleared">Registro borrado</string>

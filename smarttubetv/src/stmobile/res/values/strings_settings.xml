@@ -396,8 +396,12 @@
     <string name="mobile_settings_developer_network_summary">One line per YouTube request: address, status, time</string>
     <string name="mobile_settings_developer_player">Player events</string>
     <string name="mobile_settings_developer_player_summary">Quality, track and buffering changes</string>
-    <string name="mobile_settings_developer_send">Send log</string>
-    <string name="mobile_settings_developer_send_summary">Share it as a text file. Personal details are removed</string>
+    <string name="mobile_settings_developer_download">Download log</string>
+    <string name="mobile_settings_developer_download_summary">Save it as a text file in Download/ReTube. Personal details are removed</string>
+    <string name="mobile_settings_developer_downloaded">Saved to %1$s</string>
+    <string name="mobile_settings_developer_open">Open</string>
+    <string name="mobile_settings_developer_download_failed">Couldn\'t save the log</string>
+    <string name="mobile_settings_developer_no_viewer">No app here opens text files</string>
     <string name="mobile_settings_developer_clear">Clear log</string>
     <string name="mobile_settings_developer_clear_summary">Start the next recording empty</string>
     <string name="mobile_settings_developer_cleared">Log cleared</string>

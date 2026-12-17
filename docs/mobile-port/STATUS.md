@@ -16,8 +16,10 @@ Settings › Other › Developer, for everyone, off by default. "Record logs" op
 the window starts off). What to record: video cards (badge, percent, saved position per card), feed
 data (what YouTube sent for each video in browse/search/next, with the raw JSON of items the parser
 misses), network requests (method, host/path, status, protocol, time, size) and player events (media3
-EventLogger plus the NetPath per-chunk lines, which were debug-only). "Send log" is "Send diagnostic
-log"; "Clear log" empties its ring. The lines go to logcat under `DevLog`, where `DiagnosticLog`
+EventLogger plus the NetPath per-chunk lines, which were debug-only). "Download log" saves the
+redacted "Send diagnostic log" report to `Download/ReTube` (MediaStore, Android 10+) or
+`Android/media/<package>/ReTube` (7-9), no permission, with "Open" on the message; "Clear log"
+empties its ring. The lines go to logcat under `DevLog`, where `DiagnosticLog`
 already keeps them, so no adb is needed.
 
 `DevLogTap` builds the shared OkHttp client in `MobileMainApplication`'s static initializer, right

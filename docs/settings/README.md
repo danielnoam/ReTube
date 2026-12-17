@@ -50,7 +50,7 @@ Settings
   Other
     Backup and restore          Back up now · Restore · Automatic backup · Import subscriptions
     Advanced                    Streaming · Live streams · Network · Accounts · Older feeds
-    Developer                   Record logs (5 minutes) · what to record · Send log · Clear log
+    Developer                   Record logs (5 minutes) · what to record · Download log · Clear log
     About                       updates · diagnostic log · star / share · source · license
 ```
 
