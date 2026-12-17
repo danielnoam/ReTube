@@ -244,6 +244,7 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
             bindBadge(video, isCurrent);
             bindProgress(video);
             bindThumbnail(context, video);
+            com.newtube.mobile.DevLogTap.onCardBound(context, video); // Settings › Developer
         }
 
         private void bindBadge(Video video, boolean isCurrent) {

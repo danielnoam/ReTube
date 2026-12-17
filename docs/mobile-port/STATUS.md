@@ -9,6 +9,23 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Developer logging page (2026-12-17, branch ccr-30002a22-ludamy, not yet on a device)
+
+Settings › Other › Developer, for everyone, off by default. "Record logs" opens a 5-minute window
+(`DevLogging`: the stored end time is the whole state, so it ends by itself and a process started after
+the window starts off). What to record: video cards (badge, percent, saved position per card), feed
+data (what YouTube sent for each video in browse/search/next, with the raw JSON of items the parser
+misses), network requests (method, host/path, status, protocol, time, size) and player events (media3
+EventLogger plus the NetPath per-chunk lines, which were debug-only). "Send log" is "Send diagnostic
+log"; "Clear log" empties its ring. The lines go to logcat under `DevLog`, where `DiagnosticLog`
+already keeps them, so no adb is needed.
+
+`DevLogTap` builds the shared OkHttp client in `MobileMainApplication`'s static initializer, right
+after the HTTP/2 flag, and swaps in a `newBuilder()` copy with the tap first (reflection on
+`OkHttpManager.mClient`: the submodule forks were out of reach). Idle, it costs a volatile read per
+request. Written for the Trello bugs "Video time doesnt always show" and "Sometimes doesn't show red
+bar for partially watched videos" (Home, signed in), which don't reproduce signed out.
+
 ## Quality start: vertical 1080p, startup chunks replaced (2026-10-19, branch fix/quality-start, Pixel)
 
 Reports: Auto takes too long to reach full quality; a 1080p default is "not obeyed". Fixed:

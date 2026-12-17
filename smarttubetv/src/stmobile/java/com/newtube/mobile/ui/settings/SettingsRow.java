@@ -83,6 +83,8 @@ public final class SettingsRow {
     boolean restart;
     /** Red title: an action that deletes something. */
     boolean destructive;
+    /** A switch row drawn as a leading checkbox: one of several things to include. */
+    boolean checkbox;
     /** Set: the row has a drag handle and moves among the rows sharing this same callback. */
     @Nullable Consumer<List<Integer>> reorder;
     int reorderId;
@@ -148,6 +150,14 @@ public final class SettingsRow {
         row.summary = summary != null ? () -> summary : null;
         row.checked = checked;
         row.toggle = toggle;
+        return row;
+    }
+
+    /** A switch row with a leading checkbox instead of a trailing switch: picks one of a set. */
+    public static SettingsRow check(CharSequence title, @Nullable CharSequence summary,
+                                    @NonNull BooleanSupplier checked, @NonNull Toggle toggle) {
+        SettingsRow row = toggle(title, summary, checked, toggle);
+        row.checkbox = true;
         return row;
     }
 

@@ -1,6 +1,7 @@
 package com.newtube.mobile;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -9,7 +10,6 @@ import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
-import com.newtube.mobile.update.TestBuilds;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,67 +30,71 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 /**
- * TEMPORARY, test builds only (Trello: "Video time doesnt always show" and "Sometimes doesn't
- * show red bar for partially watched videos"). Logs under tag {@value #TAG}:
+ * The log lines behind Settings › Other › Developer ({@link DevLogging}), under tag {@value #TAG}:
  * <ul>
- * <li>{@code feed} - one line per video in every /browse response: the duration and watch
- * percent where MediaServiceCore's parser looks for them, what the raw JSON holds anywhere in
- * the item's overlays, and the overlay types. A {@code MISS} item (parser finds nothing, or
- * finds less than the JSON holds) is followed by {@code raw} lines with the item's JSON.</li>
- * <li>{@code card} - once per video (and on every change), what the card was bound with (badge, percent) and the
- * app's own saved position for it.</li>
+ * <li>{@code net} ({@link DevLogging#NETWORK}) - one line per YouTube API request: method,
+ * host and path (no query), status, time, size.</li>
+ * <li>{@code feed} ({@link DevLogging#FEED}) - one line per video in every browse, search and
+ * watch-next response: the duration and watch percent where MediaServiceCore's parser looks for
+ * them, what the raw JSON holds anywhere in the item's overlays, and the overlay types. A
+ * {@code MISS} item (the parser finds nothing, or less than the JSON holds) is followed by
+ * {@code raw} lines with the item's JSON.</li>
+ * <li>{@code card} ({@link DevLogging#CARDS}) - once per video per recording, and again when it
+ * changes: what the card was bound with (badge, percent) and the app's own saved position.</li>
  * </ul>
- * Capture: {@code adb logcat -s CardDiag}. Remove this class and its two call sites once the
- * cause is fixed.
+ * Written for the Trello bugs "Video time doesnt always show" and "Sometimes doesn't show red bar
+ * for partially watched videos". Nothing is logged unless a recording is on.
  */
-public final class CardDiagnostics {
-    static final String TAG = "CardDiag";
+public final class DevLogTap {
+    static final String TAG = DevLogging.TAG;
     private static final long PEEK_LIMIT = 16L * 1024 * 1024;
     private static final int RAW_LIMIT = 12_000;
-    private static final int CHUNK = 3_500; // logcat cuts a line near 4 KB
+    /** DiagnosticLog keeps 2,000 characters of a line, logcat's prefix included. */
+    private static final int CHUNK = 1_800;
     private static final Pattern TIME = Pattern.compile("^\\d{1,2}(:\\d{2}){1,2}$");
     private static final Set<String> sBoundCards = Collections.synchronizedSet(new HashSet<>());
+    private static volatile long sCardsRecording;
 
-    private CardDiagnostics() {
-    }
-
-    public static boolean enabled() {
-        return TestBuilds.isTestBuild();
+    private DevLogTap() {
     }
 
     /**
-     * Lets {@code OkHttpManager} build the shared client as usual, then swaps in a copy with a
-     * read-only /browse tap as the OUTERMOST interceptor (so it sees the body after
-     * UnzippingInterceptor). {@code newBuilder()} keeps the pool, protocols and everything else.
-     * Must run before anything derives a client from it; it refuses otherwise.
+     * Lets {@code OkHttpManager} build the shared client as usual, then swaps in a copy with the
+     * tap as the OUTERMOST interceptor (so it sees the body after UnzippingInterceptor).
+     * {@code newBuilder()} keeps the pool, protocols and everything else. Must run before anything
+     * derives a client from it; it refuses otherwise. While nothing records, the tap costs one
+     * volatile read per request.
      */
     static void install() {
-        if (!enabled()) {
-            return;
-        }
         try {
             OkHttpManager manager = OkHttpManager.instance();
             Field field = OkHttpManager.class.getDeclaredField("mClient");
             field.setAccessible(true);
             synchronized (manager) {
                 if (field.get(manager) != null) {
-                    Log.w(TAG, "install skipped: the shared client was already built");
+                    Log.w(TAG, "tap not installed: the shared client was already built");
                     return;
                 }
                 OkHttpClient.Builder builder = manager.getClient().newBuilder();
-                builder.interceptors().add(0, new BrowseTap());
+                builder.interceptors().add(0, new Tap());
                 field.set(manager, builder.build());
             }
-            Log.i(TAG, "installed (test build " + TestBuilds.installedBranch() + ")");
         } catch (Throwable e) {
-            Log.w(TAG, "install failed", e);
+            Log.w(TAG, "tap not installed", e);
         }
     }
 
-    /** What a card was bound with: once per video, and again when its badge or percent changes. */
+    /** What a card was bound with: once per video per recording, and again when badge or percent change. */
     public static void onCardBound(Context context, @Nullable Video video) {
-        if (!enabled() || video == null || video.videoId == null
-                || !sBoundCards.add(video.videoId + "|" + video.badge + "|" + video.percentWatched)) {
+        if (!DevLogging.isOn(DevLogging.CARDS) || video == null || video.videoId == null) {
+            return;
+        }
+        long recording = DevLogging.recordingId();
+        if (sCardsRecording != recording) {
+            sCardsRecording = recording;
+            sBoundCards.clear();
+        }
+        if (!sBoundCards.add(video.videoId + "|" + video.badge + "|" + video.percentWatched)) {
             return;
         }
         try {
@@ -113,33 +117,60 @@ public final class CardDiagnostics {
         }
     }
 
-    private static final class BrowseTap implements Interceptor {
+    private static final class Tap implements Interceptor {
         @Override
         public Response intercept(Chain chain) throws IOException {
-            Request request = chain.request();
-            Response response = chain.proceed(request);
-            if (!request.url().encodedPath().endsWith("/youtubei/v1/browse") || !response.isSuccessful()) {
-                return response;
+            boolean network = DevLogging.isOn(DevLogging.NETWORK);
+            boolean feed = DevLogging.isOn(DevLogging.FEED);
+            if (!network && !feed) {
+                return chain.proceed(chain.request());
             }
+            Request request = chain.request();
+            String path = request.url().encodedPath();
+            long started = SystemClock.elapsedRealtime();
+            Response response;
             try {
-                String encoding = response.header("Content-Encoding");
-                if (encoding != null && !"identity".equalsIgnoreCase(encoding)) {
-                    Log.w(TAG, "browse body still encoded (" + encoding + "), not logged");
-                    return response;
+                response = chain.proceed(request);
+            } catch (IOException e) {
+                if (network) {
+                    Log.i(TAG, "net " + request.method() + " " + request.url().host() + path
+                            + " failed ms=" + (SystemClock.elapsedRealtime() - started)
+                            + " " + e.getClass().getSimpleName());
                 }
-                logBrowse(response.peekBody(PEEK_LIMIT).string());
-            } catch (Throwable e) {
-                Log.w(TAG, "browse log failed", e);
+                throw e;
+            }
+            if (network) {
+                Log.i(TAG, "net " + request.method() + " " + request.url().host() + path
+                        + " code=" + response.code() + " " + response.protocol()
+                        + " ms=" + (SystemClock.elapsedRealtime() - started)
+                        + " bytes=" + response.header("Content-Length", "?"));
+            }
+            if (feed && response.isSuccessful() && isFeedPath(path)) {
+                try {
+                    String encoding = response.header("Content-Encoding");
+                    if (encoding != null && !"identity".equalsIgnoreCase(encoding)) {
+                        Log.w(TAG, "feed body still encoded (" + encoding + "), not logged");
+                    } else {
+                        logFeed(path, response.peekBody(PEEK_LIMIT).string());
+                    }
+                } catch (Throwable e) {
+                    Log.w(TAG, "feed log failed", e);
+                }
             }
             return response;
         }
     }
 
-    private static void logBrowse(String body) throws Exception {
+    private static boolean isFeedPath(String path) {
+        return path.endsWith("/youtubei/v1/browse") || path.endsWith("/youtubei/v1/search")
+                || path.endsWith("/youtubei/v1/next");
+    }
+
+    private static void logFeed(String path, String body) throws Exception {
         JSONObject root = new JSONObject(body);
         List<Item> items = new ArrayList<>();
         collect(root, items);
-        Log.i(TAG, "browse items=" + items.size() + " bytes=" + body.length());
+        Log.i(TAG, "feed " + path.substring(path.lastIndexOf('/') + 1) + " items=" + items.size() + " bytes=" + body.length());
         for (Item item : items) {
             logItem(item.kind, item.node);
         }

@@ -119,9 +119,9 @@ public class MobileMainApplication extends MainApplication {
         // OkHttpManager.getClient) built the client first, and the flag silently did nothing.
         // OkHttpManager now reports a late call. TV never calls this.
         OkHttpManager.setPreferHttp2(true);
-        // TEMPORARY, test builds only: video-card time/progress diagnostics. Builds the shared
-        // client here, after the HTTP/2 flag, with a read-only /browse tap (CardDiagnostics).
-        CardDiagnostics.install();
+        // Settings › Developer logging: builds the shared client here, after the HTTP/2 flag, with a
+        // read-only tap that logs only while a recording is on (DevLogTap, DevLogging).
+        DevLogTap.install();
     }
 
     @Override
@@ -131,6 +131,7 @@ public class MobileMainApplication extends MainApplication {
 
     @Override
     public void onCreate() {
+        DevLogging.init(this); // before anything can call YouTube: the tap reads it
         // The shell-protected benchmark fixture uses only bundled media. Suppress speculative
         // server warmups for that offline run; production builds never enable this path.
         boolean offlineBenchmark = (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK

@@ -377,4 +377,28 @@
     <string name="mobile_settings_test_build_no_installer">No installer found on this phone</string>
     <string name="mobile_settings_test_build_back">Back to the release</string>
     <string name="mobile_settings_test_build_uninstall_first">Uninstall ReTube first: this test build\'s version is above %1$s</string>
+
+    <!-- Settings › Other › Developer: logs for a bug report -->
+    <string name="mobile_settings_developer">Developer</string>
+    <string name="mobile_settings_developer_summary">Logs for a bug report</string>
+    <string name="mobile_settings_developer_recording">Recording · %1$s left</string>
+    <string name="mobile_settings_developer_note">Records what the app does, for a bug report. The log stays on this phone until you share it.</string>
+    <string name="mobile_settings_developer_logging">Logging</string>
+    <string name="mobile_settings_developer_record">Record logs</string>
+    <string name="mobile_settings_developer_record_on">On · turns off in %1$s</string>
+    <string name="mobile_settings_developer_record_off">Off. Turns itself off after 5 minutes</string>
+    <string name="mobile_settings_developer_what">What to record</string>
+    <string name="mobile_settings_developer_cards">Video cards</string>
+    <string name="mobile_settings_developer_cards_summary">The time and red bar each card shows, and the position saved for it</string>
+    <string name="mobile_settings_developer_feed">Feed data</string>
+    <string name="mobile_settings_developer_feed_summary">What YouTube sent for each video, on every screen. Long</string>
+    <string name="mobile_settings_developer_network">Network requests</string>
+    <string name="mobile_settings_developer_network_summary">One line per YouTube request: address, status, time</string>
+    <string name="mobile_settings_developer_player">Player events</string>
+    <string name="mobile_settings_developer_player_summary">Quality, track and buffering changes</string>
+    <string name="mobile_settings_developer_send">Send log</string>
+    <string name="mobile_settings_developer_send_summary">Share it as a text file. Personal details are removed</string>
+    <string name="mobile_settings_developer_clear">Clear log</string>
+    <string name="mobile_settings_developer_clear_summary">Start the next recording empty</string>
+    <string name="mobile_settings_developer_cleared">Log cleared</string>
 </resources>

@@ -143,6 +143,16 @@ public final class DiagnosticLog {
         }
     }
 
+    /**
+     * Settings › Developer › "Clear log": drops the lines kept so far, so the next report holds
+     * only what happens from now on. The recorder keeps running.
+     */
+    public static void clear() {
+        // sLogLines stays: at zero, a report would fall back to dumping all of logcat.
+        sRing.clear();
+        sRecordingSinceMs = System.currentTimeMillis();
+    }
+
     /** {@code MM-DD HH:MM:SS.mmm} prefix of a threadtime line, the format {@code logcat -T} takes. */
     @Nullable
     static String timestampOf(String line) {
@@ -412,6 +422,11 @@ public final class DiagnosticLog {
             while (mLines.size() > mMaxLines || (mChars > mMaxChars && mLines.size() > 1)) {
                 mChars -= mLines.removeFirst().length();
             }
+        }
+
+        synchronized void clear() {
+            mLines.clear();
+            mChars = 0;
         }
 
         synchronized List<String> snapshot() {
