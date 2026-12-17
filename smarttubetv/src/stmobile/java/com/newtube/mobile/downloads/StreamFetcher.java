@@ -173,8 +173,6 @@ public final class StreamFetcher {
         }
     }
 
-    /** Best-effort single GET to a file (thumbnails); null on any failure. */
-    @Nullable
     /**
      * A small text resource (a caption track), or null when it can't be had. Stops reading past
      * {@code maxChars} characters so a wrong link can't fill memory.
@@ -201,6 +199,8 @@ public final class StreamFetcher {
         }
     }
 
+    /** Best-effort single GET to a file (thumbnails); null on any failure. */
+    @Nullable
     File fetchSmall(String url, File target) {
         // Building the request is inside the guard too: a non-http URL (a local file:// card image
         // of a deleted download) throws IllegalArgumentException there, which used to fail the job.
