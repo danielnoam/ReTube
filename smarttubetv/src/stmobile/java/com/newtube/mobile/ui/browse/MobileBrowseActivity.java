@@ -200,9 +200,9 @@ public class MobileBrowseActivity extends MobileActivity
 
     private final List<BrowseSection> mSections = new ArrayList<>();
     private final List<Video> mCurrentVideos = new ArrayList<>();
-    /** Times for cards YouTube sent without one (Home's preview carousel): see MissingDurations. */
-    private final MissingDurations mMissingDurations = new MissingDurations(this::lookUpDuration);
-    private final io.reactivex.rxjava3.disposables.CompositeDisposable mDurationLookups =
+    /** Details for cards YouTube sent without them (Home's preview carousel): see MissingDetails. */
+    private final MissingDetails mMissingDetails = new MissingDetails(this::lookUpDetails);
+    private final io.reactivex.rxjava3.disposables.CompositeDisposable mDetailsLookups =
             new io.reactivex.rxjava3.disposables.CompositeDisposable();
     private int mCurrentSectionId = -1;
     private boolean mProgressShowing;
@@ -2068,7 +2068,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
-        mDurationLookups.dispose();
+        mDetailsLookups.dispose();
         unwatchMiniScreenOn(); // the shared player outlives this Activity
         mNavHandler.removeCallbacks(mNavRebuild);
         mNavHandler.removeCallbacks(mRunwayCheck);
@@ -2345,11 +2345,11 @@ public class MobileBrowseActivity extends MobileActivity
             com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log("feed-grid section=" + mCurrentSectionId
                     + " action=" + group.getAction() + " in=" + (group.getVideos() != null ? group.getVideos().size() : 0)
                     + " size=" + mCurrentVideos.size());
-            List<Video> timed = isLocalSectionShowing() ? java.util.Collections.emptyList()
-                    : mMissingDurations.fill(mCurrentVideos, this::onDurationFound);
+            List<Video> completed = isLocalSectionShowing() ? java.util.Collections.emptyList()
+                    : mMissingDetails.fill(mCurrentVideos, this::onDetailsFound);
             submitFeed(staleSwap);
-            if (!timed.isEmpty()) {
-                mAdapter.refreshItems(timed); // cards already bound before they got their time
+            if (!completed.isEmpty()) {
+                mAdapter.refreshItems(completed); // cards already bound before they got their details
             }
             checkFeedRunway();
 
@@ -2623,16 +2623,16 @@ public class MobileBrowseActivity extends MobileActivity
                 && video.videoId == null && video.playlistId == null && video.channelId == null;
     }
 
-    /** One video's time, from its TV watch-next response (DurationLookup). */
-    private void lookUpDuration(@NonNull String videoId, @NonNull MissingDurations.Found found) {
-        mDurationLookups.add(com.liskovsoft.sharedutils.rx.RxHelper.execute(
-                DurationLookup.lengthOf(videoId),
-                time -> runOnUiThread(() -> found.onFound(time)),
-                error -> android.util.Log.w("MissingDurations", "lookup failed for " + videoId + ": " + error.getMessage())));
+    /** One video's card details, from its TV watch-next response (DetailsLookup). */
+    private void lookUpDetails(@NonNull String videoId, @NonNull MissingDetails.Found found) {
+        mDetailsLookups.add(com.liskovsoft.sharedutils.rx.RxHelper.execute(
+                DetailsLookup.detailsOf(videoId),
+                details -> runOnUiThread(() -> found.onFound(details)),
+                error -> android.util.Log.w("MissingDetails", "lookup failed for " + videoId + ": " + error.getMessage())));
     }
 
-    private void onDurationFound(@NonNull String videoId, @NonNull String time) {
-        List<Video> changed = MissingDurations.apply(mCurrentVideos, videoId, time);
+    private void onDetailsFound(@NonNull String videoId, @NonNull MissingDetails.Details details) {
+        List<Video> changed = MissingDetails.apply(mCurrentVideos, videoId, details);
         if (!changed.isEmpty()) {
             mAdapter.refreshItems(changed);
             if (!isLocalSectionShowing()) {

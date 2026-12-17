@@ -17,10 +17,13 @@ Those tiles carry no length and no watch percent: their one overlay is `progress
 the inline preview's bar (its `durationMs` is the 40 s preview). Not a parser bug; the data isn't
 there. 5 of the 6 were also in another Home row with their time.
 
-`MissingDurations` (browse grid, every update): a card without a time takes it from the same video
-elsewhere in the list; a video with none anywhere is looked up once, at most 4 per update, by
-`DurationLookup`: a signed-out TV `/next` on the base shared client, reading the replay item's
-`lengthText`. Not `MediaItemService.getMetadata`: that also sets `ChannelGroupServiceImpl.cachedChannel`
+The tiles carry no channel, views or age either (the test build showed the time, then an empty line
+under the title). `MissingDetails` (browse grid, every update): a card takes what it lacks (time, the
+"channel · views · age" line, channel name and id) from the same video elsewhere in the list, never
+replacing what it has; a card still without a time is looked up once, at most 4 per update, by
+`DetailsLookup`: a signed-out TV `/next` on the base shared client, reading the replay item's
+`lengthText`, `shortBylineText` (+ browse id) and `viewCountText`, and `videoMetadataRenderer.dateText`
+("1d ago"). Only a missing time starts a lookup, so rows that just lack an info line cost nothing. Not `MediaItemService.getMetadata`: that also sets `ChannelGroupServiceImpl.cachedChannel`
 (the channel a like is credited to) and syncs subscriptions, which a Home lookup must not touch while
 something plays. Live, upcoming, Shorts, playlists and downloads are left alone.
 
