@@ -130,6 +130,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.LocalPlaylistSheet;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoSummaries;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.newtube.mobile.downloads.DownloadItem;
 import com.newtube.mobile.downloads.DownloadMenu;
@@ -137,6 +138,8 @@ import com.newtube.mobile.downloads.DownloadOption;
 import com.newtube.mobile.downloads.DownloadPicker;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
+import com.newtube.mobile.summary.SummaryPrompt;
+import com.newtube.mobile.summary.SummarySheet;
 import com.newtube.mobile.ui.common.FrameGate;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.MagneticDrag;
@@ -287,6 +290,8 @@ public class MobilePlaybackActivity extends MobileActivity
     private ImageView mWatchSaveIcon;
     private TextView mWatchSaveLabel;
     private View mWatchDownload;
+    /** The AI summary pill (Settings > AI summary); shown while summaries are on. */
+    private View mWatchSummary;
     private ImageView mWatchDownloadIcon;
     private TextView mWatchDownloadLabel;
     private ImageView mWatchAvatar;
@@ -798,6 +803,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchSaveIcon = findViewById(R.id.mobile_watch_save_icon);
         mWatchSaveLabel = findViewById(R.id.mobile_watch_save_label);
         mWatchDownload = findViewById(R.id.mobile_watch_download);
+        mWatchSummary = findViewById(R.id.mobile_watch_summary);
         mWatchDownloadIcon = findViewById(R.id.mobile_watch_download_icon);
         mWatchDownloadLabel = findViewById(R.id.mobile_watch_download_label);
         mWatchAvatar = findViewById(R.id.mobile_watch_avatar);
@@ -1131,6 +1137,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // Download: the quality picker (or the default quality, when one is set), or the
         // download's own menu once it is on the device. A long press always opens the picker.
         mWatchDownload.setOnClickListener(v -> onDownloadTapped());
+        mWatchSummary.setOnClickListener(v -> showSummarySheet());
         mWatchDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         DownloadRegistry.instance(this).addListener(mDownloadsListener);
 
@@ -1553,6 +1560,8 @@ public class MobilePlaybackActivity extends MobileActivity
         PlayerTransitionBridge.LaunchSnapshot launch = PlayerTransitionBridge.take();
 
         mIsResumed = true;
+        // NEWTUBE(summary): Settings may have switched summaries on or off meanwhile.
+        updateSummaryPill();
         // NEWTUBE(clock): Settings may have turned the fullscreen time on or off meanwhile.
         updateClockVisibility(mTitleView != null && mTitleView.getVisibility() == View.VISIBLE);
         if (mControlsVisible && !isPlayerSheetShown()) {
@@ -2039,6 +2048,7 @@ public class MobilePlaybackActivity extends MobileActivity
             updateButtonVisual(id, getButtonState(id));
         }
         updateDownloadPill();
+        updateSummaryPill();
         if (!mIsInPip) {
             applySystemBarsForOrientation(layoutOrientation());
         }
@@ -8181,6 +8191,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mWatchTitle.setText(item.getTitleFull());
         }
         updateDownloadPill();
+        updateSummaryPill();
         updateLocalSaveState();
         // Channel name has the same bare-reload-Video blanking problem as the title above.
         if (isNewVideo || !TextUtils.isEmpty(item.getAuthor())) {
@@ -8686,6 +8697,39 @@ public class MobilePlaybackActivity extends MobileActivity
      * -> a live percentage while it fetches -> "Downloaded" (check icon). Hidden for streams
      * that cannot be downloaded (live, upcoming).
      */
+    /** NEWTUBE(summary): the Summary pill, for an ordinary video while summaries are on. */
+    private void updateSummaryPill() {
+        if (mWatchSummary == null) {
+            return;
+        }
+        mWatchSummary.setVisibility(VideoSummaries.canSummarize(getVideo()) ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * NEWTUBE(summary): the full summary of the video on screen. Like the Chapters list it stops
+     * under the video in portrait, so a key point's time can be tapped and watched at once.
+     */
+    private void showSummarySheet() {
+        Video video = getVideo();
+        if (!VideoSummaries.canSummarize(video)) {
+            return;
+        }
+        cancelAutoHide();
+
+        int maxHeightPx = 0;
+        if (!isLandscape() && mVideoArea != null) {
+            int[] location = new int[2];
+            mVideoArea.getLocationInWindow(location);
+            int belowVideo = getWindow().getDecorView().getHeight() - (location[1] + mVideoArea.getHeight());
+            if (belowVideo >= dp(240)) {
+                maxHeightPx = belowVideo;
+            }
+        }
+
+        showPlayerSheet(SummarySheet.create(this, video, SummaryPrompt.MODE_FULL, maxHeightPx,
+                positionMs -> seekFromList(positionMs, null), null));
+    }
+
     private void updateDownloadPill() {
         if (mWatchDownload == null) {
             return;

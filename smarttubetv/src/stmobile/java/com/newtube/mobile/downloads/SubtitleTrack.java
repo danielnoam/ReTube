@@ -12,16 +12,16 @@ import java.util.Locale;
  * One caption track of a video as the downloader sees it: who made it (the creator, YouTube's
  * speech recognition, or a machine translation) and the timedtext link that fetches it as WebVTT.
  */
-final class SubtitleTrack {
-    static final int KIND_MANUAL = 0;
-    static final int KIND_AUTO = 1;
-    static final int KIND_TRANSLATED = 2;
+public final class SubtitleTrack {
+    public static final int KIND_MANUAL = 0;
+    public static final int KIND_AUTO = 1;
+    public static final int KIND_TRANSLATED = 2;
 
-    final String language;
-    @Nullable final String name;
-    final int kind;
-    final boolean translatable;
-    final String url;
+    public final String language;
+    @Nullable public final String name;
+    public final int kind;
+    public final boolean translatable;
+    public final String url;
 
     SubtitleTrack(String language, @Nullable String name, int kind, boolean translatable, String url) {
         this.language = language;
@@ -36,7 +36,7 @@ final class SubtitleTrack {
      * {@code tlang} parameter; the per-dub transcripts of auto-dubbed videos are left out (their
      * timing follows the dub, not the original audio).
      */
-    static List<SubtitleTrack> from(@Nullable List<MediaSubtitle> subtitles) {
+    public static List<SubtitleTrack> from(@Nullable List<MediaSubtitle> subtitles) {
         List<SubtitleTrack> result = new ArrayList<>();
         if (subtitles == null) {
             return result;
@@ -54,7 +54,7 @@ final class SubtitleTrack {
     }
 
     @Nullable
-    static SubtitleTrack of(@Nullable String language, @Nullable String name, @Nullable String type,
+    public static SubtitleTrack of(@Nullable String language, @Nullable String name, @Nullable String type,
                             boolean translatable, @Nullable String url) {
         if (language == null || language.isEmpty() || url == null || url.contains("variant=timing-optimized")) {
             return null;
@@ -73,7 +73,7 @@ final class SubtitleTrack {
     }
 
     /** "en", "en.auto" or "en.translated": the tag between the title and ".srt". */
-    String fileTag() {
+    public String fileTag() {
         String tag = language.replaceAll("[^A-Za-z0-9-]", "");
         return kind == KIND_AUTO ? tag + ".auto" : kind == KIND_TRANSLATED ? tag + ".translated" : tag;
     }
@@ -87,7 +87,7 @@ final class SubtitleTrack {
     }
 
     /** "en-GB" -> "en". */
-    static String primary(@Nullable String language) {
+    public static String primary(@Nullable String language) {
         if (language == null) {
             return "";
         }

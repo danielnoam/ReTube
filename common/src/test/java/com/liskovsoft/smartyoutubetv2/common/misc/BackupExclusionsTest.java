@@ -17,6 +17,7 @@ public class BackupExclusionsTest {
         assertTrue(BackupExclusions.isSignInFile(new File(FILES, "global_prefs/media_service_account_data")));
         assertTrue(BackupExclusions.isSignInFile(new File(FILES, "global_prefs/oauth2_account_data")));
         assertTrue(BackupExclusions.isSignInFile(new File(PREFS, "AuthTokenCache.xml")));
+        assertTrue(BackupExclusions.isSignInFile(new File(PREFS, "retube_ai_key.xml")));
     }
 
     @Test

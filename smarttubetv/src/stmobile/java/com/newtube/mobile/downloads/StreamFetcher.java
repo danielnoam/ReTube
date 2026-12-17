@@ -31,7 +31,7 @@ import okhttp3.ResponseBody;
  * the InnerTube interceptors (authorization, visitor headers) that googlevideo answers with
  * 403, plus a 45 s call timeout that would cut a large chunk on a slow link.
  */
-final class StreamFetcher {
+public final class StreamFetcher {
     private static final String TAG = StreamFetcher.class.getSimpleName();
     static final long CHUNK_BYTES = 10L * 1024 * 1024;
     private static final int MAX_ATTEMPTS = 8;
@@ -57,7 +57,7 @@ final class StreamFetcher {
     private final OkHttpClient mClient;
     private final String mUserAgent;
 
-    StreamFetcher(String userAgent) {
+    public StreamFetcher(String userAgent) {
         mClient = MediaHttpClient.create(OkHttpManager.instance().getClient());
         mUserAgent = userAgent;
     }
@@ -175,6 +175,32 @@ final class StreamFetcher {
 
     /** Best-effort single GET to a file (thumbnails); null on any failure. */
     @Nullable
+    /**
+     * A small text resource (a caption track), or null when it can't be had. Stops reading past
+     * {@code maxChars} characters so a wrong link can't fill memory.
+     */
+    @Nullable
+    public String fetchText(String url, int maxChars) {
+        try (Response response = mClient.newCall(new Request.Builder().url(url)
+                .header("User-Agent", mUserAgent).build()).execute()) {
+            ResponseBody body = response.body();
+            if (!response.isSuccessful() || body == null) {
+                return null;
+            }
+            StringBuilder text = new StringBuilder();
+            try (java.io.Reader reader = body.charStream()) {
+                char[] buf = new char[8 * 1024];
+                int n;
+                while ((n = reader.read(buf)) > 0 && text.length() < maxChars) {
+                    text.append(buf, 0, n);
+                }
+            }
+            return text.toString();
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     File fetchSmall(String url, File target) {
         // Building the request is inside the guard too: a non-http URL (a local file:// card image
         // of a deleted download) throws IllegalArgumentException there, which used to fail the job.

@@ -98,6 +98,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_captions, R.string.mobile_settings_search_kw_captions},
             {R.string.content_block_provider, R.string.mobile_settings_search_kw_sponsorblock},
             {R.string.dearrow_provider, R.string.mobile_settings_search_kw_dearrow},
+            {R.string.mobile_settings_ai_summary, R.string.mobile_settings_search_kw_ai_summary},
             {R.string.mobile_settings_downloads_header, R.string.mobile_settings_search_kw_downloads},
             {R.string.mobile_settings_backup, R.string.mobile_settings_search_kw_backup},
             {R.string.mobile_settings_import, R.string.mobile_settings_search_kw_import},

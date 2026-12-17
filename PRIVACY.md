@@ -1,6 +1,6 @@
 # Privacy Policy for ReTube
 
-**Last updated:** November 20, 2026
+**Last updated:** December 17, 2026
 
 This policy applies to **ReTube**, an open-source YouTube client for Android
 phones (package ID `io.github.danielnoam.retube`). ReTube is a fork of NewTube,
@@ -11,7 +11,8 @@ YouTube, SmartTube's or NewTube's developers.
 
 ReTube has **no backend of its own** and its developer collects **no personal
 data**. The app talks to YouTube/Google, to a few community services you can
-turn off, and to GitHub for update checks. There are no analytics, trackers,
+turn off, to GitHub for update checks, and, only if you set it up with your own
+key, to the AI service you pick for video summaries. There are no analytics, trackers,
 ads or crash reporting.
 
 ## 2. Data the developer collects
@@ -53,6 +54,25 @@ tell which video you are watching. A DeArrow community thumbnail is then loaded
 by video ID, but only for videos that have one. Return YouTube Dislike receives
 the video ID. None of these requests contain account tokens or personal
 identifiers, and each feature can be turned off in Settings.
+
+## 4a. AI summaries (optional, off by default)
+
+Settings › Features › AI summary can summarize a video from its captions. It
+stays off until you switch it on and paste **your own API key** for an AI
+service you choose (Google Gemini, Anthropic Claude, OpenAI, OpenRouter, Groq,
+or any OpenAI-compatible address you enter).
+
+- **What is sent, and only when you ask** (Summarize on a card, or the Summary
+  button under a video): the video's title, channel name, length, description
+  and captions, with your key, straight from your phone to that service. No
+  account tokens, watch history or device identifiers are sent, and nothing
+  reaches the developer.
+- That service's own terms and privacy policy apply to what it receives, and
+  it may bill the key's owner.
+- **The key stays on your phone**, in a separate file that is left out of
+  Android's backup and phone-to-phone transfer and out of the app's own Backup
+  & restore. Summaries already made are kept in the app's cache (at most 200)
+  so asking again sends nothing; Settings can clear them.
 
 ## 5. Casting
 
