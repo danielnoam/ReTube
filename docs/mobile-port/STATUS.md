@@ -9,6 +9,21 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Home cards without a time (2026-12-17, branch ccr-30002a22-ludamy, Trello "Video time doesnt always show")
+
+Found with the Developer page's feed log (Galaxy S23, signed in): every card without a time was in
+Home's first row, YouTube's "Previews for you" carousel (TV tiles styled `TILE_STYLE_YTLR_CAROUSEL`).
+Those tiles carry no length and no watch percent: their one overlay is `progressOverlayViewModel`,
+the inline preview's bar (its `durationMs` is the 40 s preview). Not a parser bug; the data isn't
+there. 5 of the 6 were also in another Home row with their time.
+
+`MissingDurations` (browse grid, every update): a card without a time takes it from the same video
+elsewhere in the list; a video with none anywhere is looked up once, at most 4 per update, by
+`DurationLookup`: a signed-out TV `/next` on the base shared client, reading the replay item's
+`lengthText`. Not `MediaItemService.getMetadata`: that also sets `ChannelGroupServiceImpl.cachedChannel`
+(the channel a like is credited to) and syncs subscriptions, which a Home lookup must not touch while
+something plays. Live, upcoming, Shorts, playlists and downloads are left alone.
+
 ## Developer logging page (2026-12-17, branch ccr-30002a22-ludamy, not yet on a device)
 
 Settings › Other › Developer, for everyone, off by default. "Record logs" opens a 5-minute window
