@@ -5,7 +5,6 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
-import com.liskovsoft.sharedutils.okhttp.OkHttpCommons;
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
@@ -60,9 +59,10 @@ public final class CardDiagnostics {
     }
 
     /**
-     * Builds the shared OkHttp client the way {@code OkHttpManager.getClient()} does, plus a
+     * Lets {@code OkHttpManager} build the shared client as usual, then swaps in a copy with a
      * read-only /browse tap as the OUTERMOST interceptor (so it sees the body after
-     * UnzippingInterceptor). Must run before anything builds the client; it refuses otherwise.
+     * UnzippingInterceptor). {@code newBuilder()} keeps the pool, protocols and everything else.
+     * Must run before anything derives a client from it; it refuses otherwise.
      */
     static void install() {
         if (!enabled()) {
@@ -77,7 +77,7 @@ public final class CardDiagnostics {
                     Log.w(TAG, "install skipped: the shared client was already built");
                     return;
                 }
-                OkHttpClient.Builder builder = OkHttpCommons.setupBuilder(new OkHttpClient.Builder());
+                OkHttpClient.Builder builder = manager.getClient().newBuilder();
                 builder.interceptors().add(0, new BrowseTap());
                 field.set(manager, builder.build());
             }
