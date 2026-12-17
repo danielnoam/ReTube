@@ -549,4 +549,24 @@
     <string name="mobile_card_watch_later_already">Already in Watch later. Tap again to remove it.</string>
     <string name="mobile_card_watch_later_error">Couldn\'t check Watch later. Try again.</string>
     <string name="mobile_settings_quality_fixed_intro">Auto adapts to your connection. A selected resolution stays fixed when available, otherwise the best lower resolution is used. Picking a resolution in the player changes this too.</string>
+    <!-- NEWTUBE(channel-header): the channel page's header, sort chips, search and About sheet. -->
+    <string name="mobile_channel_search">Search in channel</string>
+    <string name="mobile_channel_search_hint">Search this channel</string>
+    <string name="mobile_channel_search_close">Close search</string>
+    <string name="mobile_channel_search_results">Results</string>
+    <string name="mobile_channel_search_nothing">Nothing found in this channel</string>
+    <string name="mobile_channel_more_options">More options</string>
+    <string name="mobile_channel_more">more</string>
+    <string name="mobile_channel_about">About</string>
+    <string name="mobile_channel_links">Links</string>
+    <string name="mobile_channel_links_error">Couldn\'t load the links</string>
+    <string name="mobile_channel_details">Channel details</string>
+    <string name="mobile_channel_share">Share channel</string>
+    <string name="mobile_channel_open_in_browser">Open in browser</string>
+    <string name="mobile_channel_sort_latest">Latest</string>
+    <string name="mobile_channel_sort_popular">Popular</string>
+    <string name="mobile_channel_sort_oldest">Oldest</string>
+    <string name="mobile_channel_sort_error">Couldn\'t sort the videos. Try again.</string>
+    <string name="mobile_channel_subscribed_local">Subscribed to %1$s on this phone</string>
+    <string name="mobile_channel_unsubscribed_local">Unsubscribed from %1$s on this phone</string>
 </resources>

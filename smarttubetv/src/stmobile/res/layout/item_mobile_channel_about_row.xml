@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NEWTUBE(channel-header): one row of the channel About sheet - icon, a line, and for a link the
+     address under its name. Clickable only when it leads somewhere (a link, Share channel). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="6dp">
+
+    <ImageView
+        android:id="@+id/channel_about_row_icon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:alpha="0.7"
+        android:contentDescription="@null"
+        tools:src="@drawable/ic_channel_about_link" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/channel_about_row_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14sp"
+            tools:text="Website" />
+
+        <TextView
+            android:id="@+id/channel_about_row_secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/mobile_color_link"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="examplestudio.com"
+            tools:visibility="visible" />
+
+    </LinearLayout>
+
+</LinearLayout>

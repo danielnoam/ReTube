@@ -9,6 +9,42 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
+
+The channel page gets YouTube's header: banner, avatar, name, @handle, subscribers · videos, the
+description's first lines (tap: About sheet) and Subscribe. Scrolled down, the header slides under
+the pinned tabs and the toolbar shows the small avatar, name and a compact Subscribe. Videos and
+Live get Latest / Popular / Oldest chips; the toolbar gets a search in the channel (results open as a
+"Results" tab, X or Back closes it) and a menu (About, Share channel, Open in browser).
+
+- **The header costs no request.** The TV channel page the app already loads (with the account's
+  token) carries `tvSurfaceContentRenderer.header.channelHeaderRenderer`: banner, 72px avatar (asked
+  for at s256), title, handle and subscribers, `subscribeButtonRenderer.subscribed`, and the About
+  panel's `aboutChannelViewModel` (full description, country, joined, videos, views).
+  `ChannelHeaders` (MediaServiceCore, 16 channels, LRU) keeps it per channel; the page reads it when
+  its rows land (`ContentService.getChannelHeader`, no I/O, matches an `@handle` too). A load with no
+  TV answer drops the old entry, so a stale subscribed state never shows; no header = the old page,
+  without Subscribe (it could not tell the state).
+- **Subscribed state.** Signed in: the TV flag, and the phone's own list (`ChannelGroupServiceImpl`)
+  follows it, as `WatchNextService` does. Signed out: the phone's own list. The button calls the same
+  `subscribeObserve`/`unsubscribeObserve` as the watch page, which, signed out, keeps the channel in
+  that list (snackbar "... on this phone", Undo).
+- **Links** are the one thing the TV header leaves out: when the About sheet opens, two anonymous WEB
+  requests: the channel's Search tab (`EgZzZWFyY2jyBgQKAloA`, ~8 KB gzipped, the lightest page that
+  carries the header; the main page is 1.9 MB) for the About continuation token, then that
+  continuation (`ChannelLinksParser`, read by key in the JSON tree; YouTube's redirect unwrapped).
+- **Sort** reuses `getChannelSortingOptions` (WEB chips of the Videos tab; Live now has its own, from
+  the `streams` tab) and continues the picked chip into the same section, so its next pages keep the
+  order. Which tab is Videos or Live comes from the TV shelf's browse params (`ShelfSectionMediaGroup`
+  now exposes them; `ChannelTabKind` reads field 2, "videos" / "streams"), not the translated titles.
+  The phone has no Shorts tab, so no chips there.
+- Channel search's query is now JSON-escaped (a quote broke the request).
+
+Verified: the parsers against live responses of 2026-12-17 (fixtures under
+`youtubeapi/src/test/resources/browse/{tv,chrome}/2026.12.17_channel*`, `ChannelHeaderParsingTest`;
+checked here with a standalone kotlinc run, as this container has no Android SDK), `ChannelTabKindTest`.
+Not yet on a device: the test build of the PR is the first run of the UI.
+
 ## Home cards without a time (2026-12-17, branch ccr-30002a22-ludamy, Trello "Video time doesnt always show")
 
 Found with the Developer page's feed log (Galaxy S23, signed in): every card without a time was in
@@ -2311,7 +2347,7 @@ open:
     all for the 177 `strings_mobile` entries.
 - "Not interested"/"Don't recommend channel" feedback tokens (server moved
   them; MediaServiceCore dig needed).
-- Channel rows in search suggestions; channel page header/sort polish.
+- Channel rows in search suggestions. (Channel page header/sort: done 2026-12-17, see the top.)
 - Age-gated videos: silent ~6 s stall then auto-skip — needs an error dialog.
 - In-player "Video buffer" row (knob currently applies at next player open).
 - UI/UX pass DONE 2026-09-08 (see the section at the top): the Material-pink
