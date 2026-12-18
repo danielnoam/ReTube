@@ -9,6 +9,44 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
+
+When a video has no captions, or none in the language spoken, the captions sheet offers
+**Generate subtitles…**: pick English or Hebrew, and the phone transcribes the video's audio itself.
+Lines show in the player as they are made and are saved per video (`noBackupFilesDir/stt/subs/*.srt`).
+
+- **Nothing in the APK but code.** The engine (sherpa-onnx 2.0.4, ONNX Runtime linked in) and the
+  model download on first use. The engine is a deflated member of the release AAR: only that ABI's
+  bytes are fetched (HTTP Range: 9.8 MB on arm64-v8a, 8.8 MB on armeabi-v7a), inflated and checked.
+  English = Whisper base.en int8 (160 MB); Hebrew = ivrit.ai's Zipformer2 66M int8 (72 MB, WER 5.3
+  on eval-d1, far better and smaller than Whisper small for Hebrew).
+- **Pinned and checked.** `SttCatalog` fixes every file's address (HF commit / GitHub tag), size and
+  SHA-256; `SecureDownloader` allows HTTPS to huggingface.co, *.hf.co and GitHub's release hosts only
+  (redirects followed by hand), never more bytes than pinned, `.part` then rename, read-only;
+  `EngineLoader` re-hashes the library before every `System.load`. The Java side is the vendored
+  sherpa-onnx Java API (README in `com/k2fsa/sherpa/onnx/`): its 217 JNI field reads were checked
+  against v2.0.4's `jni/*.cc`; engine and classes must move together.
+- **Pipeline.** `TranscriptionAudio` fetches the smallest original-language AAC (itag 139, else 140)
+  through `StreamFetcher`/`MediaHttpClient` with the downloads' 403 route recovery; `AudioDecoder`
+  (MediaCodec) -> `Resampler` (16 kHz mono) -> Silero VAD (segments ≤ 8 s) -> recognizer per segment
+  -> `SubCue`s (≤ 84 chars). One job at a time in `SubtitleGenService` (foreground, mediaProcessing
+  on 35+, dataSync before; Cancel keeps what was made as a "partial" track).
+- **Player.** `GeneratedCaptionsOverlay` mutes the media3 cue path (`Media3SubtitleManager
+  .setExternalCues`) and sets the line for the position itself every 100 ms, so it uses the caption
+  style and needs no source rebuild. The YouTube text track is switched off for that video only, not
+  saved as the user's choice.
+- **When it's offered** (`SubgenOffer`): no caption tracks at all; or captions exist but none
+  (creator or ASR, translations don't count) in the spoken language, taken from the original audio
+  track's tag, else Hebrew letters in the title. Language ID from audio isn't possible with these two
+  models, so an untagged video with captions isn't offered; the dialog lets the user pick.
+- **F-Droid**: `BuildConfig.SUBTITLE_GEN` false under `-Pfdroid` (downloading code is against its
+  inclusion policy).
+- **Checked**: 23 unit tests (`subgen/`); the real engine on desktop through the app's Transcriber
+  (Linux build of the same release): English matches the reference, 6x real time on 2 threads;
+  Hebrew ivrit.ai clips close to their references, 14-20x. All 8 pinned files matched.
+  **Not checked**: loading the engine from app storage on Android 16-17, phone speed (the dialog's
+  estimate assumes en 3x / he 6x), notifications. First test build is the check.
+
 ## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
 
 The channel page gets YouTube's header: banner, avatar, name, @handle, subscribers · videos, the

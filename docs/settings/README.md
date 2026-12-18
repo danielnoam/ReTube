@@ -41,7 +41,8 @@ Settings
     Player screen               Gestures · Controls (on the next video, chapter pop-ups, clock) ·
                                 Under the video
     Quality and sound           Default quality · loudness · volume · Pause for other sounds
-    Captions                    Style · Size · Distance from the bottom · per channel · Android's settings
+    Captions                    Style · Size · Distance from the bottom · per channel · Android's settings ·
+                                Generated subtitles › (languages on the phone · Wi-Fi only · storage)
   Features
     Downloads                   Default quality › · Cut SponsorBlock segments · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
