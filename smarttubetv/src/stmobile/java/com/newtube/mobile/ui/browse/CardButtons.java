@@ -2,6 +2,11 @@ package com.newtube.mobile.ui.browse;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.appcompat.content.res.AppCompatResources;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
@@ -15,9 +20,12 @@ import com.newtube.mobile.ui.common.MobileSnackbar;
  * The Watch later button on feed thumbnails (Home, Subscriptions, Search), top right; switchable in
  * Settings > Feeds. In Watch later itself it shows every card saved and takes the video out.
  *
- * <p>Watch later signed out is the phone's own list. Signed in the app only learns per video
- * whether it is in the account's Watch later: a card shows "saved" once this session has saved
- * it or asked, and the first tap on an unknown card asks before it adds.</p>
+ * <p>Watch later signed out is the phone's own list. Signed in, the account's list is read in the
+ * background (AccountWatchLater, its first 1,000 videos) and what this session saves or removes
+ * wins over it; a tap on a card neither knows asks YouTube before it adds.</p>
+ *
+ * <p>With the button switched off, a saved video still says so: a small "Saved" badge in the same
+ * corner ({@link #bindSavedBadge}), also on the player's related videos.</p>
  */
 public final class CardButtons {
     interface OnChanged {
@@ -57,15 +65,35 @@ public final class CardButtons {
         return String.valueOf(isWatchLaterOn(context));
     }
 
-    static boolean canSaveForLater(Video video) {
+    public static boolean canSaveForLater(Video video) {
         return LocalWatchLater.canSave(video);
     }
 
-    static boolean isSaved(Context context, Video video) {
+    public static boolean isSaved(Context context, Video video) {
         if (!YouTubeSignInService.instance().isSigned()) {
             return LocalWatchLater.instance(context).contains(video.videoId);
         }
         return Boolean.TRUE.equals(MediaServiceManager.instance().getWatchLaterMark(video.videoId));
+    }
+
+    /** Gives a badge made by the layout its check mark, once, when its holder is made. */
+    public static void initSavedBadge(TextView badge) {
+        Context context = badge.getContext();
+        Drawable check = AppCompatResources.getDrawable(context, R.drawable.ic_mobile_check);
+        if (check != null) {
+            check = check.mutate();
+            check.setTint(0xFFFFFFFF);
+            int size = Math.round(badge.getTextSize());
+            check.setBounds(0, 0, size, size);
+            badge.setCompoundDrawablesRelative(check, null, null, null);
+        }
+    }
+
+    /** Shows {@code badge} when {@code video} is in Watch later (the button isn't there to say it). */
+    public static void bindSavedBadge(TextView badge, Video video) {
+        Context context = badge.getContext();
+        boolean saved = video != null && canSaveForLater(video) && isSaved(context, video);
+        badge.setVisibility(saved ? View.VISIBLE : View.GONE);
     }
 
     static void toggleWatchLater(Context context, Video video, OnChanged onChanged) {

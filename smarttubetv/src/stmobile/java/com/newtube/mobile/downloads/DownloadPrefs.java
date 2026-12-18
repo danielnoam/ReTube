@@ -16,6 +16,11 @@ public final class DownloadPrefs {
     private static final String KEY_SUBTITLE_LANGUAGE = "subtitle_language";
     private static final String KEY_SUBTITLE_AUTO = "subtitle_auto";
     private static final String KEY_SUBTITLE_TRANSLATE = "subtitle_translate";
+    private static final String KEY_PLAYLIST_ASK_ABOVE_GB = "playlist_ask_above_gb";
+
+    /** Settings > Downloads > "Ask before playlists over": the sizes offered, in GB; 0 = never ask. */
+    public static final int[] PLAYLIST_ASK_ABOVE_GB = {1, 2, 5, 10, 20, 50, 0};
+    public static final int PLAYLIST_ASK_ABOVE_DEFAULT_GB = 5;
 
     /** {@link #getSubtitleLanguage}: the language last picked in the player's captions. */
     public static final String SUBTITLES_LIKE_PLAYER = "player";
@@ -35,6 +40,21 @@ public final class DownloadPrefs {
 
     public static void setCutSponsorsEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_CUT_SPONSORS, enabled).apply();
+    }
+
+    /** A playlist download estimated above this many GB asks first; 0 = never. 5 GB by default. */
+    public static int getPlaylistAskAboveGb(Context context) {
+        return prefs(context).getInt(KEY_PLAYLIST_ASK_ABOVE_GB, PLAYLIST_ASK_ABOVE_DEFAULT_GB);
+    }
+
+    public static void setPlaylistAskAboveGb(Context context, int gb) {
+        prefs(context).edit().putInt(KEY_PLAYLIST_ASK_ABOVE_GB, Math.max(0, gb)).apply();
+    }
+
+    /** {@link #getPlaylistAskAboveGb} in bytes, or {@code Long.MAX_VALUE} for "never ask". */
+    public static long getPlaylistAskAboveBytes(Context context) {
+        int gb = getPlaylistAskAboveGb(context);
+        return gb <= 0 ? Long.MAX_VALUE : gb * 1024L * 1024L * 1024L;
     }
 
     /** Save subtitles next to downloaded videos. Off by default. */

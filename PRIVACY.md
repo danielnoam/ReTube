@@ -36,6 +36,10 @@ or analytics library (no Firebase, Crashlytics, Sentry or ad SDKs).
   in (they fill your account's history). Signed out, nothing about what you
   watch is reported. Settings can turn history off, and incognito playback
   never reports.
+- **Playlists kept in sync.** Only for playlists you turn this on for
+  (Download playlist › Keep in sync), the app asks YouTube for the playlist's
+  list of videos about once a day in the background, on Wi-Fi only, and
+  downloads the new ones. The list of synced playlists stays on the phone.
 - Video streams, search and account data come directly from YouTube/Google
   servers and are subject to Google's own terms and privacy policy.
 

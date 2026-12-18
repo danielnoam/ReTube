@@ -531,6 +531,17 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             return;
         }
 
+        // NEWTUBE(playlist-download): a playlist card downloads the whole playlist.
+        if (mVideo != null && (mVideo.isPlaylistCard() || LocalPlaylists.isLocalPlaylistCard(mVideo))
+                && VideoDownloads.canDownloadPlaylist(mVideo)) {
+            mDialogPresenter.appendSingleButton(
+                    UiOptionItem.from(
+                            getContext().getString(R.string.dialog_download_playlist),
+                            optionItem -> VideoDownloads.requestPlaylist(getContext(), mVideo)
+                    ));
+            return;
+        }
+
         if (!VideoDownloads.canDownload(mVideo) || mVideo.isPlaylistAsChannel()) {
             return;
         }

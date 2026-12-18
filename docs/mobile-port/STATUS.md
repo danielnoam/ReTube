@@ -46,6 +46,81 @@ Lines show in the player as they are made and are saved per video (`noBackupFile
   Hebrew ivrit.ai clips close to their references, 14-20x. All 8 pinned files matched.
   **Not checked**: loading the engine from app storage on Android 16-17, phone speed (the dialog's
   estimate assumes en 3x / he 6x), notifications. First test build is the check.
+## Download a whole playlist, and keep it in sync (2026-12-18, branch claude/funny-gauss-jn6nhz, Trello "Download entire playlist", not yet on a device)
+
+A Download button on the playlist page (between Shuffle and Sort; a check icon while the playlist is
+kept in sync) and "Download playlist" in a playlist card's menu (`VideoDownloads.requestPlaylist`,
+shown for `isPlaylistCard()` and phone playlists). `PlaylistDownload` loads every video
+(`PlaylistSource.fetchAll`: the playlist page's own first request, then `continueGroupObserve` until no
+next-page key, at most 5000; phone playlists from `LocalPlaylists`), then one sheet: a quality row per
+rung with the video count and an estimate, and Keep in sync.
+
+- **Queued unresolved.** `DownloadItem.pending` holds the wanted rung (`targetQuality`) and no itags;
+  `DownloadJob.resolveChoice` fetches the formats at the item's turn and takes the rung or the highest
+  one below it (`DownloadOptions.pickAtOrBelow`; every rung above: the lowest). So 200 videos are not
+  200 `/player` calls up front, the links never expire in the queue, and the calls are spread out like
+  single downloads. An unplayable video fails with YouTube's reason and the batch goes on.
+- **Size check without fetching formats.** `estimateBytes`: each card's length times a typical
+  bitrate per rung (a missing length counts as the average). Above Settings › Downloads › "Ask before
+  playlists over" (1–50 GB or never, 5 GB default), on a metered network with more than 10 videos or
+  1 GB, or above the free space (default folders only), one question lists the reasons.
+- **Batch.** Items share `batchId`, `playlistId`, `playlistTitle`: files go to `Movies|Music/ReTube/
+  <playlist>` (MediaStore `RELATIVE_PATH`, a subdirectory in a chosen SAF folder, or the legacy
+  folder; subtitles follow into the same folder), the notification sub-text counts "3 of 37", one
+  summary replaces the per-video "Download complete" (Retry failed = `ACTION_RETRY_BATCH`), and a
+  queued video's menu has "Cancel all from <playlist>". Skipped: a video with a finished or active
+  copy of the same kind (`DownloadRegistry.hasCopy`), live, upcoming.
+- **Keep in sync (`PlaylistSync`, prefs JSON).** Each entry keeps every video id it has seen, so only a
+  video never seen is queued: a deleted download is not brought back, and a video removed from the
+  playlist keeps its file. `PlaylistSyncWorker` runs daily on an unmetered network; the playlist page
+  checks once per visit when the last check is over an hour old. Settings › Downloads › Playlists kept
+  in sync: one switch per playlist.
+- **Behaviour change: queued items survive a restart.** `DownloadRegistry.load` no longer turns QUEUED
+  into failed (DOWNLOADING/PROCESSING still do); `MobileBrowseActivity.onResume` calls
+  `MobileDownloadService.resumeQueued`. Needed because Android 12+ refuses to start the foreground
+  service from a background worker: `startIfAllowed` returns false, the videos wait as queued and a
+  notification says so.
+- **Header layout.** A third round button made "Reproducir todo" wrap and clip at 360dp; Play all is
+  now one line with auto-size (12–15sp), 12dp side padding, 8dp gaps, and the row no longer aligns by
+  baseline (the pill sat lower than the round buttons).
+
+Checked here: unit tests (16 new: `PlaylistDownloadTest`, `DownloadOptionsTest`), debug APK build,
+the header rendered with Robolectric in English/Spanish, light/dark, 412/360dp. **Not checked (no
+emulator):** the sheet, real downloads, notifications, folders, the worker. Test build first.
+
+## Feed cards know what's in Watch later (2026-12-18, branch claude/blissful-ride-6s70ug, Trello "When recommending you a video recognize if its already in the watch later Playlist")
+
+Signed in, the Watch later button on a feed card showed its tick only for videos saved or checked
+in the current session; after a restart, everything looked unsaved. Now the account's list is read
+up front and the cards show it.
+
+- **`AccountWatchLater` (common/misc), owned by `MediaServiceManager`.** It reads the `WL` playlist
+  page by page (`getGroupObserve` and then `continueGroupObserve`, as the Watch later tab does). It
+  stops at 1,000 videos (ten requests at most) and keeps the ids. Home's `onResume` calls
+  `refreshAccountWatchLater()`, which does nothing while the last read is under 15 minutes old.
+  An account change resets the list and reads it again, posted to the main thread because the
+  change can come from a background sync.
+- **Auth before the read (found on the first test build).** `getGroup` on a playlist doesn't set
+  the account's auth header the way the feeds do (`checkSigned`), and at a cold start the read ran
+  before Home's first feed had set it. It went out signed out and got nothing, so the ticks only
+  appeared after a later resume. The read now runs `YouTubeSignInService.checkAuth()` off the main
+  thread first, and an empty or missing first page counts as unknown (retried on the next resume),
+  never as "nothing saved". Logcat: `AccountWatchLater: Watch later read: N videos`.
+- **Who wins.** `getWatchLaterMark` answers from the session's own marks (saved, removed or asked)
+  first, then from the read. A mark set before a read began is dropped when that read lands, so a
+  video removed on another device stops showing saved; a mark set while it ran stays. When the
+  list fit under the cap, a video not in it is known unsaved (the first tap adds without asking).
+  Past the cap it is unknown, and the first tap asks YouTube as before.
+- **The cap reads the playlist's own order.** YouTube's Watch later order may not be newest first,
+  and the only way to force it (the edit-playlist sort, `PlaylistSort`) would change the account's
+  order, so it isn't used. A list past 1,000 can leave its newest saves unmarked.
+- **"Saved" badge.** With Settings › Feeds › Watch later button off, a saved feed card shows a small
+  "✓ Saved" chip in the same corner (`video_saved_badge`), and the player's related rows show it
+  too (`related_saved_badge`). Signed out, both read the phone's own list. Adapters listen through
+  `addAccountWatchLaterListener` (held weakly) and redraw only the button or badge, by payload.
+- Verified: `AccountWatchLaterTest` (9) and `LocalWatchLaterTest` pass, and the debug APK builds.
+  Not yet seen on a device with a signed-in account: the read, the 15-minute refresh and an
+  account switch.
 
 ## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
 
