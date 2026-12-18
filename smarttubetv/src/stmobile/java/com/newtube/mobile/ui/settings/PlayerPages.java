@@ -32,6 +32,13 @@ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.player.SabrSourcePreference;
 import com.newtube.mobile.ui.playback.PlayerGesturePrefs;
 import com.newtube.mobile.ui.common.MobileSnackbar;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SttCatalog;
+import com.newtube.mobile.subgen.SttStorage;
+import com.newtube.mobile.subgen.SubgenJobs;
+import com.newtube.mobile.subgen.SubgenPrefs;
+import com.newtube.mobile.subgen.SubgenText;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -473,9 +480,99 @@ final class PlayerPages {
                     }
                 }));
 
+        if (GeneratedCaptionsUi.isEnabled()) {
+            rows.add(SettingsRow.page(context.getString(R.string.subgen_settings_title),
+                    () -> generatedSubtitlesSummary(context), SettingsPages.GENERATED_SUBTITLES));
+        }
+
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_captions_note)));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_captions), rows);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Generated subtitles (subgen): models on the phone, Wi-Fi only, storage
+    // ---------------------------------------------------------------------------------------------
+
+    static SettingsPages.Page generatedSubtitles(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        if (!GeneratedCaptionsUi.isEnabled()) {
+            rows.add(SettingsRow.note(context.getString(R.string.subgen_settings_unavailable)));
+            return new SettingsPages.Page(context.getString(R.string.subgen_settings_title), rows);
+        }
+        rows.add(SettingsRow.note(context.getString(R.string.subgen_settings_intro)));
+
+        rows.add(SettingsRow.header(context.getString(R.string.subgen_settings_languages)));
+        for (SttCatalog.Model model : SttCatalog.MODELS) {
+            String name = SubgenText.language(model.language);
+            rows.add(SettingsRow.action(0, name, () -> modelSummary(context, model), page -> {
+                if (!SttStorage.isModelInstalled(context, model) || SubgenJobs.isBusy()) {
+                    return;
+                }
+                page.showDialog(new MaterialAlertDialogBuilder(page.requireContext(), R.style.MobileAlertDialog)
+                        .setTitle(context.getString(R.string.subgen_settings_model_delete_title, name))
+                        .setMessage(context.getString(R.string.subgen_settings_model_delete_message,
+                                SubgenText.size(context, SttStorage.modelDiskBytes(context, model)), name))
+                        .setPositiveButton(R.string.subgen_settings_delete, (d, w) -> {
+                            SttStorage.deleteModel(context, model);
+                            page.rebuild();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show());
+            }));
+        }
+
+        rows.add(SettingsRow.toggle(context.getString(R.string.subgen_settings_wifi),
+                context.getString(R.string.subgen_settings_wifi_summary),
+                () -> SubgenPrefs.isWifiOnly(context), on -> SubgenPrefs.setWifiOnly(context, on)));
+
+        rows.add(SettingsRow.header(context.getString(R.string.subgen_settings_storage)));
+        rows.add(SettingsRow.action(0, context.getString(R.string.subgen_settings_delete_subs),
+                () -> SubgenText.size(context, SttStorage.subsDiskBytes(context)), page -> {
+                    SttStorage.deleteSubs(context);
+                    MobileSnackbar.show(context, R.string.subgen_settings_removed);
+                    page.rebuild();
+                }).enabledWhen(() -> SttStorage.subsDiskBytes(context) > 0 && !SubgenJobs.isBusy()));
+        rows.add(SettingsRow.action(0, context.getString(R.string.subgen_settings_remove_all),
+                () -> context.getString(R.string.subgen_settings_remove_all_summary,
+                        SubgenText.size(context, SttStorage.engineDiskBytes(context) + modelsDiskBytes(context))),
+                page -> {
+                    SttStorage.deleteAll(context);
+                    MobileSnackbar.show(context, R.string.subgen_settings_removed);
+                    page.rebuild();
+                }).destructive().enabledWhen(() -> !SubgenJobs.isBusy()
+                        && SttStorage.engineDiskBytes(context) + modelsDiskBytes(context) + SttStorage.subsDiskBytes(context) > 0));
+
+        rows.add(SettingsRow.note(context.getString(R.string.subgen_settings_note)));
+        return new SettingsPages.Page(context.getString(R.string.subgen_settings_title), rows);
+    }
+
+    /** "English, Hebrew on your phone", or what the feature is for when nothing is downloaded. */
+    static CharSequence generatedSubtitlesSummary(Context context) {
+        List<String> names = new ArrayList<>();
+        for (SttCatalog.Model model : SttCatalog.MODELS) {
+            if (SttStorage.isModelInstalled(context, model)) {
+                names.add(SubgenText.language(model.language));
+            }
+        }
+        return names.isEmpty() ? context.getString(R.string.subgen_settings_summary_none)
+                : context.getString(R.string.subgen_settings_summary, android.text.TextUtils.join(", ", names));
+    }
+
+    private static CharSequence modelSummary(Context context, SttCatalog.Model model) {
+        return SttStorage.isModelInstalled(context, model)
+                ? context.getString(R.string.subgen_settings_model_installed,
+                        SubgenText.size(context, SttStorage.modelDiskBytes(context, model)))
+                : context.getString(R.string.subgen_settings_model_missing,
+                        SubgenText.size(context, SttStorage.missingBytes(context, model)));
+    }
+
+    private static long modelsDiskBytes(Context context) {
+        long total = 0;
+        for (SttCatalog.Model model : SttCatalog.MODELS) {
+            total += SttStorage.modelDiskBytes(context, model);
+        }
+        return total;
     }
 
     // ---------------------------------------------------------------------------------------------

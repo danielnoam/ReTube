@@ -36,6 +36,7 @@ public class Media3SubtitleManager implements Player.Listener, OnDataChange {
     private final Context mContext;
     private final PlayerData mPlayerData;
     private CharSequence mSubsBuffer;
+    private boolean mExternalCues;
 
     public Media3SubtitleManager(SubtitleView subtitleView) {
         mContext = subtitleView.getContext();
@@ -52,9 +53,17 @@ public class Media3SubtitleManager implements Player.Listener, OnDataChange {
 
     @Override
     public void onCues(CueGroup cueGroup) {
-        if (mSubtitleView != null) {
+        if (mSubtitleView != null && !mExternalCues) {
             mSubtitleView.setCues(forceCenterAlignment(cueGroup.cues));
         }
+    }
+
+    /**
+     * While true, the player's own cues are ignored: generated subtitles
+     * ({@code subgen.GeneratedCaptionsOverlay}) set the view's lines themselves.
+     */
+    public void setExternalCues(boolean external) {
+        mExternalCues = external;
     }
 
     public void show(boolean show) {

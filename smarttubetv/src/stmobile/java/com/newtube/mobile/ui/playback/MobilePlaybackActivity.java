@@ -120,6 +120,9 @@ import com.newtube.mobile.player.Media3DebugInfoManager;
 import com.newtube.mobile.player.Media3PlayerController;
 import com.newtube.mobile.player.Media3PlayerInitializer;
 import com.newtube.mobile.player.Media3SubtitleManager;
+import com.newtube.mobile.subgen.GeneratedCaptionsOverlay;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SubgenText;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
@@ -265,6 +268,11 @@ public class MobilePlaybackActivity extends MobileActivity
     // manager applies the user's stored SubtitleStyle to the PlayerView's built-in SubtitleView;
     // the debug manager drives the "stats for nerds" overlay. Created lazily once the player exists.
     private Media3SubtitleManager mSubtitleManager;
+    /** Generated subtitles (subgen) shown over the same SubtitleView; null until the manager exists. */
+    @Nullable private GeneratedCaptionsOverlay mGeneratedCaptions;
+    /** The format info of the video being played: its caption tracks and audio language decide
+     *  whether the captions sheet offers to generate subtitles. */
+    @Nullable private MediaItemFormatInfo mCaptionFormatInfo;
     private Media3DebugInfoManager mDebugInfoManager;
 
     // Watch page (portrait content column under the video).
@@ -1812,6 +1820,9 @@ public class MobilePlaybackActivity extends MobileActivity
             SleepTimer.cancel();
         }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
+        if (mGeneratedCaptions != null) {
+            mGeneratedCaptions.hide();
+        }
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
         unregisterAutoRotateObserver();
@@ -7087,6 +7098,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mSubtitleManager = new Media3SubtitleManager(subtitleView);
         mPlayer.addListener(mSubtitleManager);
+        mGeneratedCaptions = new GeneratedCaptionsOverlay(this, subtitleView, mSubtitleManager,
+                new GeneratedCaptionsOverlay.Host() {
+                    @Override
+                    public long positionMs() {
+                        return Math.max(getPositionMs(), 0);
+                    }
+
+                    @Override
+                    public String videoId() {
+                        Video video = getVideo();
+                        return video != null ? video.videoId : null;
+                    }
+                });
     }
 
     /** Build the media3 stats-for-nerds over the debug overlay group. Mirrors the TV fragment. */
@@ -7723,6 +7747,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /** Mirrors PlayerUIController.isSubtitleSelected: a real track is actually selected. */
     private boolean areCaptionsOn() {
+        if (mGeneratedCaptions != null && mGeneratedCaptions.isShowing()) {
+            return true;
+        }
         List<FormatItem> formats = getSubtitleFormats();
         if (formats == null) {
             return false;
@@ -7781,6 +7808,9 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     private void applyCaptionFormat(FormatItem format) {
         boolean on = isCaptionTrack(format);
+        if (mGeneratedCaptions != null) {
+            mGeneratedCaptions.hide(); // a YouTube track, or Off, replaces generated subtitles
+        }
 
         setFormat(format);
         PlayerData playerData = PlayerData.instance(this);
@@ -7863,7 +7893,16 @@ public class MobilePlaybackActivity extends MobileActivity
             });
         }
 
-        if (tracks.isEmpty()) {
+        boolean anyGenerated = false;
+        if (mGeneratedCaptions != null) {
+            Video video = getVideo();
+            anyGenerated = GeneratedCaptionsUi.addSheetRows(this,
+                    (label, checked, onClick) -> addQualityRow(trackList, label, checked, onClick),
+                    video != null ? video.videoId : null, video != null ? video.title : null,
+                    mCaptionFormatInfo, mGeneratedCaptions, this::showGeneratedCaptions, dialog::dismiss);
+        }
+
+        if (tracks.isEmpty() && !anyGenerated) {
             content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
         }
 
@@ -7879,8 +7918,35 @@ public class MobilePlaybackActivity extends MobileActivity
         showPlayerSheet(dialog);
     }
 
+    /**
+     * Shows this video's generated subtitles in {@code language} (saved, or being made): the
+     * YouTube text track is switched off for this video only (not saved as the user's choice,
+     * which stays for other videos), and the overlay draws the lines in the same SubtitleView.
+     */
+    private void showGeneratedCaptions(String language) {
+        Video video = getVideo();
+        if (mGeneratedCaptions == null || video == null || video.videoId == null) {
+            return;
+        }
+        setFormat(FormatItem.SUBTITLE_NONE);
+        mGeneratedCaptions.show(video.videoId, language);
+        showSubtitles(true);
+        setButtonState(R.id.lb_control_closed_captioning, BUTTON_ON);
+        com.google.android.material.snackbar.Snackbar.make(
+                        findViewById(android.R.id.content),
+                        getString(com.newtube.mobile.subgen.SubgenJobs.forVideo(video.videoId) != null
+                                        && com.newtube.mobile.subgen.SubgenJobs.forVideo(video.videoId).isActive()
+                                        ? R.string.subgen_started_toast : R.string.subgen_on_toast,
+                                SubgenText.language(language)),
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
+                .show();
+    }
+
     /** Trailing value for the gear menu's Subtitles row: the active track, or "Off". */
     private String currentCaptionsLabel() {
+        if (mGeneratedCaptions != null && mGeneratedCaptions.isShowing() && mGeneratedCaptions.language() != null) {
+            return GeneratedCaptionsUi.currentLabel(this, mGeneratedCaptions.language());
+        }
         List<FormatItem> formats = getSubtitleFormats();
         if (formats != null) {
             for (FormatItem item : formats) {
@@ -9229,6 +9295,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openSabr(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openSabr(formatInfo);
     }
 
@@ -9244,6 +9311,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openDash(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openDash(formatInfo);
     }
 
@@ -9269,16 +9337,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openHlsVod(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openHlsVod(formatInfo);
     }
 
     @Override
     public void openProgressive(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openProgressive(formatInfo);
     }
 
     @Override
     public void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openMerged(formatInfo, hlsPlaylistUrl);
     }
 
