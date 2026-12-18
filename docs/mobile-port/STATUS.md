@@ -9,6 +9,48 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Download a whole playlist, and keep it in sync (2026-12-18, branch claude/funny-gauss-jn6nhz, Trello "Download entire playlist", not yet on a device)
+
+A Download button on the playlist page (between Shuffle and Sort; a check icon while the playlist is
+kept in sync) and "Download playlist" in a playlist card's menu (`VideoDownloads.requestPlaylist`,
+shown for `isPlaylistCard()` and phone playlists). `PlaylistDownload` loads every video
+(`PlaylistSource.fetchAll`: the playlist page's own first request, then `continueGroupObserve` until no
+next-page key, at most 5000; phone playlists from `LocalPlaylists`), then one sheet: a quality row per
+rung with the video count and an estimate, and Keep in sync.
+
+- **Queued unresolved.** `DownloadItem.pending` holds the wanted rung (`targetQuality`) and no itags;
+  `DownloadJob.resolveChoice` fetches the formats at the item's turn and takes the rung or the highest
+  one below it (`DownloadOptions.pickAtOrBelow`; every rung above: the lowest). So 200 videos are not
+  200 `/player` calls up front, the links never expire in the queue, and the calls are spread out like
+  single downloads. An unplayable video fails with YouTube's reason and the batch goes on.
+- **Size check without fetching formats.** `estimateBytes`: each card's length times a typical
+  bitrate per rung (a missing length counts as the average). Above Settings › Downloads › "Ask before
+  playlists over" (1–50 GB or never, 5 GB default), on a metered network with more than 10 videos or
+  1 GB, or above the free space (default folders only), one question lists the reasons.
+- **Batch.** Items share `batchId`, `playlistId`, `playlistTitle`: files go to `Movies|Music/ReTube/
+  <playlist>` (MediaStore `RELATIVE_PATH`, a subdirectory in a chosen SAF folder, or the legacy
+  folder; subtitles follow into the same folder), the notification sub-text counts "3 of 37", one
+  summary replaces the per-video "Download complete" (Retry failed = `ACTION_RETRY_BATCH`), and a
+  queued video's menu has "Cancel all from <playlist>". Skipped: a video with a finished or active
+  copy of the same kind (`DownloadRegistry.hasCopy`), live, upcoming.
+- **Keep in sync (`PlaylistSync`, prefs JSON).** Each entry keeps every video id it has seen, so only a
+  video never seen is queued: a deleted download is not brought back, and a video removed from the
+  playlist keeps its file. `PlaylistSyncWorker` runs daily on an unmetered network; the playlist page
+  checks once per visit when the last check is over an hour old. Settings › Downloads › Playlists kept
+  in sync: one switch per playlist.
+- **Behaviour change: queued items survive a restart.** `DownloadRegistry.load` no longer turns QUEUED
+  into failed (DOWNLOADING/PROCESSING still do); `MobileBrowseActivity.onResume` calls
+  `MobileDownloadService.resumeQueued`. Needed because Android 12+ refuses to start the foreground
+  service from a background worker: `startIfAllowed` returns false, the videos wait as queued and a
+  notification says so.
+- **Header layout.** A third round button made "Reproducir todo" wrap and clip at 360dp; Play all is
+  now one line with auto-size (12–15sp), 12dp side padding, 8dp gaps, and the row no longer aligns by
+  baseline (the pill sat lower than the round buttons).
+
+Checked here: unit tests (16 new: `PlaylistDownloadTest`, `DownloadOptionsTest`), debug APK build,
+the header rendered with Robolectric in English/Spanish, light/dark, 412/360dp. **Not checked (no
+emulator):** the sheet, real downloads, notifications, folders, the worker. Test build first.
+
 ## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
 
 The channel page gets YouTube's header: banner, avatar, name, @handle, subscribers · videos, the
