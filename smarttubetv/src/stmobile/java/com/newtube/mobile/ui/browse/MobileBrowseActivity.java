@@ -1933,6 +1933,8 @@ public class MobileBrowseActivity extends MobileActivity
             StatsConsent.maybeAskOnStart(this);
         }
         getWindow().getDecorView().postDelayed(mUpdateCheckIfDue, UPDATE_CHECK_DELAY_MS);
+        // NEWTUBE(playlist-download): videos left queued (a playlist cut short, a background sync) carry on.
+        com.newtube.mobile.downloads.MobileDownloadService.resumeQueued(this);
         // Cheap re-sync; listener callbacks already cover changes while resumed.
         updateCastIconTint();
         // Last-resumed host wins: while this screen is (or is about to be) the one under the

@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.browse.MobileBrowseActivity;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -37,10 +38,14 @@ public final class MobileDownloadService extends Service {
     private static final String CHANNEL_ID = "newtube_downloads";
     private static final int NOTIFICATION_ID = 0x4E54_0010;
     private static final int DONE_NOTIFICATION_BASE = 0x4E54_0100;
+    private static final int BATCH_NOTIFICATION_BASE = 0x4E54_0200;
+    private static final int WAITING_NOTIFICATION_ID = 0x4E54_0011;
 
     private static final String ACTION_START = "com.newtube.mobile.downloads.START";
     private static final String ACTION_CANCEL = "com.newtube.mobile.downloads.CANCEL";
+    private static final String ACTION_RETRY_BATCH = "com.newtube.mobile.downloads.RETRY_BATCH";
     private static final String EXTRA_ITEM_ID = "item_id";
+    private static final String EXTRA_BATCH_ID = "batch_id";
 
     private final ExecutorService mWorker = Executors.newSingleThreadExecutor(r -> new Thread(r, "newtube-download"));
     private DownloadRegistry mRegistry;
@@ -76,8 +81,50 @@ public final class MobileDownloadService extends Service {
     }
 
     private static void start(Context context) {
+        startIfAllowed(context);
+    }
+
+    /**
+     * Starts draining the queue. False when Android refuses to start a foreground service now
+     * (Android 12+, app in the background: a sync run); the items then wait as queued and
+     * {@link #resumeQueued} starts them the next time the app is opened.
+     */
+    public static boolean startIfAllowed(Context context) {
         Intent intent = new Intent(context, MobileDownloadService.class).setAction(ACTION_START);
-        ContextCompat.startForegroundService(context, intent);
+        try {
+            ContextCompat.startForegroundService(context, intent);
+            return true;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "download service not started now: " + e);
+            return false;
+        }
+    }
+
+    /** The app came to the front: downloads left queued (a playlist cut short, a sync run) carry on. */
+    public static void resumeQueued(Context context) {
+        if (DownloadRegistry.instance(context).nextQueued() != null) {
+            startIfAllowed(context);
+        }
+    }
+
+    /** A sync run queued videos but couldn't start them (see {@link #startIfAllowed}): say so, tap opens the app. */
+    static void postWaitingNotification(Context context, int count) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null) {
+            return;
+        }
+        createChannel(context, manager);
+        Notification notification = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_nav_downloads_fill)
+                .setContentTitle(context.getString(R.string.mobile_download_sync_waiting_title))
+                .setContentText(context.getResources().getQuantityString(
+                        R.plurals.mobile_download_sync_waiting_text, count, count))
+                .setContentIntent(openDownloadsIntent(context))
+                .setAutoCancel(true)
+                .setSilent(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .build();
+        manager.notify(WAITING_NOTIFICATION_ID, notification);
     }
 
     @Override
@@ -85,7 +132,7 @@ public final class MobileDownloadService extends Service {
         super.onCreate();
         mRegistry = DownloadRegistry.instance(this);
         mNotifications = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        createChannel();
+        createChannel(this, mNotifications);
     }
 
     @Override
@@ -109,6 +156,21 @@ public final class MobileDownloadService extends Service {
                 }
             }
             return START_NOT_STICKY;
+        }
+
+        if (ACTION_RETRY_BATCH.equals(action)) {
+            String batchId = intent.getStringExtra(EXTRA_BATCH_ID);
+            if (mNotifications != null && batchId != null) {
+                mNotifications.cancel(batchNotificationId(batchId));
+            }
+            for (DownloadItem item : mRegistry.batch(batchId)) {
+                if (item.isFailed()) {
+                    item.state = DownloadItem.STATE_QUEUED;
+                    item.error = null;
+                    item.cancelRequested = false;
+                }
+            }
+            mRegistry.notifyChanged();
         }
 
         drainIfIdle();
@@ -145,7 +207,13 @@ public final class MobileDownloadService extends Service {
                 }
                 updateProgressNotification(running);
                 new DownloadJob(this, running, mRegistry, this::updateProgressNotification).run();
-                if (running.isDone()) {
+                List<DownloadItem> batch = mRegistry.batch(running.batchId);
+                if (batch.size() > 1) {
+                    // One summary for a playlist, not one "Download complete" per video.
+                    if (activeCount(batch) == 0) {
+                        postBatchSummary(running, batch);
+                    }
+                } else if (running.isDone()) {
                     postDoneNotification(running);
                 }
             }
@@ -213,6 +281,12 @@ public final class MobileDownloadService extends Service {
         }
 
         builder.setContentTitle(item.title);
+        List<DownloadItem> batch = mRegistry.batch(item.batchId);
+        if (batch.size() > 1) {
+            int finished = batch.size() - activeCount(batch);
+            String count = getString(R.string.mobile_download_batch_progress, Math.min(batch.size(), finished + 1), batch.size());
+            builder.setSubText(item.playlistTitle != null ? item.playlistTitle + " · " + count : count);
+        }
         if (item.state == DownloadItem.STATE_PROCESSING) {
             builder.setContentText(getString(R.string.mobile_download_state_processing))
                     .setProgress(0, 0, true);
@@ -239,12 +313,72 @@ public final class MobileDownloadService extends Service {
         mNotifications.notify(DONE_NOTIFICATION_BASE + (item.id.hashCode() & 0xFF), notification);
     }
 
+    /**
+     * The end of a playlist download: "35 downloaded · 2 failed", with Retry for the failed ones.
+     * Nothing when the user cancelled every video.
+     */
+    private void postBatchSummary(DownloadItem last, List<DownloadItem> batch) {
+        int done = 0;
+        int failed = 0;
+        for (DownloadItem item : batch) {
+            if (item.isDone()) {
+                done++;
+            } else if (item.isFailed()) {
+                failed++;
+            }
+        }
+        if (done + failed == 0) {
+            return;
+        }
+        String text = failed > 0
+                ? getString(R.string.mobile_download_batch_done_failed, done, failed)
+                : getResources().getQuantityString(R.plurals.mobile_download_batch_done, done, done);
+        String title = last.playlistTitle != null ? last.playlistTitle : getString(R.string.mobile_download_done_title);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_watch_downloaded)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(openDownloadsIntent())
+                .setAutoCancel(true)
+                .setSilent(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        if (failed > 0 && last.batchId != null) {
+            Intent intent = new Intent(this, MobileDownloadService.class)
+                    .setAction(ACTION_RETRY_BATCH)
+                    .putExtra(EXTRA_BATCH_ID, last.batchId);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent retry = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? PendingIntent.getForegroundService(this, last.batchId.hashCode(), intent, flags)
+                    : PendingIntent.getService(this, last.batchId.hashCode(), intent, flags);
+            builder.addAction(R.drawable.ic_watch_download, getString(R.string.mobile_download_batch_retry), retry);
+        }
+        mNotifications.notify(batchNotificationId(last.batchId), builder.build());
+    }
+
+    private static int batchNotificationId(@Nullable String batchId) {
+        return BATCH_NOTIFICATION_BASE + ((batchId != null ? batchId.hashCode() : 0) & 0xFF);
+    }
+
+    private static int activeCount(List<DownloadItem> items) {
+        int count = 0;
+        for (DownloadItem item : items) {
+            if (item.isActive()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private PendingIntent openDownloadsIntent() {
-        Intent intent = new Intent(this, MobileBrowseActivity.class)
+        return openDownloadsIntent(this);
+    }
+
+    private static PendingIntent openDownloadsIntent(Context context) {
+        Intent intent = new Intent(context, MobileBrowseActivity.class)
                 .setAction(MobileBrowseActivity.ACTION_OPEN_DOWNLOADS)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        return PendingIntent.getActivity(this, 0, intent,
+        return PendingIntent.getActivity(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -258,13 +392,13 @@ public final class MobileDownloadService extends Service {
                 : PendingIntent.getService(this, item.id.hashCode(), intent, flags);
     }
 
-    private void createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && mNotifications != null) {
+    private static void createChannel(Context context, @Nullable NotificationManager notifications) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notifications != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.mobile_download_channel_name), NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription(getString(R.string.mobile_download_channel_desc));
+                    context.getString(R.string.mobile_download_channel_name), NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription(context.getString(R.string.mobile_download_channel_desc));
             channel.setShowBadge(false);
-            mNotifications.createNotificationChannel(channel);
+            notifications.createNotificationChannel(channel);
         }
     }
 

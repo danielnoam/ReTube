@@ -62,6 +62,99 @@ public final class DownloadOptions {
         return null;
     }
 
+    /**
+     * A playlist download's pick for one video: {@code quality} when the video has it, otherwise
+     * the highest rung below it, otherwise (a video whose every rung is above it) the lowest one.
+     * {@link #QUALITY_AUDIO} picks the audio-only row. Null when there is nothing to pick.
+     */
+    @Nullable
+    public static DownloadOption pickAtOrBelow(@Nullable List<DownloadOption> options, int quality) {
+        if (options == null) {
+            return null;
+        }
+        DownloadOption below = null;
+        DownloadOption lowest = null;
+        for (DownloadOption option : options) {
+            if (option.isAudioOnly()) {
+                if (quality == QUALITY_AUDIO) {
+                    return option;
+                }
+                continue;
+            }
+            if (quality == QUALITY_AUDIO) {
+                continue;
+            }
+            int rung = rungOf(option);
+            if (rung <= quality && (below == null || rung > rungOf(below))) {
+                below = option;
+            }
+            if (lowest == null || rung < rungOf(lowest)) {
+                lowest = option;
+            }
+        }
+        return below != null ? below : lowest;
+    }
+
+    /** Typical bitrates (video + audio, kbit/s) of each rung, for a size estimate before any format is fetched. */
+    static int typicalKbps(int quality) {
+        switch (quality) {
+            case QUALITY_AUDIO:
+                return 130;
+            case 144:
+                return 230;
+            case 240:
+                return 380;
+            case 360:
+                return 600;
+            case 480:
+                return 1000;
+            case 720:
+                return 1900;
+            case 1080:
+                return 3400;
+            case 1440:
+                return 7000;
+            case 2160:
+                return 14000;
+            default:
+                return quality > 1080 ? 14000 : 1900;
+        }
+    }
+
+    /** Fallback length for a video whose duration the card doesn't carry. */
+    static final long UNKNOWN_DURATION_MS = 10 * 60 * 1000L;
+
+    /**
+     * About how many bytes a playlist download takes at {@code quality}: each video's length
+     * times the rung's typical bitrate. A video with no known length counts as the average of
+     * the others (10 minutes when none is known).
+     */
+    public static long estimateBytes(@Nullable List<Long> durationsMs, int quality) {
+        if (durationsMs == null || durationsMs.isEmpty()) {
+            return 0;
+        }
+        long knownSum = 0;
+        int known = 0;
+        for (Long duration : durationsMs) {
+            if (duration != null && duration > 0) {
+                knownSum += duration;
+                known++;
+            }
+        }
+        long average = known > 0 ? knownSum / known : UNKNOWN_DURATION_MS;
+        long totalMs = knownSum + average * (durationsMs.size() - known);
+        return totalMs / 1000 * typicalKbps(quality) * 1000 / 8;
+    }
+
+    /** A playlist's folder name: the title without characters file systems refuse, never empty. */
+    public static String folderNameFor(@Nullable String title, String fallback) {
+        String name = fileNameFor(title, fallback, "x");
+        name = name.substring(0, name.length() - 2);
+        // A trailing dot or a leading one makes a hidden or unreadable folder on some systems.
+        name = name.replaceAll("^[.\\s]+|[.\\s]+$", "");
+        return name.isEmpty() ? fallback : name;
+    }
+
     static int rungOf(DownloadOption option) {
         if (option.qualityLabel != null) {
             Matcher matcher = LEADING_NUMBER.matcher(option.qualityLabel);

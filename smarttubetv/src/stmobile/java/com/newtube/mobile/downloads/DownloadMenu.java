@@ -58,6 +58,20 @@ public final class DownloadMenu {
                         dialog.closeDialog();
                         MobileDownloadService.cancel(context, item);
                     }));
+            List<DownloadItem> fromPlaylist = DownloadRegistry.instance(context).activeFromPlaylist(item.playlistId);
+            if (fromPlaylist.size() > 1) {
+                String playlist = item.playlistTitle != null ? item.playlistTitle : "";
+                dialog.appendSingleButton(UiOptionItem.from(
+                        context.getString(R.string.mobile_download_cancel_playlist, playlist),
+                        context.getResources().getQuantityString(R.plurals.mobile_download_playlist_videos,
+                                fromPlaylist.size(), fromPlaylist.size()),
+                        optionItem -> {
+                            dialog.closeDialog();
+                            for (DownloadItem other : DownloadRegistry.instance(context).activeFromPlaylist(item.playlistId)) {
+                                MobileDownloadService.cancel(context, other);
+                            }
+                        }));
+            }
         } else {
             dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.mobile_download_delete),
                     optionItem -> {
