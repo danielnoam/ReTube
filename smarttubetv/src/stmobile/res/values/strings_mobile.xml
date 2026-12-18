@@ -548,6 +548,9 @@
     <string name="mobile_sleep_timer_paused">Sleep timer paused playback</string>
     <string name="mobile_card_watch_later_already">Already in Watch later. Tap again to remove it.</string>
     <string name="mobile_card_watch_later_error">Couldn\'t check Watch later. Try again.</string>
+    <!-- NEWTUBE(watch-later-marks): a short badge on a thumbnail whose video is in Watch later. -->
+    <string name="mobile_card_saved_badge">Saved</string>
+    <string name="mobile_card_saved_badge_description">In Watch later</string>
     <string name="mobile_settings_quality_fixed_intro">Auto adapts to your connection. A selected resolution stays fixed when available, otherwise the best lower resolution is used. Picking a resolution in the player changes this too.</string>
     <!-- NEWTUBE(channel-header): the channel page's header, sort chips, search and About sheet. -->
     <string name="mobile_channel_search">Search in channel</string>
