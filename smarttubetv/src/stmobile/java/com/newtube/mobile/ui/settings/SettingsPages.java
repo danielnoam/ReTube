@@ -49,6 +49,7 @@ public final class SettingsPages {
     public static final String DOWNLOADS = "downloads";
     public static final String DOWNLOAD_QUALITY = "download_quality";
     public static final String DOWNLOAD_SUBTITLES = "download_subtitles";
+    public static final String DOWNLOAD_SYNCED = "download_synced";
     public static final String FEEDS_TABS = "feeds_tabs";
     public static final String YOU_TAB = "you_tab";
     public static final String FEEDS_HIDDEN = "feeds_hidden";
@@ -58,6 +59,7 @@ public final class SettingsPages {
     public static final String PLAYER_SCREEN = "player_screen";
     public static final String QUALITY = "quality";
     public static final String CAPTIONS = "captions";
+    public static final String GENERATED_SUBTITLES = "generated_subtitles";
     public static final String SPONSORBLOCK = "sponsorblock";
     public static final String SPONSORBLOCK_MARKS = "sponsorblock_marks";
     public static final String DEARROW = "dearrow";
@@ -94,6 +96,8 @@ public final class SettingsPages {
                 return AppPages.downloadQuality(context);
             case DOWNLOAD_SUBTITLES:
                 return AppPages.downloadSubtitles(context);
+            case DOWNLOAD_SYNCED:
+                return AppPages.downloadSynced(context);
             case FEEDS_TABS:
                 return AppPages.tabs(context);
             case YOU_TAB:
@@ -112,6 +116,8 @@ public final class SettingsPages {
                 return PlayerPages.quality(context);
             case CAPTIONS:
                 return PlayerPages.captions(context);
+            case GENERATED_SUBTITLES:
+                return PlayerPages.generatedSubtitles(context);
             case SPONSORBLOCK:
                 return PlayerPages.sponsorBlock(context);
             case SPONSORBLOCK_MARKS:

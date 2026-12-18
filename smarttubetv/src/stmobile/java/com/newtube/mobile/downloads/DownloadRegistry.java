@@ -133,6 +133,44 @@ public final class DownloadRegistry {
         return null;
     }
 
+    /** A finished or queued/running copy of this video at this kind: a playlist download skips it. */
+    public synchronized boolean hasCopy(String videoId, int kind) {
+        for (DownloadItem item : mItems) {
+            if ((item.isDone() || item.isActive()) && item.videoId.equals(videoId) && item.kind == kind) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The items of one playlist download (or one sync run), in queue order. */
+    public synchronized List<DownloadItem> batch(@Nullable String batchId) {
+        List<DownloadItem> result = new ArrayList<>();
+        if (batchId == null) {
+            return result;
+        }
+        for (DownloadItem item : mItems) {
+            if (batchId.equals(item.batchId)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /** The queued and running items downloaded from this playlist. */
+    public synchronized List<DownloadItem> activeFromPlaylist(@Nullable String playlistId) {
+        List<DownloadItem> result = new ArrayList<>();
+        if (playlistId == null) {
+            return result;
+        }
+        for (DownloadItem item : mItems) {
+            if (item.isActive() && playlistId.equals(item.playlistId)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
     @Nullable
     public synchronized DownloadItem nextQueued() {
         for (DownloadItem item : mItems) {
@@ -155,6 +193,14 @@ public final class DownloadRegistry {
     public void add(DownloadItem item) {
         synchronized (this) {
             mItems.add(item);
+        }
+        notifyChanged();
+    }
+
+    /** Adds a whole playlist at once: one save and one change notice, not one per video. */
+    public void addAll(List<DownloadItem> items) {
+        synchronized (this) {
+            mItems.addAll(items);
         }
         notifyChanged();
     }
@@ -217,12 +263,13 @@ public final class DownloadRegistry {
             }
             for (int i = 0; i < array.length(); i++) {
                 DownloadItem item = DownloadItem.fromJson(array.getJSONObject(i));
-                if (item.state == DownloadItem.STATE_DOWNLOADING || item.state == DownloadItem.STATE_PROCESSING
-                        || item.state == DownloadItem.STATE_QUEUED) {
+                if (item.state == DownloadItem.STATE_DOWNLOADING || item.state == DownloadItem.STATE_PROCESSING) {
                     // Interrupted by a process death: nothing is running it any more.
                     item.state = DownloadItem.STATE_FAILED;
                     item.error = null;
                 }
+                // A QUEUED item stays queued (the rest of a playlist, or a sync run's videos):
+                // MobileDownloadService.resumeQueued starts it when the app is next opened.
                 mItems.add(item);
             }
         } catch (IOException | JSONException | RuntimeException e) {

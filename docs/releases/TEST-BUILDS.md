@@ -17,7 +17,7 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
   removes the pre-release). `test-build.yml` gates on the label or title, builds `assembleStmobileRelease`
   with the fork key, then `tools/test-build.sh create` publishes the pre-release.
 - Same versionCode as the latest release: the build passes `-PforkRevision=N` of the latest `dn-*`
-  release (versionCode = `11701 * 100 + N`), so it installs over that release and the release installs
+  release (versionCode = `<base> * 100 + N`, the base being build.gradle's, e.g. 11800 for 1.18.0), so it installs over that release and the release installs
   back over it. Its versionName is `<x.y.z>-<N>-test.<sha7>`.
 - `-PtestBranch/-PtestCommit/-PtestPr` become `BuildConfig.TEST_BRANCH/COMMIT/PR`. A test build says so in
   About and doesn't check for updates by itself.

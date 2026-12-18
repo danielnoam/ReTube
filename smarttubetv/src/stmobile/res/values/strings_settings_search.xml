@@ -48,4 +48,5 @@
     <string name="mobile_settings_search_kw_appearance">look design dark mode colors colours style</string>
     <string name="mobile_settings_search_kw_downloads">offline save download folder storage</string>
     <string name="mobile_settings_search_kw_player_screen">gestures swipe fullscreen controls</string>
+    <string name="mobile_settings_search_kw_subgen">transcribe transcription speech to text whisper auto captions make subtitles hebrew english</string>
 </resources>

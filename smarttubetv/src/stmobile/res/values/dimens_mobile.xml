@@ -55,4 +55,6 @@
     <dimen name="mobile_settings_row_title_size">16sp</dimen>
     <dimen name="mobile_settings_row_summary_size">14sp</dimen>
     <dimen name="mobile_settings_header_size">16sp</dimen>
+    <!-- Generated subtitles dialog: language rows reach the 48dp touch target. -->
+    <dimen name="subgen_row_min_height">48dp</dimen>
 </resources>

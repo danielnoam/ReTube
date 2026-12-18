@@ -64,6 +64,15 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
      * Up-next list the playing video isn't present at all.
      */
     private String mCurrentVideoId;
+    /** NEWTUBE(watch-later-marks): marker payload, the Saved badge only. */
+    private static final Object PAYLOAD_SAVED = new Object();
+    /** Held here, as MediaServiceManager holds it weakly. */
+    private final com.liskovsoft.smartyoutubetv2.common.misc.AccountWatchLater.Listener mWatchLaterMarksListener =
+            () -> {
+                if (getItemCount() > 0) {
+                    notifyItemRangeChanged(0, getItemCount(), PAYLOAD_SAVED);
+                }
+            };
 
     public RelatedVideoAdapter(OnRelatedClickListener clickListener) {
         this(clickListener, null, 0);
@@ -76,6 +85,8 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
         mClickListener = clickListener;
         mPressListener = pressIntentMs > 0 ? pressListener : null;
         mPressIntentMs = pressIntentMs;
+        com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.instance()
+                .addAccountWatchLaterListener(mWatchLaterMarksListener);
     }
 
     /** Set before the list shows its first rows: a row reads the listener when it is created. */
@@ -143,6 +154,20 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
     }
 
     @Override
+    public void onBindViewHolder(@NonNull RelatedViewHolder holder, int position,
+            @NonNull java.util.List<Object> payloads) {
+        boolean savedOnly = !payloads.isEmpty();
+        for (Object payload : payloads) {
+            savedOnly &= payload == PAYLOAD_SAVED;
+        }
+        if (savedOnly) {
+            holder.bindSavedBadge();
+        } else {
+            super.onBindViewHolder(holder, position, payloads);
+        }
+    }
+
+    @Override
     public void onViewRecycled(@NonNull RelatedViewHolder holder) {
         super.onViewRecycled(holder);
         holder.unbind();
@@ -154,6 +179,7 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
         private final ProgressBar mWatchProgress;
         private final TextView mTitle;
         private final TextView mSubtitle;
+        private final TextView mSavedBadge;
         private Video mVideo;
         /** NEWTUBE(menu): this row is the playing video, which has no long-press menu. */
         private boolean mIsCurrent;
@@ -170,6 +196,8 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
             mWatchProgress = itemView.findViewById(R.id.related_watch_progress);
             mTitle = itemView.findViewById(R.id.related_title);
             mSubtitle = itemView.findViewById(R.id.related_subtitle);
+            mSavedBadge = itemView.findViewById(R.id.related_saved_badge);
+            com.newtube.mobile.ui.browse.CardButtons.initSavedBadge(mSavedBadge);
 
             itemView.setOnClickListener(v -> {
                 if (mVideo != null && clickListener != null) {
@@ -224,6 +252,7 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
             Context context = itemView.getContext();
 
             mTitle.setText(video.getTitle());
+            bindSavedBadge();
 
             // Single subtitle line = "Channel • views • date" (Video.getSecondTitle()). Previously the
             // channel showed twice - once as its own byline (getAuthor(), which is just the channel token
@@ -245,6 +274,11 @@ public class RelatedVideoAdapter extends ListAdapter<Video, RelatedVideoAdapter.
             bindProgress(video);
             bindThumbnail(context, video);
             com.newtube.mobile.DevLogTap.onCardBound(context, video); // Settings › Developer
+        }
+
+        /** NEWTUBE(watch-later-marks): "Saved" on the thumbnail when the video is in Watch later. */
+        void bindSavedBadge() {
+            com.newtube.mobile.ui.browse.CardButtons.bindSavedBadge(mSavedBadge, mVideo);
         }
 
         private void bindBadge(Video video, boolean isCurrent) {

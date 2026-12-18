@@ -40,6 +40,9 @@
     <!-- Video downloads run as a dataSync foreground service (the type Android 14 accepts for
          transfers); this is its API 34+ companion permission. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Generated subtitles transcribe a video's audio on the phone (subgen.SubtitleGenService):
+         mediaProcessing on Android 15+, the type made for such work; dataSync before that. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <!-- Drag haptics (ui/common/Haptics): the Pixel's own swipe feel is composed from vibration
          primitives, which only the Vibrator plays - View.performHapticFeedback has no way to ask
          for them. Normal, auto-granted permission. -->
@@ -196,6 +199,13 @@
             android:name="com.newtube.mobile.downloads.MobileDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Generated subtitles: downloads the speech engine and model when missing, fetches the
+             video's audio and transcribes it on the phone (one job at a time). -->
+        <service
+            android:name="com.newtube.mobile.subgen.SubtitleGenService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
 
         <!-- NEWTUBE(update-flow): holds the app in the foreground while an update APK downloads,
              so leaving the app doesn't cut the transfer (UpdateDownloadService). -->

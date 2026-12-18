@@ -380,4 +380,16 @@
     <string name="mobile_settings_developer_clear">Borrar registro</string>
     <string name="mobile_settings_developer_clear_summary">Empieza la próxima grabación vacía</string>
     <string name="mobile_settings_developer_cleared">Registro borrado</string>
+    <!-- NEWTUBE(playlist-download) -->
+    <string name="mobile_settings_download_playlists">Listas</string>
+    <string name="mobile_settings_download_playlist_ask">Preguntar en listas de más de</string>
+    <string name="mobile_settings_download_playlist_ask_gb">%1$d GB</string>
+    <string name="mobile_settings_download_playlist_ask_never">No preguntar nunca</string>
+    <string name="mobile_settings_download_synced">Listas sincronizadas</string>
+    <string name="mobile_settings_download_synced_none">Ninguna</string>
+    <string name="mobile_settings_download_synced_note">Los vídeos nuevos de estas listas se descargan solos: se comprueba una vez al día con wifi y al abrir la lista. Si desactivas una, los vídeos ya descargados se quedan.</string>
+    <plurals name="mobile_settings_download_synced_count">
+        <item quantity="one">%1$d lista</item>
+        <item quantity="other">%1$d listas</item>
+    </plurals>
 </resources>

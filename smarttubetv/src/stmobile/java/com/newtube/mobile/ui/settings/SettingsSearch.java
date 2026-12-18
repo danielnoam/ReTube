@@ -68,6 +68,7 @@ final class SettingsSearch {
      */
     private static final int[][] KEYWORDS = {
             {R.string.mobile_settings_account, R.string.mobile_settings_search_kw_account},
+            {R.string.subgen_settings_title, R.string.mobile_settings_search_kw_subgen},
             {R.string.mobile_settings_appearance, R.string.mobile_settings_search_kw_appearance},
             {R.string.mobile_theme, R.string.mobile_settings_search_kw_theme},
             {R.string.mobile_theme_pure_black, R.string.mobile_settings_search_kw_pure_black},

@@ -412,4 +412,16 @@
     <string name="mobile_settings_developer_clear">Clear log</string>
     <string name="mobile_settings_developer_clear_summary">Start the next recording empty</string>
     <string name="mobile_settings_developer_cleared">Log cleared</string>
+    <!-- NEWTUBE(playlist-download) -->
+    <string name="mobile_settings_download_playlists">Playlists</string>
+    <string name="mobile_settings_download_playlist_ask">Ask before playlists over</string>
+    <string name="mobile_settings_download_playlist_ask_gb">%1$d GB</string>
+    <string name="mobile_settings_download_playlist_ask_never">Never ask</string>
+    <string name="mobile_settings_download_synced">Playlists kept in sync</string>
+    <string name="mobile_settings_download_synced_none">None</string>
+    <string name="mobile_settings_download_synced_note">New videos in these playlists download on their own, checked once a day on Wi-Fi and when you open the playlist. Turning one off keeps the videos already downloaded.</string>
+    <plurals name="mobile_settings_download_synced_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
 </resources>

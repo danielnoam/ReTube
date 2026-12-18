@@ -36,6 +36,10 @@ or analytics library (no Firebase, Crashlytics, Sentry or ad SDKs).
   in (they fill your account's history). Signed out, nothing about what you
   watch is reported. Settings can turn history off, and incognito playback
   never reports.
+- **Playlists kept in sync.** Only for playlists you turn this on for
+  (Download playlist › Keep in sync), the app asks YouTube for the playlist's
+  list of videos about once a day in the background, on Wi-Fi only, and
+  downloads the new ones. The list of synced playlists stays on the phone.
 - Video streams, search and account data come directly from YouTube/Google
   servers and are subject to Google's own terms and privacy policy.
 
@@ -53,6 +57,20 @@ tell which video you are watching. A DeArrow community thumbnail is then loaded
 by video ID, but only for videos that have one. Return YouTube Dislike receives
 the video ID. None of these requests contain account tokens or personal
 identifiers, and each feature can be turned off in Settings.
+
+### 4a. Generated subtitles (optional)
+
+When a video has no subtitles in the language spoken and you choose **Generate
+subtitles**, the speech is transcribed **on your phone**. The video's audio is
+fetched from YouTube like any playback and never uploaded anywhere; it is
+deleted when the job ends. The first time a language is used, the app downloads
+the speech engine (sherpa-onnx, from its **GitHub Releases**) and that
+language's model (from **Hugging Face**). These are plain file downloads: like
+any web request they show your IP address to those sites, but they carry no
+account data, identifiers or information about the video. Each file is pinned to
+one exact version and checked against a fingerprint before use. The F-Droid
+build doesn't include this feature. Settings › Captions › Generated subtitles
+removes everything it downloaded.
 
 ## 5. Casting
 

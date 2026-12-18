@@ -88,6 +88,27 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <!-- NEWTUBE(watch-later-marks): in Watch later, where no button says so (the button
+                 switched off in Settings, or the player's related videos). CardButtons. -->
+            <TextView
+                android:id="@+id/video_saved_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_video_badge"
+                android:contentDescription="@string/mobile_card_saved_badge_description"
+                android:drawablePadding="3dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="5dp"
+                android:paddingVertical="2dp"
+                android:text="@string/mobile_card_saved_badge"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
         </com.google.android.material.card.MaterialCardView>
 
         <!-- NEWTUBE(feed-avatars): the channel's avatar, on Home and Subscriptions (the adapter

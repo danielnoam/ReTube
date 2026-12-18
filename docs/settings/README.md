@@ -42,9 +42,11 @@ Settings
                                 Under the video
     Quality and sound           Default quality · loudness · volume · Pause for other sounds ·
                                 Pause when you take an earbud out (AirPods/Beats; STATUS.md)
-    Captions                    Style · Size · Distance from the bottom · per channel · Android's settings
+    Captions                    Style · Size · Distance from the bottom · per channel · Android's settings ·
+                                Generated subtitles › (languages on the phone · Wi-Fi only · storage)
   Features
-    Downloads                   Default quality › · Cut SponsorBlock segments · Folders
+    Downloads                   Default quality › · Cut SponsorBlock segments · Subtitles › ·
+                                Playlists (Ask before playlists over · Playlists kept in sync ›) · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
     DeArrow                     Better titles · Better thumbnails
     Stats                       its own screen (StatsFragment), opt-in, kept on the phone
