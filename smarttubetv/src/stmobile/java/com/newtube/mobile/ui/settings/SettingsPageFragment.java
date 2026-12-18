@@ -7,9 +7,11 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -62,6 +64,8 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
      */
     private ActivityResultLauncher<String[]> mImportPicker;
     private ActivityResultLauncher<Uri> mFolderPicker;
+    private ActivityResultLauncher<String[]> mPermissionAsk;
+    private long mPermissionAskedAt;
     private ActivityResultLauncher<String[]> mBackupPicker;
     private boolean mFolderPickAudio;
 
@@ -102,6 +106,17 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
                 BackupRestore.restoreFrom(requireContext(), uri);
             }
         });
+        // A permission a row asked for (ear detection's Bluetooth scan): the row shows the result.
+        mPermissionAsk = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                result -> {
+                    // Denied twice, Android answers at once without showing anything: send the
+                    // person to the app's own page in Android's settings instead.
+                    boolean shown = SystemClock.elapsedRealtime() - mPermissionAskedAt > 400;
+                    if (!shown && result.containsValue(Boolean.FALSE)) {
+                        openAppDetails();
+                    }
+                    rebuild();
+                });
         if (savedInstanceState != null) {
             mFolderPickAudio = savedInstanceState.getBoolean(STATE_FOLDER_PICK_AUDIO);
         }
@@ -117,6 +132,21 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean(STATE_FOLDER_PICK_AUDIO, mFolderPickAudio);
+    }
+
+    /** Asks Android for runtime permissions a row needs; the page is rebuilt with the answer. */
+    public void askPermissions(@NonNull String[] permissions) {
+        mPermissionAskedAt = SystemClock.elapsedRealtime();
+        mPermissionAsk.launch(permissions);
+    }
+
+    private void openAppDetails() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", requireContext().getPackageName(), null)));
+        } catch (ActivityNotFoundException e) {
+            // A ROM without the page: nothing else to offer.
+        }
     }
 
     /** Picks the folder video or audio downloads go to, starting at the current one. */

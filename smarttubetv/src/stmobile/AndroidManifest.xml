@@ -83,6 +83,19 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Ear detection (Settings › Player › Quality and sound, off by default, asked for only when
+         turned on): AirPods and Beats send no pause when a bud leaves an ear, so the playback
+         service reads their Bluetooth LE status message while a video plays (EarDetectionMonitor).
+         Android 12+: "Nearby devices", declared neverForLocation (nothing here derives a location).
+         Android 11 and older have no such permission: a BLE scan needs BLUETOOTH_ADMIN and the
+         location permission there, so those two stop at API 30. BLUETOOTH comes from sharedutils. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="31" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- LAUNCH MODES: every touch activity is singleTop (NOT the TV's singleInstance) so ALL
          screens share ONE task, like a normal phone app. singleInstance put each screen in its
          own task, and Android 12+ plays a non-overridable system slide/zoom for every cross-TASK

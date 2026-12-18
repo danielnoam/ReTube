@@ -10,7 +10,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.os.Binder;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.support.v4.media.MediaMetadataCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
@@ -33,7 +36,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.ui.common.MobileSnackbar;
 
 /**
  * Lightweight foreground service that keeps audio playing when {@link MobilePlaybackActivity} is
@@ -95,6 +100,18 @@ public class MobilePlaybackService extends Service {
      * startForeground from the background (API 31+ crash).
      */
     private boolean mReattaching;
+
+    /**
+     * NEWTUBE(ear detection): AirPods/Beats tell no app when a bud leaves an ear, so we watch for it
+     * (EarDetectionMonitor). Other earbuds send their own pause to the media session below.
+     */
+    private EarDetectionMonitor mEarDetection;
+    /** When an earbud coming out paused the video (elapsedRealtime), or 0. Cleared by any play. */
+    private long mEarPausedAtMs;
+    /** After this long out of the ear, putting the bud back doesn't start the video again. */
+    private static final long EAR_RESUME_WINDOW_MS = 5 * 60 * 1000;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mEarWindowEnd = this::updateEarDetection;
 
     private final NotificationArtwork<Bitmap> mArtwork = new NotificationArtwork<>();
     // Held so it can be cleared from Glide on release (avoids the leaked SIZE_ORIGINAL target).
@@ -224,6 +241,42 @@ public class MobilePlaybackService extends Service {
         }
     }
 
+    /** Scan while playing, and for a while after an earbud paused it (to play again when it's back). */
+    private void updateEarDetection() {
+        if (mEarDetection == null) {
+            return;
+        }
+        mHandler.removeCallbacks(mEarWindowEnd);
+        long left = mEarPausedAtMs == 0 ? 0 : EAR_RESUME_WINDOW_MS - (SystemClock.elapsedRealtime() - mEarPausedAtMs);
+        boolean waitingForBuds = left > 0 && EarDetectionPrefs.isResumeOn(this);
+        if (waitingForBuds) {
+            mHandler.postDelayed(mEarWindowEnd, left);
+        }
+        mEarDetection.setWanted(mPlayer != null && (mPlayer.getPlayWhenReady() || waitingForBuds));
+    }
+
+    private void pauseForEarbud() {
+        if (mPlayer == null || !mPlayer.getPlayWhenReady()) {
+            return;
+        }
+        // The same path as a pause from the lock screen or the earbuds' own button.
+        mPlayer.setPlayWhenReady(false);
+        notifyPauseClicked();
+        mEarPausedAtMs = SystemClock.elapsedRealtime();
+        updateEarDetection();
+        MobileSnackbar.show(this, R.string.mobile_ear_detection_paused);
+    }
+
+    private void resumeForEarbud() {
+        if (mPlayer == null || mPlayer.getPlayWhenReady() || mEarPausedAtMs == 0
+                || !EarDetectionPrefs.isResumeOn(this)
+                || SystemClock.elapsedRealtime() - mEarPausedAtMs > EAR_RESUME_WINDOW_MS) {
+            return;
+        }
+        mPlayer.setPlayWhenReady(true);
+        notifyPlayClicked();
+    }
+
     private void skipToNext() {
         if (mPresenter != null) {
             Utils.post(() -> mPresenter.onNextClicked());
@@ -274,6 +327,17 @@ public class MobilePlaybackService extends Service {
 
         mMediaSession = new MediaSessionCompat(getApplicationContext(), getPackageName());
         mMediaSession.setCallback(new MediaSessionCompat.Callback() {
+            @Override
+            public boolean onMediaButtonEvent(Intent mediaButtonEvent) {
+                // Earbuds that pause by themselves when taken out of an ear (most with a sensor)
+                // arrive here as a media key; debug builds log them to tell "never sent" from
+                // "sent and lost".
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "media button: " + mediaButtonEvent.getParcelableExtra(Intent.EXTRA_KEY_EVENT));
+                }
+                return super.onMediaButtonEvent(mediaButtonEvent);
+            }
+
             @Override
             public void onPlay() {
                 if (mPlayer != null) {
@@ -328,10 +392,32 @@ public class MobilePlaybackService extends Service {
                         Player.EVENT_PLAYBACK_PARAMETERS_CHANGED, Player.EVENT_TIMELINE_CHANGED)) {
                     syncSession();
                 }
+                if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
+                    if (player.getPlayWhenReady()) {
+                        mEarPausedAtMs = 0; // played again, by the buds or by hand
+                    }
+                    updateEarDetection();
+                }
             }
         };
         player.addListener(mSessionSyncListener);
         syncSession();
+
+        if (mEarDetection == null) {
+            mEarDetection = new EarDetectionMonitor(this, new EarDetectionMonitor.Listener() {
+                @Override
+                public void onBudRemoved() {
+                    pauseForEarbud();
+                }
+
+                @Override
+                public void onBudsBack() {
+                    resumeForEarbud();
+                }
+            });
+        }
+        mEarPausedAtMs = 0;
+        updateEarDetection();
 
         mNotificationManager = new PlayerNotificationManager.Builder(
                 new NotificationContextWrapper(this), NOTIFICATION_ID, CHANNEL_ID)
@@ -442,6 +528,10 @@ public class MobilePlaybackService extends Service {
             mPlayer.removeListener(mSessionSyncListener);
         }
         mSessionSyncListener = null;
+        mHandler.removeCallbacks(mEarWindowEnd);
+        if (mEarDetection != null) {
+            mEarDetection.setWanted(false); // a re-attach turns it back on right away
+        }
         if (mMediaSession != null) {
             mMediaSession.setActive(false);
             mMediaSession.release();
@@ -469,6 +559,11 @@ public class MobilePlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        mHandler.removeCallbacks(mEarWindowEnd);
+        if (mEarDetection != null) {
+            mEarDetection.release();
+            mEarDetection = null;
+        }
         releaseInternal(true);
         super.onDestroy();
     }
