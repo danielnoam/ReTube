@@ -10,6 +10,8 @@
     - files/global_prefs/oauth2_account_data: the Google Drive backup sign-in (refresh token).
     - shared_prefs/AuthTokenCache.xml: YouTubeSignInService's cached access header, which
       also stores the refresh token.
+    - shared_prefs/retube_ai_key.xml: the API key for AI summaries (SummaryPrefs), the user's own
+      key for a paid service.
     - shared_prefs/newtube_player_routes.xml: player-route caches that hold YouTube visitor ids
       (bot walls, embed and kept playback identities). Nothing in it is a setting.
     files/global_prefs/media_service_data (visitor cookie, device ids, hidden-content switches)
@@ -22,5 +24,6 @@
 <full-backup-content>
     <exclude domain="file" path="global_prefs/" />
     <exclude domain="sharedpref" path="AuthTokenCache.xml" />
+    <exclude domain="sharedpref" path="retube_ai_key.xml" />
     <exclude domain="sharedpref" path="newtube_player_routes.xml" />
 </full-backup-content>

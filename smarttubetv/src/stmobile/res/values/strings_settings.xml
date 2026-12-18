@@ -378,6 +378,46 @@
     <string name="mobile_settings_test_build_back">Back to the release</string>
     <string name="mobile_settings_test_build_uninstall_first">Uninstall ReTube first: this test build\'s version is above %1$s</string>
 
+    <!-- AI summary page (SummaryPage) -->
+    <string name="mobile_settings_ai_summary">AI summary</string>
+    <string name="mobile_settings_ai_summary_off">Off</string>
+    <string name="mobile_settings_ai_summary_on">On · %1$s</string>
+    <string name="mobile_settings_ai_summary_on_no_key">On · add an API key</string>
+    <string name="mobile_settings_ai_summary_enable">Summaries</string>
+    <string name="mobile_settings_ai_summary_enable_summary">Summarize videos from their captions with your own AI key</string>
+    <string name="mobile_settings_ai_summary_group_service">Service</string>
+    <string name="mobile_settings_ai_summary_group_summaries">Summaries</string>
+    <string name="mobile_settings_ai_summary_key">API key</string>
+    <string name="mobile_settings_ai_summary_key_none">None yet: paste one to start</string>
+    <string name="mobile_settings_ai_summary_key_hint">API key</string>
+    <string name="mobile_settings_ai_summary_key_remove">Remove</string>
+    <string name="mobile_settings_ai_summary_service">Service</string>
+    <string name="mobile_settings_ai_summary_service_auto">Automatic (from the key)</string>
+    <string name="mobile_settings_ai_summary_service_auto_detected">Automatic · %1$s</string>
+    <string name="mobile_settings_ai_summary_service_auto_unknown">Automatic · key not recognised</string>
+    <string name="mobile_settings_ai_summary_address">Server address</string>
+    <string name="mobile_settings_ai_summary_address_none">Needed for an OpenAI-compatible service</string>
+    <string name="mobile_settings_ai_summary_address_hint">https://example.com/v1</string>
+    <string name="mobile_settings_ai_summary_address_https">The address has to start with https://</string>
+    <string name="mobile_settings_ai_summary_model">Model</string>
+    <string name="mobile_settings_ai_summary_model_default">%1$s (default)</string>
+    <string name="mobile_settings_ai_summary_model_none">Needed for an OpenAI-compatible service</string>
+    <string name="mobile_settings_ai_summary_model_hint">Empty: the service\'s default</string>
+    <string name="mobile_settings_ai_summary_model_reset">Use the default</string>
+    <string name="mobile_settings_ai_summary_check">Check that it works</string>
+    <string name="mobile_settings_ai_summary_check_summary">Sends a tiny request with your key</string>
+    <string name="mobile_settings_ai_summary_checking">Checking the key…</string>
+    <string name="mobile_settings_ai_summary_check_ok">It works · %1$s</string>
+    <string name="mobile_settings_ai_summary_language">Language</string>
+    <string name="mobile_settings_ai_summary_language_app">Same as the app (%1$s)</string>
+    <string name="mobile_settings_ai_summary_clear">Clear saved summaries</string>
+    <string name="mobile_settings_ai_summary_clear_count">%1$d saved · %2$s</string>
+    <string name="mobile_settings_ai_summary_clear_none">None saved</string>
+    <string name="mobile_settings_ai_summary_clear_confirm">Clear saved summaries?</string>
+    <string name="mobile_settings_ai_summary_clear_body">Summaries are kept so asking again costs nothing. Once cleared, they are made again with your key the next time you ask.</string>
+    <string name="mobile_settings_ai_summary_note">The video\'s title, description and captions are sent to the service you choose, under your key. Nothing about your account is sent. The key stays on this phone and is left out of backups.</string>
+    <string name="mobile_settings_ai_summary_get_key">Get a free Gemini key</string>
+    <string name="mobile_settings_ai_summary_get_key_summary">aistudio.google.com</string>
     <!-- Settings › Other › Developer: logs for a bug report -->
     <string name="mobile_settings_developer">Developer</string>
     <string name="mobile_settings_developer_summary">Logs for a bug report</string>

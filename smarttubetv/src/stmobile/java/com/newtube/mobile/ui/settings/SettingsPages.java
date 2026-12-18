@@ -38,7 +38,7 @@ import java.util.List;
  *   Account                      (the accounts sheet)
  *   App:      Appearance (› Bottom bar, You tab, Video menu) · General · Hidden videos · History and privacy
  *   Player:   Playback · Player screen · Quality and sound · Captions
- *   Features: Downloads · SponsorBlock · DeArrow · Stats (StatsFragment)
+ *   Features: Downloads · SponsorBlock · DeArrow · AI summary · Stats (StatsFragment)
  *   Other:    Backup and restore · Advanced · Developer · About
  * </pre>
  */
@@ -63,6 +63,7 @@ public final class SettingsPages {
     public static final String SPONSORBLOCK = "sponsorblock";
     public static final String SPONSORBLOCK_MARKS = "sponsorblock_marks";
     public static final String DEARROW = "dearrow";
+    public static final String AI_SUMMARY = "ai_summary";
     public static final String BACKUP = "backup";
     public static final String ADVANCED = "advanced";
     public static final String DEVELOPER = "developer";
@@ -124,6 +125,8 @@ public final class SettingsPages {
                 return PlayerPages.sponsorBlockMarks(context);
             case DEARROW:
                 return PlayerPages.deArrow(context);
+            case AI_SUMMARY:
+                return SummaryPage.build(context);
             case BACKUP:
                 return AppPages.backup(context);
             case ADVANCED:
@@ -178,6 +181,8 @@ public final class SettingsPages {
                 null, SPONSORBLOCK).summary(() -> PlayerPages.sponsorBlockSummary(context)));
         rows.add(SettingsRow.page(R.drawable.ic_settings_dearrow, context.getString(R.string.dearrow_provider),
                 null, DEARROW).summary(() -> PlayerPages.deArrowSummary(context)));
+        rows.add(SettingsRow.page(R.drawable.ic_summary, context.getString(R.string.mobile_settings_ai_summary),
+                null, AI_SUMMARY).summary(() -> SummaryPage.rootSummary(context)));
         rows.add(SettingsRow.action(R.drawable.ic_settings_stats, context.getString(R.string.mobile_settings_stats),
                 () -> statsSummary(context), page -> {
                     if (page.getActivity() instanceof MobileSettingsActivity) {

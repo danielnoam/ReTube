@@ -986,6 +986,8 @@ public class MobileMainApplication extends MainApplication {
         // NEWTUBE(downloads): the shared menus offer "Download" only once a handler is installed;
         // the Downloads section reads its cards through the same seam.
         com.newtube.mobile.downloads.DownloadsBridge.install(this);
+        // NEWTUBE(summary): the card menu's "Summarize" (offered only once summaries are on).
+        com.newtube.mobile.summary.SummaryBridge.install(this);
 
         ViewManager viewManager = ViewManager.instance(this);
 

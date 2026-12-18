@@ -346,6 +346,46 @@
     <string name="mobile_settings_version">Versión</string>
     <string name="mobile_settings_update_notify_summary">Te avisa cuando sale una versión nueva</string>
 
+    <!-- Página Resumen con IA (SummaryPage) -->
+    <string name="mobile_settings_ai_summary">Resumen con IA</string>
+    <string name="mobile_settings_ai_summary_off">Desactivado</string>
+    <string name="mobile_settings_ai_summary_on">Activado · %1$s</string>
+    <string name="mobile_settings_ai_summary_on_no_key">Activado · añade una clave de API</string>
+    <string name="mobile_settings_ai_summary_enable">Resúmenes</string>
+    <string name="mobile_settings_ai_summary_enable_summary">Resume vídeos a partir de sus subtítulos con tu propia clave de IA</string>
+    <string name="mobile_settings_ai_summary_group_service">Servicio</string>
+    <string name="mobile_settings_ai_summary_group_summaries">Resúmenes</string>
+    <string name="mobile_settings_ai_summary_key">Clave de API</string>
+    <string name="mobile_settings_ai_summary_key_none">Ninguna: pega una para empezar</string>
+    <string name="mobile_settings_ai_summary_key_hint">Clave de API</string>
+    <string name="mobile_settings_ai_summary_key_remove">Quitar</string>
+    <string name="mobile_settings_ai_summary_service">Servicio</string>
+    <string name="mobile_settings_ai_summary_service_auto">Automático (según la clave)</string>
+    <string name="mobile_settings_ai_summary_service_auto_detected">Automático · %1$s</string>
+    <string name="mobile_settings_ai_summary_service_auto_unknown">Automático · clave no reconocida</string>
+    <string name="mobile_settings_ai_summary_address">Dirección del servidor</string>
+    <string name="mobile_settings_ai_summary_address_none">Necesaria para un servicio compatible con OpenAI</string>
+    <string name="mobile_settings_ai_summary_address_hint">https://example.com/v1</string>
+    <string name="mobile_settings_ai_summary_address_https">La dirección tiene que empezar por https://</string>
+    <string name="mobile_settings_ai_summary_model">Modelo</string>
+    <string name="mobile_settings_ai_summary_model_default">%1$s (predeterminado)</string>
+    <string name="mobile_settings_ai_summary_model_none">Necesario para un servicio compatible con OpenAI</string>
+    <string name="mobile_settings_ai_summary_model_hint">Vacío: el predeterminado del servicio</string>
+    <string name="mobile_settings_ai_summary_model_reset">Usar el predeterminado</string>
+    <string name="mobile_settings_ai_summary_check">Comprobar que funciona</string>
+    <string name="mobile_settings_ai_summary_check_summary">Envía una petición mínima con tu clave</string>
+    <string name="mobile_settings_ai_summary_checking">Comprobando la clave…</string>
+    <string name="mobile_settings_ai_summary_check_ok">Funciona · %1$s</string>
+    <string name="mobile_settings_ai_summary_language">Idioma</string>
+    <string name="mobile_settings_ai_summary_language_app">El de la app (%1$s)</string>
+    <string name="mobile_settings_ai_summary_clear">Borrar los resúmenes guardados</string>
+    <string name="mobile_settings_ai_summary_clear_count">%1$d guardados · %2$s</string>
+    <string name="mobile_settings_ai_summary_clear_none">Ninguno guardado</string>
+    <string name="mobile_settings_ai_summary_clear_confirm">¿Borrar los resúmenes guardados?</string>
+    <string name="mobile_settings_ai_summary_clear_body">Los resúmenes se guardan para que volver a pedirlos no cueste nada. Si los borras, se harán de nuevo con tu clave la próxima vez que los pidas.</string>
+    <string name="mobile_settings_ai_summary_note">El título, la descripción y los subtítulos del vídeo se envían al servicio que elijas, con tu clave. No se envía nada de tu cuenta. La clave se queda en este teléfono y no se incluye en las copias de seguridad.</string>
+    <string name="mobile_settings_ai_summary_get_key">Consigue una clave gratis de Gemini</string>
+    <string name="mobile_settings_ai_summary_get_key_summary">aistudio.google.com</string>
     <!-- Ajustes › Otros › Desarrollador -->
     <string name="mobile_settings_developer">Desarrollador</string>
     <string name="mobile_settings_developer_summary">Registros para informar de un error</string>

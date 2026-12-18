@@ -44,5 +44,6 @@
     <string name="mobile_settings_search_kw_appearance">aspecto diseño modo oscuro colores estilo</string>
     <string name="mobile_settings_search_kw_downloads">sin conexión guardar descargar carpeta almacenamiento</string>
     <string name="mobile_settings_search_kw_player_screen">gestos deslizar pantalla completa controles</string>
+    <string name="mobile_settings_search_kw_ai_summary">ia inteligencia artificial gemini claude chatgpt openai resumir resumen clave api</string>
     <string name="mobile_settings_search_kw_subgen">transcribir transcripción voz a texto whisper subtítulos automáticos crear subtítulos hebreo inglés</string>
 </resources>

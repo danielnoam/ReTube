@@ -9,6 +9,35 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## AI summary of a video (2026-12-17, branch ccr-cdeadcbf-3fmwae, not yet on a device)
+
+Trello idea "Summarize video with ai". Off by default; Settings › Features › AI summary takes the
+person's own API key (service detected from the key: Gemini `AIza`, Claude `sk-ant-`, OpenRouter
+`sk-or-`, Groq `gsk_`, OpenAI `sk-`; or picked, including any OpenAI-compatible https address).
+
+- **Short** (card menu › Summarize, a new `MainUIData.MENU_ITEM_SUMMARIZE` behind the
+  `VideoSummaries` seam in `common`): a few lines plus "Worth watching if", then Close / Watch.
+  The card's captions come through `getSpeculativeFormatInfo`, so the playing video's routing
+  state is untouched. The menu is an overlay activity, so `SummaryBridge` waits (up to 2.5 s) for
+  the screen behind it to regain focus and shows the sheet there.
+- **Full** (watch page › Summary pill, after Like/Dislike): overview, key points whose times seek
+  the player (`seekFromList`), bottom line; capped under the video in portrait like Chapters.
+- Source is captions only: the creator's track in the spoken language, else the first manual,
+  else auto-generated; never machine-translated (`Summarizer.pickTrack`). Fetched with
+  `StreamFetcher.fetchText` over `MediaHttpClient`; cues via `SrtWriter.readCues`; `Transcript`
+  groups ~30 s paragraphs with `[m:ss]` stamps and thins evenly past 40k (short) / 140k (full) chars.
+- Requests are raw HTTP over the media OkHttp client (`AiClient`: Gemini generateContent, Claude
+  Messages with `effort: low` and server-side fallbacks where the model takes them, OpenAI chat
+  completions). Answers are JSON read leniently (`SummaryResult`). Each summary is cached per
+  video, mode and language (`cacheDir/ai_summaries`, 200 files max); a NetPath `summary` line logs
+  service, track and transcript size, never the key.
+- Key in its own prefs file `retube_ai_key.xml`, excluded from Android backup, device transfer
+  and the app's Backup & restore (`BackupExclusions`). PRIVACY.md §4b.
+
+Verified: the pure-logic tests (`summary/*Test`, 19 cases) pass on a plain JVM harness; nothing
+compiled against the Android SDK in this session (no SDK here) - CI and a test build are the
+first real build. Not yet tried against a live key on a device.
+
 ## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
 
 When a video has no captions, or none in the language spoken, the captions sheet offers
