@@ -47,6 +47,10 @@ final class DownloadStorage {
         final Uri uri;
         @Nullable final File file;
         @Nullable final ParcelFileDescriptor pfd;
+        /** The MediaStore folder it went to ("Movies/ReTube/Playlist"), for files written next to it. */
+        @Nullable String relativePath;
+        /** The chosen-folder directory it went to, for files written next to it. */
+        @Nullable Uri dirDocument;
 
         Target(Uri uri, @Nullable File file, @Nullable ParcelFileDescriptor pfd) {
             this.uri = uri;
@@ -66,11 +70,16 @@ final class DownloadStorage {
     }
 
     Target create(String fileName, boolean audioOnly, boolean webm) throws IOException {
+        return create(fileName, audioOnly, webm, null);
+    }
+
+    /** @param subfolder a folder inside the downloads folder (a playlist's name), or null. */
+    Target create(String fileName, boolean audioOnly, boolean webm, @Nullable String subfolder) throws IOException {
         String mime = (audioOnly ? "audio/" : "video/") + (webm ? "webm" : "mp4");
 
         Uri tree = DownloadFolders.get(mContext, audioOnly);
         if (tree != null) {
-            Target target = createInTree(tree, fileName, mime);
+            Target target = createInTree(tree, subfolder, fileName, mime);
             if (target != null) {
                 return target;
             }
@@ -81,8 +90,9 @@ final class DownloadStorage {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
             values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                    (audioOnly ? "Music" : "Movies") + File.separator + FOLDER);
+            String relativePath = (audioOnly ? "Music" : "Movies") + File.separator + FOLDER
+                    + (subfolder != null ? File.separator + subfolder : "");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
             Uri collection = audioOnly
@@ -97,12 +107,22 @@ final class DownloadStorage {
                 resolver.delete(uri, null, null);
                 throw new IOException("media store file not writable");
             }
-            return new Target(uri, null, pfd);
+            Target target = new Target(uri, null, pfd);
+            target.relativePath = relativePath;
+            return target;
         }
 
         File dir = legacyDir();
         if (dir == null) {
             throw new IOException("no external storage");
+        }
+        if (subfolder != null) {
+            File sub = new File(dir, subfolder);
+            //noinspection ResultOfMethodCallIgnored
+            sub.mkdirs();
+            if (sub.isDirectory()) {
+                dir = sub;
+            }
         }
         File file = uniqueFile(dir, fileName);
         return new Target(Uri.fromFile(file), file, null);
@@ -110,10 +130,16 @@ final class DownloadStorage {
 
     /** A file in the folder chosen in Settings, or null when it can't be written (falls back to the default). */
     @Nullable
-    private Target createInTree(Uri tree, String fileName, String mime) {
+    private Target createInTree(Uri tree, @Nullable String subfolder, String fileName, String mime) {
         ContentResolver resolver = mContext.getContentResolver();
         try {
             Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            if (subfolder != null) {
+                Uri sub = childDirectory(resolver, tree, dir, subfolder);
+                if (sub != null) {
+                    dir = sub;
+                }
+            }
             Uri uri = DocumentsContract.createDocument(resolver, dir, mime, fileName);
             if (uri == null) {
                 return null;
@@ -123,9 +149,36 @@ final class DownloadStorage {
                 DocumentsContract.deleteDocument(resolver, uri);
                 return null;
             }
-            return new Target(uri, null, pfd);
+            Target target = new Target(uri, null, pfd);
+            target.dirDocument = dir;
+            return target;
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Chosen download folder not writable, using the default: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** The folder {@code name} inside {@code parent} of the chosen tree, made if missing; null when it can't be. */
+    @Nullable
+    private static Uri childDirectory(ContentResolver resolver, Uri tree, Uri parent, String name) {
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parent));
+        try (Cursor cursor = resolver.query(children, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                if (name.equals(cursor.getString(1))
+                        && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
+                    return DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0));
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "folder listing failed: " + e.getMessage());
+        }
+        try {
+            return DocumentsContract.createDocument(resolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name);
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "subfolder not created: " + e.getMessage());
             return null;
         }
     }
@@ -204,17 +257,21 @@ final class DownloadStorage {
             Uri uri;
             boolean pending = false;
             if (DocumentsContract.isDocumentUri(mContext, video.uri) && !MediaStore.AUTHORITY.equals(video.uri.getAuthority())) {
-                Uri tree = DownloadFolders.get(mContext, false);
-                if (tree == null) {
-                    return null;
+                Uri dir = video.dirDocument;
+                if (dir == null) {
+                    Uri tree = DownloadFolders.get(mContext, false);
+                    if (tree == null) {
+                        return null;
+                    }
+                    dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
                 }
-                Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
                 uri = DocumentsContract.createDocument(resolver, dir, mime, fileName);
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies" + File.separator + FOLDER);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, video.relativePath != null
+                        ? video.relativePath : "Movies" + File.separator + FOLDER);
                 values.put(MediaStore.MediaColumns.IS_PENDING, 1);
                 uri = resolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
                 pending = true;

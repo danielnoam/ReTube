@@ -459,6 +459,10 @@ dependencies {
     implementation 'io.reactivex.rxjava3:rxandroid:' + rxAndroidVersion
     implementation 'io.reactivex.rxjava3:rxjava:' + rxJavaVersion
 
+    // Playlist sync (PlaylistSyncWorker): the same WorkManager :common already ships for backups,
+    // declared here because :common keeps it `implementation`.
+    implementation 'androidx.work:work-runtime:' + workVersion
+
     // Casting (Route B): DialDiscovery drives DIAL device probes through OkHttpManager's shared
     // client, which needs okhttp on this module's own compile classpath (sharedutils declares it
     // as `implementation`, so it isn't exposed transitively). Same version-pinned coordinate the

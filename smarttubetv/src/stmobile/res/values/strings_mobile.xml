@@ -569,4 +569,50 @@
     <string name="mobile_channel_sort_error">Couldn\'t sort the videos. Try again.</string>
     <string name="mobile_channel_subscribed_local">Subscribed to %1$s on this phone</string>
     <string name="mobile_channel_unsubscribed_local">Unsubscribed from %1$s on this phone</string>
+    <!-- NEWTUBE(playlist-download) -->
+    <string name="mobile_download_playlist_button">Download playlist</string>
+    <string name="mobile_download_playlist_synced">Kept in sync</string>
+    <string name="mobile_download_playlist_title">Download %1$s</string>
+    <string name="mobile_download_playlist_loading">Loading the playlist…</string>
+    <string name="mobile_download_playlist_failed">Couldn\'t load the playlist. Try again.</string>
+    <string name="mobile_download_playlist_empty">This playlist has no videos that can be downloaded</string>
+    <string name="mobile_download_playlist_nothing">Every video is already downloaded</string>
+    <string name="mobile_download_playlist_quality">Quality</string>
+    <string name="mobile_download_playlist_quality_desc">%1$s • about %2$s</string>
+    <string name="mobile_download_playlist_skipped">%1$d already downloaded or can\'t be downloaded</string>
+    <string name="mobile_download_playlist_sync">Keep in sync</string>
+    <string name="mobile_download_playlist_sync_desc">Videos added to this playlist later download on their own (checked daily on Wi-Fi)</string>
+    <string name="mobile_download_playlist_start">Download</string>
+    <string name="mobile_download_playlist_started">Downloading %1$s • about %2$s</string>
+    <string name="mobile_download_playlist_ask_title">Download anyway?</string>
+    <string name="mobile_download_playlist_ask_size">This playlist is about %1$s.</string>
+    <string name="mobile_download_playlist_ask_metered">You\'re on mobile data.</string>
+    <string name="mobile_download_playlist_ask_space">Only %1$s is free on this phone.</string>
+    <string name="mobile_download_playlist_anyway">Download anyway</string>
+    <string name="mobile_download_cancel_playlist">Cancel all from %1$s</string>
+    <string name="mobile_download_batch_progress">%1$d of %2$d</string>
+    <string name="mobile_download_batch_done_failed">%1$d downloaded • %2$d failed</string>
+    <string name="mobile_download_batch_retry">Retry failed</string>
+    <string name="mobile_download_sync_check">Check for new videos</string>
+    <string name="mobile_download_sync_stop">Stop keeping in sync</string>
+    <string name="mobile_download_sync_stopped">No longer kept in sync. Downloaded videos stay.</string>
+    <string name="mobile_download_sync_checked">checked %1$s</string>
+    <string name="mobile_download_sync_none">No new videos</string>
+    <string name="mobile_download_sync_waiting_title">New videos in synced playlists</string>
+    <plurals name="mobile_download_playlist_videos">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <plurals name="mobile_download_batch_done">
+        <item quantity="one">%1$d video downloaded</item>
+        <item quantity="other">%1$d videos downloaded</item>
+    </plurals>
+    <plurals name="mobile_download_sync_new">
+        <item quantity="one">%1$d new video downloading</item>
+        <item quantity="other">%1$d new videos downloading</item>
+    </plurals>
+    <plurals name="mobile_download_sync_waiting_text">
+        <item quantity="one">%1$d video is waiting. Open ReTube to download it.</item>
+        <item quantity="other">%1$d videos are waiting. Open ReTube to download them.</item>
+    </plurals>
 </resources>
