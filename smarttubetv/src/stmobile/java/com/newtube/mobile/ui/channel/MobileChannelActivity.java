@@ -1,9 +1,17 @@
 package com.newtube.mobile.ui.channel;
 
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -16,19 +24,31 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
+import com.liskovsoft.mediaserviceinterfaces.ContentService;
+import com.liskovsoft.mediaserviceinterfaces.data.ChannelHeader;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.newtube.mobile.ui.browse.VideoCardAdapter;
 import com.newtube.mobile.ui.common.FilteredPageTopUp;
 import com.newtube.mobile.ui.common.MobileActivity;
+import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.ShortsFilter;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobileMiniPlayerController;
+
+import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.disposables.Disposable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -50,10 +70,21 @@ import java.util.Map;
  * playlist/sub-channel item opens {@code MobileChannelUploadsActivity}/this screen again
  * (via {@code VideoActionPresenter.apply()}); long-press/⋮ shows the context menu through
  * the Wave-3 {@code MobileAppDialogActivity}.</p>
+ *
+ * <p>NEWTUBE(channel-header): above the tabs, the channel's header with Subscribe
+ * ({@link ChannelHeaderViews}, About sheet in {@link ChannelAboutSheet}); Latest / Popular / Oldest
+ * chips over the Videos and Live tabs; and a search in the channel whose results open as one more
+ * tab, "Results", closed with the toolbar's X or Back.</p>
  */
 public class MobileChannelActivity extends MobileActivity
         implements ChannelView, MiniPlayerBridge.MiniHost {
+    private static final String TAG = MobileChannelActivity.class.getSimpleName();
     private static final int SCROLL_END_THRESHOLD_ITEMS = 6;
+    /** NEWTUBE(channel-header): the search results tab's section id (VideoGroup ids are hash codes). */
+    private static final int SEARCH_SECTION_ID = Integer.MIN_VALUE + 0x5EA;
+    /** The order of YouTube's sort chips on a channel tab: Latest, Popular, Oldest. */
+    private static final int[] SORT_LABELS = {
+            R.string.mobile_channel_sort_latest, R.string.mobile_channel_sort_popular, R.string.mobile_channel_sort_oldest};
 
     /** A channel section, keyed by its {@link VideoGroup#getId()} so continuations/replacements
      *  for the same row merge into it instead of creating a duplicate tab. */
@@ -68,6 +99,12 @@ public class MobileChannelActivity extends MobileActivity
          * for the next page, so a tab whose cards were all Shorts can still continue.
          */
         VideoGroup group;
+        /** NEWTUBE(channel-header): the channel tab it opens (ChannelTabKind), null if unknown. */
+        String kind;
+        /** Index into {@link #SORT_LABELS} of the order shown; 0 = Latest, the tab as it came. */
+        int sortIndex;
+        /** YouTube's sort options for this tab, once asked for (same order as SORT_LABELS). */
+        List<MediaGroup> sortOptions;
 
         Section(int id, String title) {
             this.id = id;
@@ -112,6 +149,22 @@ public class MobileChannelActivity extends MobileActivity
     /** NEWTUBE(shorts): onDestroy has begun - the presenter's teardown must not page on. */
     private boolean mTornDown;
 
+    // NEWTUBE(channel-header)
+    private ChannelHeaderViews mHeaderViews;
+    /** The header of the load on screen has been asked for (once per load). */
+    private boolean mHeaderRequested;
+    private View mSortBar;
+    private LinearLayout mSortChips;
+    private EditText mSearchInput;
+    private ImageButton mSearchButton;
+    private ImageButton mSearchCloseButton;
+    private boolean mSearchOpen;
+    /** Tab to go back to when the search results tab closes. */
+    private int mSearchReturnSectionId = -1;
+    private Disposable mSortAction;
+    private Disposable mSearchAction;
+    private Disposable mSubscribeAction;
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -132,6 +185,7 @@ public class MobileChannelActivity extends MobileActivity
         setupGrid();
         setupTabs();
         setupSwipeRefresh();
+        setupHeader();
 
         mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
@@ -480,6 +534,383 @@ public class MobileChannelActivity extends MobileActivity
         if (scrollToTop) {
             mGrid.scrollToPosition(0);
         }
+        syncSortBar(); // NEWTUBE(channel-header)
+    }
+
+    // ---------------------------------------------------------------------------------
+    // NEWTUBE(channel-header): header, Subscribe, About, sort chips, search
+    // ---------------------------------------------------------------------------------
+
+    private void setupHeader() {
+        mHeaderViews = new ChannelHeaderViews(this, this::onSubscribeClicked, this::openAbout);
+        mHeaderViews.bind(null);
+
+        mSortBar = findViewById(R.id.mobile_channel_sort);
+        mSortChips = findViewById(R.id.mobile_channel_sort_chips);
+        for (int i = 0; i < SORT_LABELS.length; i++) {
+            mSortChips.addView(createSortChip(i));
+        }
+
+        mSearchInput = findViewById(R.id.mobile_channel_search_input);
+        mSearchButton = findViewById(R.id.mobile_channel_search);
+        mSearchCloseButton = findViewById(R.id.mobile_channel_search_close);
+        mSearchButton.setOnClickListener(v -> openSearch());
+        mSearchCloseButton.setOnClickListener(v -> closeSearch());
+        mSearchInput.setOnEditorActionListener((v, actionId, event) -> {
+            boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_DOWN;
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
+                submitSearch(mSearchInput.getText().toString());
+                return true;
+            }
+            return false;
+        });
+
+        findViewById(R.id.mobile_channel_more).setOnClickListener(this::showMoreMenu);
+    }
+
+    @Nullable
+    private String getChannelIdForRequests() {
+        ChannelHeader header = mHeaderViews != null ? mHeaderViews.getBound() : null;
+        if (header != null && header.getChannelId() != null) {
+            return header.getChannelId();
+        }
+        return mPresenter != null ? mPresenter.getChannelId() : null;
+    }
+
+    /** The header comes with the page's own response: read it once that response has landed. */
+    private void maybeBindHeader() {
+        if (mHeaderRequested || mPresenter == null) {
+            return;
+        }
+        mHeaderRequested = true;
+
+        String channelId = mPresenter.getChannelId();
+        ChannelHeader header = channelId != null ? contentService().getChannelHeader(channelId) : null;
+        mHeaderViews.bind(header);
+        if (header != null) {
+            mTitleFromCard = true;
+            mHeaderViews.setSubscribed(header.isSubscribed());
+        }
+        // Without a header the page cannot tell whether the channel is subscribed: no button,
+        // rather than one that may say the opposite.
+        mHeaderViews.setSubscribeAvailable(header != null && header.getChannelId() != null);
+    }
+
+    private void onSubscribeClicked() {
+        ChannelHeader header = mHeaderViews.getBound();
+        if (header == null || header.getChannelId() == null) {
+            return;
+        }
+        setSubscription(header, !mHeaderViews.isSubscribed(), true);
+    }
+
+    /**
+     * Signed in, on the account (and the phone's own list follows, as from the watch page); signed
+     * out, the same call keeps the channel in the phone's own list (ActionsServiceWrapper ->
+     * ChannelGroupServiceImpl), which the Subscriptions feed reads.
+     */
+    private void setSubscription(ChannelHeader header, boolean subscribe, boolean confirm) {
+        String channelId = header.getChannelId();
+        RxHelper.disposeActions(mSubscribeAction);
+        mHeaderViews.setSubscribed(subscribe);
+        mSubscribeAction = (subscribe
+                ? YouTubeServiceManager.instance().getMediaItemService().subscribeObserve(channelId)
+                : YouTubeServiceManager.instance().getMediaItemService().unsubscribeObserve(channelId))
+                .subscribe(
+                        unused -> { },
+                        error -> Log.e(TAG, "Subscribe %s: %s", subscribe, error.getMessage()));
+
+        if (!confirm) {
+            return;
+        }
+        View tapped = findViewById(R.id.mobile_channel_toolbar_subscribe);
+        com.newtube.mobile.ui.common.Haptics.click(tapped.getVisibility() == View.VISIBLE
+                ? tapped : findViewById(R.id.mobile_channel_subscribe));
+        String name = header.getTitle();
+        String text;
+        if (YouTubeSignInService.instance().isSigned() || TextUtils.isEmpty(name)) {
+            text = TextUtils.isEmpty(name)
+                    ? getString(subscribe ? R.string.mobile_subscribed : R.string.mobile_unsubscribed)
+                    : getString(subscribe ? R.string.mobile_subscribed_to : R.string.mobile_unsubscribed_from, name);
+        } else {
+            text = getString(subscribe ? R.string.mobile_channel_subscribed_local : R.string.mobile_channel_unsubscribed_local, name);
+        }
+        MobileSnackbar.show(this, text, getString(R.string.mobile_undo), () -> {
+            if (mHeaderViews.getBound() == header) {
+                setSubscription(header, !subscribe, false);
+            }
+        });
+    }
+
+    private void openAbout() {
+        ChannelHeader header = mHeaderViews.getBound();
+        if (header != null && header.getChannelId() != null) {
+            ChannelAboutSheet.show(this, header, this::shareChannel);
+        }
+    }
+
+    @Nullable
+    private String getChannelUrl() {
+        ChannelHeader header = mHeaderViews.getBound();
+        if (header != null && header.getChannelId() != null) {
+            return ChannelAboutSheet.channelUrl(header);
+        }
+        String channelId = mPresenter != null ? mPresenter.getChannelId() : null;
+        if (channelId == null) {
+            return null;
+        }
+        return "https://www.youtube.com/" + (channelId.startsWith("@") ? channelId : "channel/" + channelId);
+    }
+
+    private void shareChannel() {
+        String url = getChannelUrl();
+        if (url == null) {
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TEXT, url);
+        startActivity(Intent.createChooser(intent, getString(R.string.mobile_channel_share)));
+    }
+
+    private void showMoreMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        final int about = 1, share = 2, browser = 3;
+        if (mHeaderViews.getBound() != null) {
+            menu.getMenu().add(0, about, 0, R.string.mobile_channel_about);
+        }
+        menu.getMenu().add(0, share, 1, R.string.mobile_channel_share);
+        menu.getMenu().add(0, browser, 2, R.string.mobile_channel_open_in_browser);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == about) {
+                openAbout();
+            } else if (item.getItemId() == share) {
+                shareChannel();
+            } else if (item.getItemId() == browser) {
+                String url = getChannelUrl();
+                if (url != null) {
+                    Utils.openLinkExt(this, url);
+                }
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    // --- Sort chips ---
+
+    private TextView createSortChip(int index) {
+        TextView chip = new TextView(this);
+        chip.setText(SORT_LABELS[index]);
+        chip.setTextSize(14);
+        chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        chip.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, R.color.mobile_channel_sort_chip_text));
+        chip.setBackgroundResource(R.drawable.mobile_channel_sort_chip_bg);
+        chip.setGravity(android.view.Gravity.CENTER);
+        float density = getResources().getDisplayMetrics().density;
+        int padding = Math.round(12 * density);
+        chip.setPadding(padding, 0, padding, 0);
+        chip.setMinHeight(Math.round(32 * density));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(32 * density));
+        params.setMarginEnd(Math.round(8 * density));
+        chip.setLayoutParams(params);
+        chip.setOnClickListener(v -> onSortChipTapped(index));
+        return chip;
+    }
+
+    /** The chips show over a sortable tab (Videos, Live), never over search results. */
+    private void syncSortBar() {
+        Section active = mSections.get(mActiveSectionId);
+        boolean show = active != null && active.id != SEARCH_SECTION_ID && ChannelTabKind.isSortable(active.kind);
+        mSortBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            selectSortChip(active.sortIndex);
+        }
+    }
+
+    private void selectSortChip(int index) {
+        for (int i = 0; i < mSortChips.getChildCount(); i++) {
+            mSortChips.getChildAt(i).setSelected(i == index);
+        }
+    }
+
+    /**
+     * Reloads the tab in YouTube's order for that chip (its WEB tab's chip, continued), into the same
+     * section: its next pages then continue that order. The cards stay until the new order lands.
+     */
+    private void onSortChipTapped(int index) {
+        Section active = mSections.get(mActiveSectionId);
+        String channelId = getChannelIdForRequests();
+        if (active == null || channelId == null || !ChannelTabKind.isSortable(active.kind) || index == active.sortIndex) {
+            return;
+        }
+
+        RxHelper.disposeActions(mSortAction);
+        selectSortChip(index);
+        mProgressBar.setVisibility(View.VISIBLE);
+
+        final Section section = active;
+        ContentService service = contentService();
+        Observable<List<MediaGroup>> options = section.sortOptions != null
+                ? Observable.just(section.sortOptions)
+                : (ChannelTabKind.LIVE.equals(section.kind)
+                        ? service.getChannelLiveSortingOptionsObserve(channelId)
+                        : service.getChannelSortingOptionsObserve(channelId));
+
+        mSortAction = options
+                .<MediaGroup>flatMap(list -> {
+                    if (index >= list.size() || list.get(index) == null) {
+                        return Observable.<MediaGroup>error(new IllegalStateException("No sort option " + index + " of " + list.size()));
+                    }
+                    section.sortOptions = list;
+                    return service.continueGroupObserve(list.get(index));
+                })
+                .subscribe(
+                        mediaGroup -> onSorted(section, index, mediaGroup),
+                        error -> {
+                            Log.e(TAG, "Sort: %s", error.getMessage());
+                            onSortFailed(section);
+                        },
+                        () -> mProgressBar.setVisibility(View.GONE));
+    }
+
+    private void onSorted(Section section, int index, MediaGroup mediaGroup) {
+        mProgressBar.setVisibility(View.GONE);
+        if (mSections.get(section.id) != section) {
+            return; // the page reloaded meanwhile: its tabs start on Latest again
+        }
+        if (mediaGroup == null || mediaGroup.getMediaItems() == null || mediaGroup.getMediaItems().isEmpty()) {
+            onSortFailed(section);
+            return;
+        }
+
+        section.sortIndex = index; // carried into the replacing section (update, ACTION_REPLACE)
+        VideoGroup sorted = VideoGroup.from(mediaGroup);
+        sorted.setId(section.id);
+        sorted.setTitle(section.title);
+        sorted.setAction(VideoGroup.ACTION_REPLACE);
+        mLoadMoreFailedSectionId = -1;
+        update(sorted);
+        if (section.id == mActiveSectionId) {
+            mGrid.scrollToPosition(0);
+        }
+    }
+
+    private void onSortFailed(Section section) {
+        mProgressBar.setVisibility(View.GONE);
+        if (section.id == mActiveSectionId) {
+            selectSortChip(section.sortIndex);
+        }
+        MobileSnackbar.show(this, R.string.mobile_channel_sort_error);
+    }
+
+    // --- Search in the channel ---
+
+    private void openSearch() {
+        mSearchOpen = true;
+        mHeaderViews.setSearching(true);
+        mSearchInput.setVisibility(View.VISIBLE);
+        mSearchButton.setVisibility(View.GONE);
+        mSearchCloseButton.setVisibility(View.VISIBLE);
+        findViewById(R.id.mobile_channel_more).setVisibility(View.GONE);
+        mSearchInput.requestFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(mSearchInput, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(mSearchInput.getWindowToken(), 0);
+        }
+    }
+
+    private void submitSearch(String text) {
+        String query = text != null ? text.trim() : "";
+        String channelId = getChannelIdForRequests();
+        if (query.isEmpty() || channelId == null) {
+            return;
+        }
+        hideKeyboard();
+        mSearchInput.clearFocus();
+
+        RxHelper.disposeActions(mSearchAction);
+        mProgressBar.setVisibility(View.VISIBLE);
+        mSearchAction = contentService().getChannelSearchObserve(channelId, query).subscribe(
+                this::showSearchResults,
+                error -> {
+                    Log.e(TAG, "Channel search: %s", error.getMessage());
+                    mProgressBar.setVisibility(View.GONE);
+                    MobileSnackbar.show(this, R.string.mobile_refresh_error);
+                },
+                () -> mProgressBar.setVisibility(View.GONE));
+    }
+
+    /** The results open as the last tab, "Results"; a new search replaces it. */
+    private void showSearchResults(MediaGroup mediaGroup) {
+        mProgressBar.setVisibility(View.GONE);
+        if (!mSearchOpen) {
+            return;
+        }
+
+        VideoGroup results = VideoGroup.from(mediaGroup);
+        if (results.isEmpty()) {
+            MobileSnackbar.show(this, R.string.mobile_channel_search_nothing);
+            return;
+        }
+
+        if (mActiveSectionId != SEARCH_SECTION_ID) {
+            mSearchReturnSectionId = mActiveSectionId;
+        }
+        mSections.remove(SEARCH_SECTION_ID);
+        results.setId(SEARCH_SECTION_ID);
+        results.setTitle(getString(R.string.mobile_channel_search_results));
+        results.setAction(VideoGroup.ACTION_REPLACE);
+        mActiveSectionId = SEARCH_SECTION_ID;
+        update(results);
+
+        if (!mSections.containsKey(SEARCH_SECTION_ID)) {
+            // Only Shorts came back (the phone leaves Shorts out).
+            restoreAfterSearch();
+            MobileSnackbar.show(this, R.string.mobile_channel_search_nothing);
+            return;
+        }
+        rebuildTabs();
+        showActiveSection(true);
+    }
+
+    private void closeSearch() {
+        RxHelper.disposeActions(mSearchAction);
+        mSearchOpen = false;
+        hideKeyboard();
+        mSearchInput.setText("");
+        mSearchInput.setVisibility(View.GONE);
+        mSearchCloseButton.setVisibility(View.GONE);
+        mSearchButton.setVisibility(View.VISIBLE);
+        findViewById(R.id.mobile_channel_more).setVisibility(View.VISIBLE);
+        mHeaderViews.setSearching(false);
+        mProgressBar.setVisibility(View.GONE);
+
+        if (mSections.remove(SEARCH_SECTION_ID) != null) {
+            restoreAfterSearch();
+        }
+        mSearchReturnSectionId = -1;
+    }
+
+    private void restoreAfterSearch() {
+        mSections.remove(SEARCH_SECTION_ID);
+        mActiveSectionId = mSections.containsKey(mSearchReturnSectionId) ? mSearchReturnSectionId
+                : (mSections.isEmpty() ? -1 : mSections.keySet().iterator().next());
+        rebuildTabs();
+        showActiveSection(true);
+    }
+
+    private static ContentService contentService() {
+        return YouTubeServiceManager.instance().getContentService();
     }
 
     // ---------------------------------------------------------------------------------
@@ -549,6 +980,7 @@ public class MobileChannelActivity extends MobileActivity
     protected void onDestroy() {
         MiniPlayerBridge.unregisterMiniHost(this);
         mTornDown = true;
+        RxHelper.disposeActions(mSortAction, mSearchAction, mSubscribeAction);
 
         if (mPresenter != null && mPresenter.getView() == this) {
             mPresenter.onViewDestroyed();
@@ -558,6 +990,11 @@ public class MobileChannelActivity extends MobileActivity
     }
 
     private void handleBack() {
+        if (mSearchOpen) {
+            closeSearch(); // NEWTUBE(channel-header): Back closes the search first
+            return;
+        }
+
         if (mPresenter != null && mPresenter.getView() == this) {
             mPresenter.onFinish();
         }
@@ -611,8 +1048,17 @@ public class MobileChannelActivity extends MobileActivity
 
             switch (group.getAction()) {
                 case VideoGroup.ACTION_REPLACE:
+                    Section previous = section;
                     section = new Section(id, group.getTitle());
                     section.videos.addAll(shown);
+                    if (previous != null) {
+                        // NEWTUBE(channel-header): a sorted tab stays the same tab, in its new order.
+                        section.kind = previous.kind;
+                        section.sortIndex = previous.sortIndex;
+                        section.sortOptions = previous.sortOptions;
+                    } else {
+                        section.kind = kindOf(group);
+                    }
                     mSections.put(id, section);
                     break;
                 case VideoGroup.ACTION_REMOVE:
@@ -631,6 +1077,7 @@ public class MobileChannelActivity extends MobileActivity
                 case VideoGroup.ACTION_PREPEND:
                     if (section == null) {
                         section = new Section(id, group.getTitle());
+                        section.kind = kindOf(group);
                         mSections.put(id, section);
                     }
                     section.videos.addAll(0, shown);
@@ -639,6 +1086,7 @@ public class MobileChannelActivity extends MobileActivity
                 default:
                     if (section == null) {
                         section = new Section(id, group.getTitle());
+                        section.kind = kindOf(group);
                         mSections.put(id, section);
                     } else if ((section.title == null || section.title.isEmpty()) && group.getTitle() != null) {
                         section.title = group.getTitle();
@@ -673,14 +1121,23 @@ public class MobileChannelActivity extends MobileActivity
 
             if (hasContent()) {
                 hideLoadState();
+                maybeBindHeader(); // NEWTUBE(channel-header): it came with these rows
             }
 
             rebuildTabs();
 
             if (id == mActiveSectionId) {
                 showActiveSection(false);
+            } else {
+                syncSortBar();
             }
         });
+    }
+
+    /** NEWTUBE(channel-header): the channel tab a TV shelf opens ("videos", "streams"...). */
+    @Nullable
+    private static String kindOf(VideoGroup group) {
+        return group.getMediaGroup() != null ? ChannelTabKind.of(group.getMediaGroup().getParams()) : null;
     }
 
     private void appendNew(Section section, List<Video> videos) {
@@ -721,8 +1178,16 @@ public class MobileChannelActivity extends MobileActivity
             mLastPaginationTriggerCount = -1;
             mLoadMoreFailedSectionId = -1;
             mPagingSectionId = -1;
+            // NEWTUBE(channel-header): the fresh rows bring a fresh header (and subscribed state).
+            mHeaderRequested = false;
+            RxHelper.disposeActions(mSortAction);
+            if (mSearchOpen) {
+                closeSearch();
+            }
             if (!mSwipe.isRefreshing()) {
                 mRestoreSectionTitle = null; // only a refresh's own clear carries the tab over
+                mHeaderViews.bind(null); // another channel opened into this page
+                mHeaderViews.setSubscribeAvailable(false);
                 applyChannelTitle(); // NEWTUBE: another channel opened into this page
             }
             mSuppressTabCallback = true;

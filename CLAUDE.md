@@ -21,9 +21,9 @@ screen in `ui/settings/`: a new setting is a row there (design and per-row audit
 - Main: `origin` = github.com/aleixrodriala/newtube, branch `main`.
 - Submodules `MediaServiceCore` and `SharedModules` are **forks**:
   `MediaServiceCore` points at danielnoam/MediaServiceCore (ReTube's own fork,
-  since the 2026-11-20 privacy fixes), `SharedModules` still at
-  aleixrodriala/SharedModules (HTTPS — SSH keys are not set up on this
-  Mac); `upstream` = yuliskov/<name>, branch `master`. Commit INSIDE the
+  since the 2026-11-20 privacy fixes) and `SharedModules` at
+  danielnoam/SharedModules (since 2026-12-07; HTTPS — SSH keys are not set
+  up on this Mac). Aleix's forks are their upstream; `upstream` = yuliskov/<name>, branch `master`. Commit INSIDE the
   submodule first, push `origin master`, then commit the pointer bump in main.
 - Upstream (yuliskov) fixes are merged into the **submodule forks only**; the
   main repo never merges upstream (TV code is gone). Submodules have repo-local

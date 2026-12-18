@@ -26,11 +26,15 @@
     <string name="mobile_settings_account_signed_out">Not signed in · Sign in to see your subscriptions</string>
     <string name="mobile_settings_account_switch">Switch or manage accounts</string>
     <string name="mobile_settings_group_app">App</string>
-    <string name="mobile_settings_group_video">Video and audio</string>
+    <string name="mobile_settings_group_video">Player</string>
+    <string name="mobile_settings_group_features">Features</string>
     <string name="mobile_settings_group_other">Other</string>
     <string name="mobile_settings_general">General</string>
-    <string name="mobile_settings_general_summary">Theme, language, start screen</string>
-    <string name="mobile_settings_general_summary_value">%1$s theme, language, start screen</string>
+    <string name="mobile_settings_general_summary">Language, location, the tab the app opens on</string>
+    <string name="mobile_settings_appearance_summary_value">%1$s theme, bottom bar, thumbnails</string>
+    <string name="mobile_settings_appearance">Appearance</string>
+    <string name="mobile_settings_player_screen">Player screen</string>
+    <string name="mobile_settings_player_screen_summary">Gestures, controls, under the video</string>
     <string name="mobile_settings_theme_system_short">System</string>
     <string name="mobile_settings_theme_light_short">Light</string>
     <string name="mobile_settings_theme_dark_short">Dark</string>
@@ -40,7 +44,7 @@
     <string name="mobile_settings_privacy_summary">Watch and search history</string>
     <string name="mobile_settings_playback">Playback</string>
     <string name="mobile_settings_playback_summary">Autoplay, background play, speed</string>
-    <string name="mobile_settings_quality">Video quality</string>
+    <string name="mobile_settings_quality">Quality and sound</string>
     <string name="mobile_settings_captions">Captions</string>
     <string name="mobile_settings_captions_summary">Style, size and position</string>
     <string name="mobile_settings_sponsorblock_on">On · skips sponsors and intros</string>
@@ -50,19 +54,24 @@
     <string name="mobile_settings_backup">Backup and restore</string>
     <string name="mobile_settings_backup_summary">Save your settings to a file</string>
     <string name="mobile_settings_advanced">Advanced</string>
-    <string name="mobile_settings_advanced_summary">Streaming, network and fixes</string>
+    <string name="mobile_settings_advanced_summary">Streaming, network, accounts</string>
     <string name="mobile_settings_about">About</string>
 
     <!-- General -->
     <string name="mobile_settings_language">Language</string>
     <string name="mobile_settings_country">Location</string>
-    <string name="mobile_settings_start_screen">Start tab</string>
+    <string name="mobile_settings_start_screen">Open the app on</string>
     <string name="mobile_settings_interface_size">Interface size</string>
     <string name="mobile_settings_voice_search">Search by voice right away</string>
     <string name="mobile_settings_voice_search_summary">Opening Search starts listening</string>
     <string name="mobile_settings_24_hour">Use 24-hour time</string>
     <string name="mobile_settings_24_hour_summary">For the start times of premieres and live streams</string>
     <string name="mobile_settings_downloads_header">Downloads</string>
+    <string name="mobile_settings_download_quality">Default quality</string>
+    <string name="mobile_settings_download_quality_ask">Ask every time</string>
+    <string name="mobile_settings_download_quality_note">Turn on the qualities Download should start without asking, and drag them into order. It starts the first one the video has; with none on, Download always asks.</string>
+    <string name="mobile_settings_download_quality_order">Order of preference</string>
+    <string name="mobile_settings_download_quality_hold">Hold the Download button on a video to pick another quality.</string>
     <string name="mobile_settings_download_cut_sponsors">Cut SponsorBlock segments</string>
     <string name="mobile_settings_download_cut_sponsors_summary">Leaves out the parts SponsorBlock skips in the player, such as sponsors and intros. In videos the cut lands on the nearest keyframe inside the segment, so a second or two of it can remain.</string>
     <string name="mobile_settings_download_folder_video">Video folder</string>
@@ -70,15 +79,35 @@
     <string name="mobile_settings_download_folder_default">%1$s (default)</string>
     <string name="mobile_settings_download_folder_internal">Internal storage</string>
     <string name="mobile_settings_download_folder_reset">Use the default folders</string>
+    <string name="mobile_settings_download_folders">Folders</string>
+    <string name="mobile_settings_download_subtitles">Subtitles</string>
+    <string name="mobile_settings_download_subtitles_off">Off</string>
+    <string name="mobile_settings_download_subtitles_summary_auto">%1$s, auto-generated if needed</string>
+    <string name="mobile_settings_download_subtitles_save">Save subtitles with videos</string>
+    <string name="mobile_settings_download_subtitles_save_summary">An .srt file with the same name, next to the video. VLC, MX Player and ReTube pick it up.</string>
+    <string name="mobile_settings_download_subtitles_language">Language</string>
+    <string name="mobile_settings_download_subtitles_like_player">Same as the player</string>
+    <string name="mobile_settings_download_subtitles_all">Every language</string>
+    <string name="mobile_settings_download_subtitles_all_summary">Every language the creator uploaded</string>
+    <string name="mobile_settings_download_subtitles_fallback">When the video has none in that language</string>
+    <string name="mobile_settings_download_subtitles_auto">Use auto-generated subtitles</string>
+    <string name="mobile_settings_download_subtitles_auto_summary">YouTube\'s speech captions</string>
+    <string name="mobile_settings_download_subtitles_translate">Use an auto-translation</string>
+    <string name="mobile_settings_download_subtitles_translate_summary">YouTube\'s machine translation from another language</string>
+    <string name="mobile_settings_download_subtitles_note">\"Same as the player\" is the language of the captions you last turned on, or your phone\'s language. Hold Download on a video to pick other subtitles for one download. Audio-only downloads never get subtitles, and with SponsorBlock cuts on, the subtitle times follow the shorter file.</string>
 
     <!-- Tabs and feeds -->
-    <string name="mobile_settings_tabs">Tabs</string>
-    <string name="mobile_settings_tabs_summary">Choose what shows in the bottom bar and in You, and the tab the app opens on</string>
+    <string name="mobile_settings_tabs">Bottom bar</string>
+    <string name="mobile_settings_tabs_summary">Which tabs show and their order</string>
+    <string name="mobile_settings_you_tab">You tab</string>
+    <string name="mobile_settings_you_tab_summary">Its sections, channels and playlists, Explore</string>
+    <string name="mobile_settings_you_sections">Sections</string>
+    <string name="mobile_settings_layout">Layout</string>
     <string name="mobile_settings_tabs_bottom_bar">Bottom bar</string>
     <string name="mobile_settings_tabs_watch_later">Watch later</string>
     <string name="mobile_settings_tabs_bar_note">Drag a tab by its handle to change the bar\'s order. The bar holds four tabs plus You; any after the fourth move to You.</string>
-    <string name="mobile_settings_card_buttons">Thumbnail buttons</string>
-    <string name="mobile_settings_card_watch_later">Watch later</string>
+    <string name="mobile_settings_card_buttons">Thumbnails</string>
+    <string name="mobile_settings_card_watch_later">Watch later button</string>
     <string name="mobile_settings_tabs_you">You</string>
     <string name="mobile_settings_tabs_note">You can also hold a tab or a row in You to move, rename or hide it.</string>
     <string name="mobile_settings_hidden">Hidden videos</string>
@@ -116,7 +145,7 @@
     <string name="mobile_settings_menu_usual_order">Usual order</string>
     <string name="mobile_settings_menu_usual_order_summary">Put the menu items back in their usual places</string>
     <string name="mobile_settings_menu_usual_order_done">Menu order restored</string>
-    <string name="mobile_settings_thumbnails">Thumbnails</string>
+    <string name="mobile_settings_thumbnails">Thumbnail picture</string>
     <string name="mobile_settings_thumbnails_default">The uploader\'s thumbnail</string>
     <string name="mobile_settings_thumbnails_start">A frame from the start of the video</string>
     <string name="mobile_settings_thumbnails_middle">A frame from the middle of the video</string>
@@ -196,6 +225,8 @@
     <string name="mobile_settings_background_pip_desc">The video keeps playing in a small window</string>
     <string name="mobile_settings_background_audio_desc">Only the sound keeps playing</string>
     <string name="mobile_settings_remember_speed">Remember playback speed</string>
+    <string name="mobile_settings_speed">Speed</string>
+    <string name="mobile_settings_controls">Controls</string>
     <string name="mobile_settings_remember_speed_channel">For each channel</string>
     <string name="mobile_settings_remember_speed_video">For each video</string>
     <string name="mobile_settings_remember_speed_all">The same for every video</string>
@@ -346,4 +377,44 @@
     <string name="mobile_settings_test_build_no_installer">No installer found on this phone</string>
     <string name="mobile_settings_test_build_back">Back to the release</string>
     <string name="mobile_settings_test_build_uninstall_first">Uninstall ReTube first: this test build\'s version is above %1$s</string>
+
+    <!-- Settings › Other › Developer: logs for a bug report -->
+    <string name="mobile_settings_developer">Developer</string>
+    <string name="mobile_settings_developer_summary">Logs for a bug report</string>
+    <string name="mobile_settings_developer_recording">Recording · %1$s left</string>
+    <string name="mobile_settings_developer_note">Records what the app does, for a bug report. The log stays on this phone until you share it.</string>
+    <string name="mobile_settings_developer_logging">Logging</string>
+    <string name="mobile_settings_developer_record">Record logs</string>
+    <string name="mobile_settings_developer_record_on">On · turns off in %1$s</string>
+    <string name="mobile_settings_developer_record_off">Off. Turns itself off after 5 minutes</string>
+    <string name="mobile_settings_developer_what">What to record</string>
+    <string name="mobile_settings_developer_cards">Video cards</string>
+    <string name="mobile_settings_developer_cards_summary">The time and red bar each card shows, and the position saved for it</string>
+    <string name="mobile_settings_developer_feed">Feed data</string>
+    <string name="mobile_settings_developer_feed_summary">What YouTube sent for each video, on every screen. Long</string>
+    <string name="mobile_settings_developer_network">Network requests</string>
+    <string name="mobile_settings_developer_network_summary">One line per YouTube request: address, status, time</string>
+    <string name="mobile_settings_developer_player">Player events</string>
+    <string name="mobile_settings_developer_player_summary">Quality, track and buffering changes</string>
+    <string name="mobile_settings_developer_download">Download log</string>
+    <string name="mobile_settings_developer_download_summary">Save it as a text file in Download/ReTube. Personal details are removed</string>
+    <string name="mobile_settings_developer_downloaded">Saved to %1$s</string>
+    <string name="mobile_settings_developer_open">Open</string>
+    <string name="mobile_settings_developer_download_failed">Couldn\'t save the log</string>
+    <string name="mobile_settings_developer_no_viewer">No app here opens text files</string>
+    <string name="mobile_settings_developer_clear">Clear log</string>
+    <string name="mobile_settings_developer_clear_summary">Start the next recording empty</string>
+    <string name="mobile_settings_developer_cleared">Log cleared</string>
+    <!-- NEWTUBE(playlist-download) -->
+    <string name="mobile_settings_download_playlists">Playlists</string>
+    <string name="mobile_settings_download_playlist_ask">Ask before playlists over</string>
+    <string name="mobile_settings_download_playlist_ask_gb">%1$d GB</string>
+    <string name="mobile_settings_download_playlist_ask_never">Never ask</string>
+    <string name="mobile_settings_download_synced">Playlists kept in sync</string>
+    <string name="mobile_settings_download_synced_none">None</string>
+    <string name="mobile_settings_download_synced_note">New videos in these playlists download on their own, checked once a day on Wi-Fi and when you open the playlist. Turning one off keeps the videos already downloaded.</string>
+    <plurals name="mobile_settings_download_synced_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
 </resources>

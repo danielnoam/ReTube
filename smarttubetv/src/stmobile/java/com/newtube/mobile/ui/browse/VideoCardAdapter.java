@@ -61,6 +61,12 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
     private boolean mCardButtons;
     private CardButtons.WatchLaterList mWatchLaterList;
     private String mCardButtonsShown = "";
+    /**
+     * NEWTUBE(watch-later-marks): a read of the account's Watch later landed; held here, as
+     * MediaServiceManager holds it weakly.
+     */
+    private final com.liskovsoft.smartyoutubetv2.common.misc.AccountWatchLater.Listener mWatchLaterMarksListener =
+            this::notifyCardButtons;
 
     public VideoCardAdapter(OnVideoClickListener clickListener) {
         this(clickListener, null);
@@ -141,6 +147,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             return;
         }
         mCardButtons = shown;
+        if (shown) {
+            com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.instance()
+                    .addAccountWatchLaterListener(mWatchLaterMarksListener);
+        }
         notifyCardButtons();
     }
 
@@ -289,6 +299,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         private final View mOverflow;
         private final ImageView mAvatar; // null on layouts without one
         private final ImageView mWatchLater; // null on layouts without one
+        private final TextView mSavedBadge; // null on layouts without one
         private Video mVideo;
         private String mBoundThumbUrl;
         private String mBoundAvatarUrl;
@@ -305,6 +316,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             mOverflow = itemView.findViewById(R.id.video_overflow);
             mAvatar = itemView.findViewById(R.id.video_channel_avatar);
             mWatchLater = itemView.findViewById(R.id.video_watch_later);
+            mSavedBadge = itemView.findViewById(R.id.video_saved_badge);
+            if (mSavedBadge != null) {
+                CardButtons.initSavedBadge(mSavedBadge);
+            }
 
             itemView.setOnClickListener(v -> {
                 if (mVideo != null && clickListener != null) {
@@ -351,6 +366,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             bindProgress(video);
             bindReadiness(video);
             bindThumbnail(context, video);
+            com.newtube.mobile.DevLogTap.onCardBound(context, video); // Settings › Developer
         }
 
         /**
@@ -370,6 +386,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             bindBadge(context, video);
             bindProgress(video);
             bindReadiness(video);
+            com.newtube.mobile.DevLogTap.onCardBound(context, video); // Settings › Developer
 
             String thumbnailUrl = thumbnailUrl(context, video);
             if (thumbnailUrl == null ? mBoundThumbUrl != null : !thumbnailUrl.equals(mBoundThumbUrl)) {
@@ -594,9 +611,23 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                         CardButtons.toggleWatchLater(context, mVideo, onChanged);
                     }
                 });
+                setSavedBadgeShown(false);
             } else {
                 mWatchLater.setVisibility(View.GONE);
                 mWatchLater.setOnClickListener(null);
+                // NEWTUBE(watch-later-marks): a feed card with the button switched off still says
+                // its video is saved.
+                if (onChanged != null && mSavedBadge != null && video != null) {
+                    CardButtons.bindSavedBadge(mSavedBadge, video);
+                } else {
+                    setSavedBadgeShown(false);
+                }
+            }
+        }
+
+        private void setSavedBadgeShown(boolean shown) {
+            if (mSavedBadge != null) {
+                mSavedBadge.setVisibility(shown ? View.VISIBLE : View.GONE);
             }
         }
 
@@ -605,7 +636,11 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
          * either; a mix's menu names no channel), nor has a channel row.
          */
         static boolean hasChannelAvatar(Video video) {
-            return video.videoId != null && !video.hasPlaylist();
+            // #146: music videos come with a hidden radio playlist (playlistId "RD..."), so
+            // "has a playlist" left every music video without its avatar. Only a mix or playlist
+            // card (badge text such as "Mix" / "50 videos" and no duration) names no channel.
+            return video.videoId != null
+                    && (!video.hasPlaylist() || (!video.isMix() && !video.isPlaylistCard()));
         }
 
         public void unbind() {

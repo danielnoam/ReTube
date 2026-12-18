@@ -54,6 +54,16 @@ public final class DownloadsBridge implements VideoDownloads.Handler {
     }
 
     @Override
+    public void requestPlaylistDownload(Context context, Video playlistCard) {
+        PlaylistDownload.show(context, playlistCard);
+    }
+
+    @Override
+    public boolean canDownloadPlaylist(Video playlistCard) {
+        return PlaylistDownload.canDownload(playlistCard);
+    }
+
+    @Override
     public List<Video> listSectionVideos() {
         List<Video> result = new ArrayList<>();
         synchronized (mCards) {

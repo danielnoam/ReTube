@@ -32,6 +32,11 @@ final class FakeMediaFormat implements MediaFormat {
         return f;
     }
 
+    FakeMediaFormat withQualityLabel(String label) {
+        mQualityLabel = label;
+        return this;
+    }
+
     static FakeMediaFormat vp9(String itag, int height, int bitrate, long clen) {
         FakeMediaFormat f = new FakeMediaFormat(itag, "video/webm; codecs=\"vp9\"", height, bitrate, clen);
         f.mQualityLabel = height + "p";

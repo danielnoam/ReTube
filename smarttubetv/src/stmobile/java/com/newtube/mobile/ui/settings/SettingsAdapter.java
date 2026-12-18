@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -193,6 +194,7 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private final TextView title;
         private final TextView summary;
         private final SwitchMaterial toggle;
+        private final CompoundButton check;
         private final ImageView drag;
 
         RowHolder(@NonNull View itemView) {
@@ -201,6 +203,7 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             title = itemView.findViewById(R.id.settings_row_title);
             summary = itemView.findViewById(R.id.settings_row_summary);
             toggle = itemView.findViewById(R.id.settings_row_switch);
+            check = itemView.findViewById(R.id.settings_row_check);
             drag = itemView.findViewById(R.id.settings_row_drag);
         }
 
@@ -226,22 +229,26 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
 
             boolean isSwitch = row.kind == SettingsRow.KIND_SWITCH;
-            toggle.setVisibility(isSwitch ? View.VISIBLE : View.GONE);
+            CompoundButton control = row.checkbox ? check : toggle;
+            toggle.setVisibility(isSwitch && !row.checkbox ? View.VISIBLE : View.GONE);
+            check.setVisibility(isSwitch && row.checkbox ? View.VISIBLE : View.GONE);
             if (isSwitch && row.checked != null) {
                 boolean on = row.checked.getAsBoolean();
-                if (toggle.isChecked() != on) {
-                    toggle.setChecked(on);
+                if (control.isChecked() != on) {
+                    control.setChecked(on);
                 }
                 itemView.setContentDescription(row.title + (text != null ? ", " + text : ""));
             } else {
                 itemView.setContentDescription(null);
             }
-            itemView.setAccessibilityDelegate(isSwitch ? SwitchRole.INSTANCE : null);
+            itemView.setAccessibilityDelegate(!isSwitch ? null
+                    : row.checkbox ? SwitchRole.CHECKBOX : SwitchRole.SWITCH);
 
             boolean enabled = row.isEnabled();
             itemView.setEnabled(enabled);
             itemView.setAlpha(enabled ? 1f : 0.38f);
             toggle.setEnabled(enabled);
+            check.setEnabled(enabled);
             itemView.setOnClickListener(enabled ? v -> listener.onRowClicked(row) : null);
             itemView.setClickable(enabled);
 
@@ -257,17 +264,26 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
-    /** TalkBack reads a switch row as a switch with its state, like a platform preference. */
+    /** TalkBack reads a switch row as a switch (or a checkbox) with its state, like a platform preference. */
     private static final class SwitchRole extends View.AccessibilityDelegate {
-        static final SwitchRole INSTANCE = new SwitchRole();
+        static final SwitchRole SWITCH = new SwitchRole(R.id.settings_row_switch, android.widget.Switch.class.getName());
+        static final SwitchRole CHECKBOX = new SwitchRole(R.id.settings_row_check, android.widget.CheckBox.class.getName());
+
+        private final int mControlId;
+        private final String mClassName;
+
+        private SwitchRole(int controlId, String className) {
+            mControlId = controlId;
+            mClassName = className;
+        }
 
         @Override
         public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(host, info);
-            SwitchMaterial toggle = host.findViewById(R.id.settings_row_switch);
-            info.setClassName(android.widget.Switch.class.getName());
+            CompoundButton control = host.findViewById(mControlId);
+            info.setClassName(mClassName);
             info.setCheckable(true);
-            info.setChecked(toggle != null && toggle.isChecked());
+            info.setChecked(control != null && control.isChecked());
         }
     }
 }

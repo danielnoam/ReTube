@@ -107,5 +107,9 @@ jobs:
           files=(smarttubetv/build/outputs/renamed_apks/stmobileRelease/ReTube_*.apk)
           [ ${#files[@]} -gt 0 ] || { echo "No APKs built"; exit 1; }
           export V="$(basename "${files[0]}" | sed -E 's/^ReTube_(.+)_(arm64-v8a|armeabi-v7a|x86|x86_64|universal)\.apk$/\1/')"
-          export CODE=$((11701 * 100 + ${{ steps.rel.outputs.n }}))
+          # The base code is build.gradle's (versionCode <base> * 100 + forkRevision), so a version bump
+          # there can't leave test builds with a code that no longer installs over the release.
+          base=$(grep -oE 'versionCode [0-9]+ \* 100 \+ forkRevision' smarttubetv/build.gradle | grep -oE '[0-9]+' | head -1)
+          [ -n "$base" ] || { echo "::error::versionCode <base> * 100 + forkRevision not found in build.gradle"; exit 1; }
+          export CODE=$((base * 100 + ${{ steps.rel.outputs.n }}))
           bash tools/test-build.sh create "${files[@]}"

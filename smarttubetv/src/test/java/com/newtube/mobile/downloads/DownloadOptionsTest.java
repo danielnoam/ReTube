@@ -319,4 +319,87 @@ public class DownloadOptionsTest {
         assertEquals(120 + ".mp4".length(), DownloadOptions.fileNameFor(longTitle, "abc", "mp4").length());
         assertFalse(DownloadOptions.fileNameFor("a\tb\nc:d|e", "abc", "mp4").matches(".*[\\t\\n:|].*"));
     }
+
+    @Test
+    public void preferredQualityTakesTheFirstListedRungTheVideoHas() {
+        List<MediaFormat> adaptive = Arrays.asList(
+                FakeMediaFormat.video("137", 1080, 2_500_000, 120_000_000),
+                FakeMediaFormat.video("135", 480, 800_000, 40_000_000),
+                AAC);
+        List<DownloadOption> options = DownloadOptions.build(adaptive, null);
+
+        assertEquals("480p", DownloadOptions.pickPreferred(options, Arrays.asList(720, 480, 1080)).qualityLabel);
+        assertEquals("1080p", DownloadOptions.pickPreferred(options, Arrays.asList(1080, 480)).qualityLabel);
+        assertTrue(DownloadOptions.pickPreferred(options,
+                Arrays.asList(2160, DownloadOptions.QUALITY_AUDIO, 1080)).isAudioOnly());
+        assertNull(DownloadOptions.pickPreferred(options, Arrays.asList(2160, 720)));
+        assertNull(DownloadOptions.pickPreferred(options, Collections.<Integer>emptyList()));
+    }
+
+    @Test
+    public void preferredQualityMatchesByLabelSoVerticalAndHighFrameRateRungsCount() {
+        FakeMediaFormat vertical = FakeMediaFormat.video("299", 1920, 4_000_000, 150_000_000).withQualityLabel("1080p60");
+        List<DownloadOption> options = DownloadOptions.build(Arrays.<MediaFormat>asList(vertical, AAC), null);
+
+        assertSame(vertical, DownloadOptions.pickPreferred(options, Collections.singletonList(1080)).video);
+    }
+
+    // NEWTUBE(playlist-download): one quality for a whole playlist.
+
+    private static List<DownloadOption> rungs() {
+        return DownloadOptions.build(Arrays.asList(
+                FakeMediaFormat.video("134", 360, 400_000, 20_000_000),
+                FakeMediaFormat.video("136", 720, 1_200_000, 60_000_000),
+                FakeMediaFormat.video("135", 480, 800_000, 40_000_000),
+                AAC), null);
+    }
+
+    @Test
+    public void playlistQualityTakesTheRungWhenTheVideoHasIt() {
+        assertEquals("720p", DownloadOptions.pickAtOrBelow(rungs(), 720).qualityLabel);
+    }
+
+    @Test
+    public void playlistQualityFallsToTheHighestRungBelow() {
+        assertEquals("720p", DownloadOptions.pickAtOrBelow(rungs(), 1080).qualityLabel);
+        assertEquals("480p", DownloadOptions.pickAtOrBelow(rungs(), 600).qualityLabel);
+    }
+
+    @Test
+    public void playlistQualityBelowEveryRungTakesTheLowest() {
+        assertEquals("360p", DownloadOptions.pickAtOrBelow(rungs(), 144).qualityLabel);
+    }
+
+    @Test
+    public void playlistAudioOnlyPicksTheAudioRowAndNothingElse() {
+        assertTrue(DownloadOptions.pickAtOrBelow(rungs(), DownloadOptions.QUALITY_AUDIO).isAudioOnly());
+        assertFalse(DownloadOptions.pickAtOrBelow(rungs(), 1080).isAudioOnly());
+        assertNull(DownloadOptions.pickAtOrBelow(null, 720));
+        assertNull(DownloadOptions.pickAtOrBelow(Collections.<DownloadOption>emptyList(), 720));
+    }
+
+    @Test
+    public void playlistEstimateIsLengthTimesTypicalBitrate() {
+        // 10 minutes at 720p (1900 kbit/s) = 600 s * 237,500 B/s.
+        assertEquals(142_500_000L, DownloadOptions.estimateBytes(Collections.singletonList(600_000L), 720));
+        assertEquals(0L, DownloadOptions.estimateBytes(Collections.<Long>emptyList(), 720));
+    }
+
+    @Test
+    public void playlistEstimateCountsUnknownLengthsAsTheAverage() {
+        long known = DownloadOptions.estimateBytes(Arrays.asList(300_000L, 900_000L, 600_000L), 360);
+        long withUnknown = DownloadOptions.estimateBytes(Arrays.asList(300_000L, 900_000L, 0L), 360);
+        assertEquals(known, withUnknown);
+        // None known: 10 minutes each.
+        assertEquals(DownloadOptions.estimateBytes(Arrays.asList(600_000L, 600_000L), 480),
+                DownloadOptions.estimateBytes(Arrays.asList(0L, -1L), 480));
+    }
+
+    @Test
+    public void playlistFolderNameDropsWhatFileSystemsRefuse() {
+        assertEquals("Lo-fi beats 2024", DownloadOptions.folderNameFor("Lo-fi: beats / 2024", "PL1"));
+        assertEquals("PL1", DownloadOptions.folderNameFor("  ...  ", "PL1"));
+        assertEquals("PL1", DownloadOptions.folderNameFor(null, "PL1"));
+        assertEquals("Mix", DownloadOptions.folderNameFor(".Mix.", "PL1"));
+    }
 }

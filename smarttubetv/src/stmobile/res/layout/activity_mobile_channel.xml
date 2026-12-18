@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Touch Channel page (Wave 4a; tabbed 2026-07-09).
+  Touch Channel page (Wave 4a; tabbed 2026-07-09; YouTube-style header 2026-12-17).
 
   YouTube-style but pure Material: the channel's sections (Videos / Live / Playlists /
   Shorts / ...) are Material TABS, and the selected section renders below as the standard
   full-width card feed (same VideoCardAdapter as Home/Search). No nested horizontal
   carousels (TV MultipleRowsFragment) and no interleaved mega-list (the pre-tab design).
+
+  NEWTUBE(channel-header): above the tabs, the channel's header (banner, avatar, name, @handle,
+  counts, description, Subscribe), from the page's own TV response (ChannelHeader). It scrolls
+  away while the tabs and the sort chips stay pinned, and the toolbar then shows the channel's
+  small avatar, name and a compact Subscribe. The toolbar sits OUTSIDE the AppBarLayout: AppBarLayout
+  stops counting its scroll range at the first child without a scroll flag (see
+  item_mobile_playlist_header.xml), so the header has to be its first child.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -38,19 +45,120 @@
             android:padding="12dp"
             android:src="@drawable/ic_mobile_back_arrow" />
 
-        <TextView
-            android:id="@+id/mobile_channel_title"
+        <FrameLayout
             android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <!-- Name (and, once the header scrolled away, the small avatar). -->
+            <LinearLayout
+                android:id="@+id/mobile_channel_title_group"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/mobile_channel_toolbar_avatar"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="10dp"
+                    android:contentDescription="@null"
+                    android:visibility="gone"
+                    tools:src="@drawable/bg_card_avatar_placeholder"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/mobile_channel_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingEnd="8dp"
+                    android:text="@string/header_channels"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    tools:text="Some Channel" />
+
+            </LinearLayout>
+
+            <!-- Search in the channel: replaces the name while open. -->
+            <EditText
+                android:id="@+id/mobile_channel_search_input"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_gravity="center_vertical"
+                android:background="@drawable/mobile_search_field_background"
+                android:gravity="center_vertical"
+                android:hint="@string/mobile_channel_search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingHorizontal="16dp"
+                android:singleLine="true"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+        <!-- Compact Subscribe: shown once the header's own button scrolled away, or when the
+             channel's header could not be read. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/mobile_channel_toolbar_subscribe"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingEnd="16dp"
-            android:text="@string/header_channels"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            tools:text="Some Channel" />
+            android:layout_marginStart="4dp"
+            android:backgroundTint="@color/mobile_color_inverse_surface"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="6dp"
+            android:insetBottom="6dp"
+            android:letterSpacing="0"
+            android:minWidth="0dp"
+            android:minHeight="44dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="0dp"
+            android:text="@string/mobile_watch_subscribe"
+            android:textAllCaps="false"
+            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:cornerRadius="16dp"
+            tools:visibility="visible" />
+
+        <ImageButton
+            android:id="@+id/mobile_channel_search"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_channel_search"
+            android:padding="12dp"
+            android:src="@drawable/ic_mobile_search" />
+
+        <ImageButton
+            android:id="@+id/mobile_channel_search_close"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_channel_search_close"
+            android:padding="12dp"
+            android:src="@drawable/ic_sheet_close"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/mobile_channel_more"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_channel_more_options"
+            android:padding="12dp"
+            android:src="@drawable/ic_mobile_more_vert" />
 
         <!-- Productivity mode: always list this channel's videos (Settings > Productivity). -->
         <ImageButton
@@ -67,62 +175,240 @@
 
     </LinearLayout>
 
-    <!-- One tab per channel section, in delivery order. Hidden until sections arrive.
-         tabMaxWidth=0 lifts Material's 264dp cap (it wrapped long section names such as
-         "WING IT! Production Logs (Pet Projects)" onto two lines); with 0 a scrollable tab
-         takes its text's width, up to the screen width minus 56dp, like YouTube's tabs. -->
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/mobile_channel_tabs"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/newtubeColorBackground"
-        android:visibility="gone"
-        app:tabIndicatorColor="@color/mobile_color_on_surface"
-        app:tabMaxWidth="0dp"
-        app:tabMode="scrollable"
-        app:tabSelectedTextColor="@color/mobile_color_on_surface"
-        app:tabTextColor="@color/mobile_color_on_surface_secondary"
-        tools:visibility="visible" />
-
-    <FrameLayout
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/mobile_channel_coordinator"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- Pull-to-refresh reloads the channel (ChannelPresenter.reload), like Home; the rows on
-             screen stay until fresh ones land. Also the retry gesture over the failure state,
-             which doesn't consume touches. -->
-        <com.newtube.mobile.ui.common.HapticSwipeRefreshLayout
-            android:id="@+id/mobile_channel_swipe"
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/mobile_channel_appbar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/mobile_channel_grid"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingHorizontal="@dimen/mobile_card_spacing"
-                android:paddingBottom="@dimen/mobile_card_spacing"
-                android:scrollbars="vertical"
-                tools:listitem="@layout/item_video_card" />
-
-        </com.newtube.mobile.ui.common.HapticSwipeRefreshLayout>
-
-        <!-- First page failed / came back empty: message + Try again (PageLoadState). -->
-        <include layout="@layout/mobile_page_load_state" />
-
-        <ProgressBar
-            android:id="@+id/mobile_channel_progress"
-            style="?android:attr/progressBarStyle"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:visibility="gone"
-            android:indeterminateTint="@color/mobile_color_primary"
-            android:indeterminateTintMode="src_in" />
+            android:background="?attr/newtubeColorBackground"
+            android:stateListAnimator="@null"
+            app:elevation="0dp">
 
-    </FrameLayout>
+            <!-- The channel's header. Gone until (and unless) the page brought one. -->
+            <LinearLayout
+                android:id="@+id/mobile_channel_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="8dp"
+                android:visibility="gone"
+                app:layout_scrollFlags="scroll"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:id="@+id/mobile_channel_banner"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/mobile_channel_banner_height"
+                    android:layout_marginHorizontal="12dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="14dp">
+
+                    <ImageView
+                        android:id="@+id/mobile_channel_avatar"
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:contentDescription="@null"
+                        tools:src="@drawable/bg_card_avatar_placeholder" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/mobile_channel_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="22sp"
+                            android:textStyle="bold"
+                            tools:text="Example Studio" />
+
+                        <TextView
+                            android:id="@+id/mobile_channel_handle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="13sp"
+                            tools:text="\@examplestudio" />
+
+                        <TextView
+                            android:id="@+id/mobile_channel_counts"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="13sp"
+                            tools:text="1.24M subscribers · 412 videos" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <!-- First lines of the description; a tap (or "more") opens the About sheet. -->
+                <LinearLayout
+                    android:id="@+id/mobile_channel_description_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="4dp">
+
+                    <TextView
+                        android:id="@+id/mobile_channel_description"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="13sp"
+                        tools:text="Weekly builds, teardowns and long-form explainers about how everyday things are made." />
+
+                    <TextView
+                        android:id="@+id/mobile_channel_description_more"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/mobile_channel_more"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="13sp" />
+
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/mobile_channel_subscribe"
+                    style="@style/Widget.MaterialComponents.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="6dp"
+                    android:backgroundTint="@color/mobile_color_inverse_surface"
+                    android:fontFamily="sans-serif-medium"
+                    android:insetTop="2dp"
+                    android:insetBottom="2dp"
+                    android:letterSpacing="0"
+                    android:minHeight="44dp"
+                    android:text="@string/mobile_watch_subscribe"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="14sp"
+                    app:cornerRadius="20dp" />
+
+            </LinearLayout>
+
+            <!-- One tab per channel section, in delivery order. Hidden until sections arrive.
+                 tabMaxWidth=0 lifts Material's 264dp cap (it wrapped long section names such as
+                 "WING IT! Production Logs (Pet Projects)" onto two lines); with 0 a scrollable tab
+                 takes its text's width, up to the screen width minus 56dp, like YouTube's tabs. -->
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/mobile_channel_tabs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/newtubeColorBackground"
+                android:visibility="gone"
+                app:tabIndicatorColor="@color/mobile_color_on_surface"
+                app:tabMaxWidth="0dp"
+                app:tabMode="scrollable"
+                app:tabSelectedTextColor="@color/mobile_color_on_surface"
+                app:tabTextColor="@color/mobile_color_on_surface_secondary"
+                tools:visibility="visible" />
+
+            <!-- Latest / Popular / Oldest, for the Videos and Live tabs (ChannelSort). -->
+            <HorizontalScrollView
+                android:id="@+id/mobile_channel_sort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/newtubeColorBackground"
+                android:scrollbars="none"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:id="@+id/mobile_channel_sort_chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="6dp" />
+
+            </HorizontalScrollView>
+
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+            <!-- Pull-to-refresh reloads the channel (ChannelPresenter.reload), like Home; the rows on
+                 screen stay until fresh ones land. Also the retry gesture over the failure state,
+                 which doesn't consume touches. -->
+            <com.newtube.mobile.ui.common.HapticSwipeRefreshLayout
+                android:id="@+id/mobile_channel_swipe"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/mobile_channel_grid"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="@dimen/mobile_card_spacing"
+                    android:paddingBottom="@dimen/mobile_card_spacing"
+                    android:scrollbars="vertical"
+                    tools:listitem="@layout/item_video_card" />
+
+            </com.newtube.mobile.ui.common.HapticSwipeRefreshLayout>
+
+            <!-- First page failed / came back empty: message + Try again (PageLoadState). -->
+            <include layout="@layout/mobile_page_load_state" />
+
+            <ProgressBar
+                android:id="@+id/mobile_channel_progress"
+                style="?android:attr/progressBarStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone"
+                android:indeterminateTint="@color/mobile_color_primary"
+                android:indeterminateTintMode="src_in" />
+
+        </FrameLayout>
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     </LinearLayout>
 

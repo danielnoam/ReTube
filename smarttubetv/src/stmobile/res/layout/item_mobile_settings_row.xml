@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A settings row: optional leading icon (top-level pages), title, optional summary (what it
-     does, or the current value of a choice), optional trailing switch, optional drag handle. -->
+<!-- A settings row: optional leading icon (top-level pages) or checkbox, title, optional summary
+     (what it does, or the current value of a choice), optional trailing switch, optional drag handle. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -21,6 +21,19 @@
         android:importantForAccessibility="no"
         android:scaleType="fitCenter"
         android:tint="@color/mobile_color_on_surface"
+        android:visibility="gone" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/settings_row_check"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-8dp"
+        android:layout_marginEnd="8dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
         android:visibility="gone" />
 
     <LinearLayout

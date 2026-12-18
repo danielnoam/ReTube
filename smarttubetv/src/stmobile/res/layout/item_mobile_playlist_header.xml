@@ -108,6 +108,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
@@ -120,7 +121,10 @@
                 android:fontFamily="sans-serif-medium"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:maxLines="1"
                 android:minHeight="48dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:text="@string/mobile_playlist_play_all"
                 android:textAllCaps="false"
                 android:textColor="@color/mobile_color_on_inverse_surface"
@@ -129,6 +133,9 @@
                 app:icon="@drawable/ic_player_play"
                 app:iconGravity="textStart"
                 app:iconSize="20dp"
+                app:autoSizeMaxTextSize="15sp"
+                app:autoSizeMinTextSize="12sp"
+                app:autoSizeTextType="uniform"
                 app:iconTint="@color/mobile_color_on_inverse_surface" />
 
             <com.google.android.material.button.MaterialButton
@@ -136,7 +143,7 @@
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:backgroundTint="@color/mobile_color_subscribed_button"
                 android:contentDescription="@string/mobile_playlist_shuffle"
                 android:insetTop="0dp"
@@ -149,6 +156,48 @@
                 app:iconPadding="0dp"
                 app:iconSize="22dp"
                 app:iconTint="@color/mobile_color_on_surface" />
+
+            <!-- NEWTUBE(playlist-download): the whole playlist (PlaylistDownload); a check icon while it is kept in sync. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mobile_channel_uploads_download"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="@color/mobile_color_subscribed_button"
+                android:contentDescription="@string/mobile_download_playlist_button"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_watch_download"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/mobile_color_on_surface" />
+
+            <!-- NEWTUBE(playlist-sort): YouTube's own orders (PlaylistSort); only on the account's playlists. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mobile_channel_uploads_sort"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="@color/mobile_color_subscribed_button"
+                android:contentDescription="@string/mobile_playlist_sort"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:visibility="gone"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_mobile_sort"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/mobile_color_on_surface"
+                tools:visibility="visible" />
 
         </LinearLayout>
 

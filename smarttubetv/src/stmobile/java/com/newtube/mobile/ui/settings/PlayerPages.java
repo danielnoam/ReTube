@@ -32,6 +32,13 @@ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.player.SabrSourcePreference;
 import com.newtube.mobile.ui.playback.PlayerGesturePrefs;
 import com.newtube.mobile.ui.common.MobileSnackbar;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SttCatalog;
+import com.newtube.mobile.subgen.SttStorage;
+import com.newtube.mobile.subgen.SubgenJobs;
+import com.newtube.mobile.subgen.SubgenPrefs;
+import com.newtube.mobile.subgen.SubgenText;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -71,6 +78,13 @@ final class PlayerPages {
                 .option(context.getString(R.string.mobile_settings_video_ends_close), PlayerConstants.PLAYBACK_MODE_CLOSE)
                 .bind(playerData::getPlaybackMode, playerData::setPlaybackMode));
 
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_queue_mode),
+                context.getString(R.string.mobile_settings_queue_mode_summary),
+                tweaks::isQueueRespectsPlaybackMode, tweaks::setQueueRespectsPlaybackMode));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_list_queue),
+                context.getString(R.string.mobile_settings_list_queue_summary),
+                tweaks::isSectionPlaylistEnabled, tweaks::setSectionPlaylistEnabled));
+
         boolean pip = Helpers.isPictureInPictureSupported(context);
         SettingsRow.Choice<Integer> background = SettingsRow.choice(context.getString(R.string.mobile_settings_background));
         if (pip) {
@@ -87,6 +101,9 @@ final class PlayerPages {
                     generalData.setBackgroundPlaybackShortcut(GeneralData.BACKGROUND_PLAYBACK_SHORTCUT_HOME);
                 }));
 
+        rows.add(sleepTimer(context, playerData));
+
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_speed)));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_remember_speed))
                 .option(context.getString(R.string.mobile_settings_remember_speed_channel), SPEED_PER_CHANNEL)
                 .option(context.getString(R.string.mobile_settings_remember_speed_video), SPEED_PER_VIDEO)
@@ -133,12 +150,6 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_natural_voice_summary),
                 tweaks::isAudioTimeStretchingEnabled, tweaks::setAudioTimeStretchingEnabled));
 
-        rows.add(sleepTimer(context, playerData));
-
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_audio_focus),
-                context.getString(R.string.mobile_settings_audio_focus_summary),
-                tweaks::isAudioFocusEnabled, tweaks::setAudioFocusEnabled));
-
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_resume)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_resume_short),
                 context.getString(R.string.mobile_settings_resume_short_summary),
@@ -146,6 +157,19 @@ final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_resume_live),
                 context.getString(R.string.mobile_settings_resume_live_summary),
                 tweaks::isRememberPositionOfLiveVideosEnabled, tweaks::setRememberPositionOfLiveVideosEnabled));
+
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_playback), rows);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Player screen
+    // ---------------------------------------------------------------------------------------------
+
+    /** What you see and touch while watching: gestures, the controls, the page under the video. */
+    static SettingsPages.Page playerScreen(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        PlayerData playerData = PlayerData.instance(context);
+        PlayerTweaksData tweaks = PlayerTweaksData.instance(context);
 
         // NEWTUBE(gestures): the optional player swipes (#12), on by default (PlayerGesturePrefs);
         // the fullscreen and minimize swipes are always on.
@@ -163,10 +187,17 @@ final class PlayerPages {
                 () -> PlayerGesturePrefs.isSeekSwipeOn(context),
                 on -> PlayerGesturePrefs.setSeekSwipeOn(context, on)));
 
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_controls)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_controls_on_next),
+                context.getString(R.string.mobile_settings_controls_on_next_summary),
+                tweaks::isPlayerUiOnNextEnabled, tweaks::setPlayerUiOnNextEnabled));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_chapter_popup),
+                context.getString(R.string.mobile_settings_chapter_popup_summary),
+                tweaks::isChapterNotificationEnabled, tweaks::setChapterNotificationEnabled));
+
         // NEWTUBE(clock): the time beside the title in fullscreen, where the status bar is hidden.
         // PlayerData's own clock pref (the TV's "Show clock in controls bar", on by default), which
         // the phone never read until now.
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_fullscreen)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_clock),
                 context.getString(R.string.mobile_settings_clock_summary),
                 playerData::isClockEnabled, playerData::setClockEnabled));
@@ -183,7 +214,7 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_paid_promotion_summary),
                 sponsorBlock::isPaidContentNotificationEnabled, sponsorBlock::setPaidContentNotificationEnabled));
 
-        return new SettingsPages.Page(context.getString(R.string.mobile_settings_playback), rows);
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_player_screen), rows);
     }
 
     private static final int SPEED_PER_CHANNEL = 0;
@@ -268,6 +299,9 @@ final class PlayerPages {
                 context.getString(R.string.mobile_settings_loudness_summary),
                 tweaks::isPlayerAutoVolumeEnabled, tweaks::setPlayerAutoVolumeEnabled));
         rows.add(playerVolume(context, playerData));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_audio_focus),
+                context.getString(R.string.mobile_settings_audio_focus_summary),
+                tweaks::isAudioFocusEnabled, tweaks::setAudioFocusEnabled));
 
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_quality_data_saver_note)));
 
@@ -446,9 +480,99 @@ final class PlayerPages {
                     }
                 }));
 
+        if (GeneratedCaptionsUi.isEnabled()) {
+            rows.add(SettingsRow.page(context.getString(R.string.subgen_settings_title),
+                    () -> generatedSubtitlesSummary(context), SettingsPages.GENERATED_SUBTITLES));
+        }
+
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_captions_note)));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_captions), rows);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Generated subtitles (subgen): models on the phone, Wi-Fi only, storage
+    // ---------------------------------------------------------------------------------------------
+
+    static SettingsPages.Page generatedSubtitles(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        if (!GeneratedCaptionsUi.isEnabled()) {
+            rows.add(SettingsRow.note(context.getString(R.string.subgen_settings_unavailable)));
+            return new SettingsPages.Page(context.getString(R.string.subgen_settings_title), rows);
+        }
+        rows.add(SettingsRow.note(context.getString(R.string.subgen_settings_intro)));
+
+        rows.add(SettingsRow.header(context.getString(R.string.subgen_settings_languages)));
+        for (SttCatalog.Model model : SttCatalog.MODELS) {
+            String name = SubgenText.language(model.language);
+            rows.add(SettingsRow.action(0, name, () -> modelSummary(context, model), page -> {
+                if (!SttStorage.isModelInstalled(context, model) || SubgenJobs.isBusy()) {
+                    return;
+                }
+                page.showDialog(new MaterialAlertDialogBuilder(page.requireContext(), R.style.MobileAlertDialog)
+                        .setTitle(context.getString(R.string.subgen_settings_model_delete_title, name))
+                        .setMessage(context.getString(R.string.subgen_settings_model_delete_message,
+                                SubgenText.size(context, SttStorage.modelDiskBytes(context, model)), name))
+                        .setPositiveButton(R.string.subgen_settings_delete, (d, w) -> {
+                            SttStorage.deleteModel(context, model);
+                            page.rebuild();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show());
+            }));
+        }
+
+        rows.add(SettingsRow.toggle(context.getString(R.string.subgen_settings_wifi),
+                context.getString(R.string.subgen_settings_wifi_summary),
+                () -> SubgenPrefs.isWifiOnly(context), on -> SubgenPrefs.setWifiOnly(context, on)));
+
+        rows.add(SettingsRow.header(context.getString(R.string.subgen_settings_storage)));
+        rows.add(SettingsRow.action(0, context.getString(R.string.subgen_settings_delete_subs),
+                () -> SubgenText.size(context, SttStorage.subsDiskBytes(context)), page -> {
+                    SttStorage.deleteSubs(context);
+                    MobileSnackbar.show(context, R.string.subgen_settings_removed);
+                    page.rebuild();
+                }).enabledWhen(() -> SttStorage.subsDiskBytes(context) > 0 && !SubgenJobs.isBusy()));
+        rows.add(SettingsRow.action(0, context.getString(R.string.subgen_settings_remove_all),
+                () -> context.getString(R.string.subgen_settings_remove_all_summary,
+                        SubgenText.size(context, SttStorage.engineDiskBytes(context) + modelsDiskBytes(context))),
+                page -> {
+                    SttStorage.deleteAll(context);
+                    MobileSnackbar.show(context, R.string.subgen_settings_removed);
+                    page.rebuild();
+                }).destructive().enabledWhen(() -> !SubgenJobs.isBusy()
+                        && SttStorage.engineDiskBytes(context) + modelsDiskBytes(context) + SttStorage.subsDiskBytes(context) > 0));
+
+        rows.add(SettingsRow.note(context.getString(R.string.subgen_settings_note)));
+        return new SettingsPages.Page(context.getString(R.string.subgen_settings_title), rows);
+    }
+
+    /** "English, Hebrew on your phone", or what the feature is for when nothing is downloaded. */
+    static CharSequence generatedSubtitlesSummary(Context context) {
+        List<String> names = new ArrayList<>();
+        for (SttCatalog.Model model : SttCatalog.MODELS) {
+            if (SttStorage.isModelInstalled(context, model)) {
+                names.add(SubgenText.language(model.language));
+            }
+        }
+        return names.isEmpty() ? context.getString(R.string.subgen_settings_summary_none)
+                : context.getString(R.string.subgen_settings_summary, android.text.TextUtils.join(", ", names));
+    }
+
+    private static CharSequence modelSummary(Context context, SttCatalog.Model model) {
+        return SttStorage.isModelInstalled(context, model)
+                ? context.getString(R.string.subgen_settings_model_installed,
+                        SubgenText.size(context, SttStorage.modelDiskBytes(context, model)))
+                : context.getString(R.string.subgen_settings_model_missing,
+                        SubgenText.size(context, SttStorage.missingBytes(context, model)));
+    }
+
+    private static long modelsDiskBytes(Context context) {
+        long total = 0;
+        for (SttCatalog.Model model : SttCatalog.MODELS) {
+            total += SttStorage.modelDiskBytes(context, model);
+        }
+        return total;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -625,20 +749,6 @@ final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_live_hls),
                 context.getString(R.string.mobile_settings_live_hls_summary),
                 tweaks::isHlsStreamsForced, tweaks::setHlsStreamsForced));
-
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_player)));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_controls_on_next),
-                context.getString(R.string.mobile_settings_controls_on_next_summary),
-                tweaks::isPlayerUiOnNextEnabled, tweaks::setPlayerUiOnNextEnabled));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_list_queue),
-                context.getString(R.string.mobile_settings_list_queue_summary),
-                tweaks::isSectionPlaylistEnabled, tweaks::setSectionPlaylistEnabled));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_queue_mode),
-                context.getString(R.string.mobile_settings_queue_mode_summary),
-                tweaks::isQueueRespectsPlaybackMode, tweaks::setQueueRespectsPlaybackMode));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_chapter_popup),
-                context.getString(R.string.mobile_settings_chapter_popup_summary),
-                tweaks::isChapterNotificationEnabled, tweaks::setChapterNotificationEnabled));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_network)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_proxy),

@@ -107,6 +107,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SubtitleSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.SubtitleTrack;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
@@ -119,6 +120,9 @@ import com.newtube.mobile.player.Media3DebugInfoManager;
 import com.newtube.mobile.player.Media3PlayerController;
 import com.newtube.mobile.player.Media3PlayerInitializer;
 import com.newtube.mobile.player.Media3SubtitleManager;
+import com.newtube.mobile.subgen.GeneratedCaptionsOverlay;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SubgenText;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
@@ -133,6 +137,7 @@ import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.newtube.mobile.downloads.DownloadItem;
 import com.newtube.mobile.downloads.DownloadMenu;
 import com.newtube.mobile.downloads.DownloadOption;
+import com.newtube.mobile.downloads.DownloadPicker;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
 import com.newtube.mobile.ui.common.FrameGate;
@@ -263,6 +268,11 @@ public class MobilePlaybackActivity extends MobileActivity
     // manager applies the user's stored SubtitleStyle to the PlayerView's built-in SubtitleView;
     // the debug manager drives the "stats for nerds" overlay. Created lazily once the player exists.
     private Media3SubtitleManager mSubtitleManager;
+    /** Generated subtitles (subgen) shown over the same SubtitleView; null until the manager exists. */
+    @Nullable private GeneratedCaptionsOverlay mGeneratedCaptions;
+    /** The format info of the video being played: its caption tracks and audio language decide
+     *  whether the captions sheet offers to generate subtitles. */
+    @Nullable private MediaItemFormatInfo mCaptionFormatInfo;
     private Media3DebugInfoManager mDebugInfoManager;
 
     // Watch page (portrait content column under the video).
@@ -442,6 +452,10 @@ public class MobilePlaybackActivity extends MobileActivity
     private android.view.OrientationEventListener mOrientationListener;
     private int mLastPhoneDegrees = android.view.OrientationEventListener.ORIENTATION_UNKNOWN;
     private final Runnable mOrientationSettleCheck = () -> onPhoneOrientation(mLastPhoneDegrees);
+    private android.database.ContentObserver mAutoRotateObserver;
+    private long mLastHandBackMs;
+    private int mLastHandBackOrientation = Configuration.ORIENTATION_UNDEFINED;
+    private static final long HAND_BACK_SNAP_GUARD_MS = 1000;
     /** True while in true background audio-only playback (video renderer dropped); see setBackgroundAudioMode. */
     private boolean mBackgroundAudioMode;
 
@@ -472,6 +486,7 @@ public class MobilePlaybackActivity extends MobileActivity
         super.onCreate(savedInstanceState);
 
         SystemPipBridge.attach(this);
+        ViewManager.setPlayerActivity(this);
         sCurrent = new java.lang.ref.WeakReference<>(this);
 
         // A tapped card supplies its own geometry-driven open below. Suppress Android's whole-
@@ -539,6 +554,7 @@ public class MobilePlaybackActivity extends MobileActivity
         SleepTimer.setListener(this::onSleepTimerTriggered);
 
         registerPipReceiver();
+        registerAutoRotateObserver();
 
         // Casting: observe the (process-wide) session so the "Playing on TV" panel follows
         // whatever session connects/updates/ends while this player is open. A session that
@@ -610,6 +626,9 @@ public class MobilePlaybackActivity extends MobileActivity
     protected void onNewIntent(Intent intent) {
         cancelClose();
         super.onNewIntent(intent);
+        if (!mIsInPip && !mPipEnterPending && isAutoRotateOn()) {
+            releaseFullscreenRequest();
+        }
         // REORDER_TO_FRONT reuses this instance after mini mode. The pending card snapshot means
         // this is a new feed selection, not a plain mini-card expansion.
         if (PlayerTransitionBridge.hasPending()) {
@@ -807,7 +826,12 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchChatEntry = findViewById(R.id.mobile_watch_chat_entry);
         mScrubChapterView = findViewById(R.id.mobile_player_scrub_chapter);
         mChapterButton = findViewById(R.id.mobile_player_chapter);
-        mChapterButton.setOnClickListener(v -> showChaptersSheet());
+        mChapterButton.setOnClickListener(v -> {
+            float controlsAlpha = mControlsRoot != null ? mControlsRoot.getAlpha() : 1f;
+            if (canOpenChaptersOnTap(mControlsVisible, mScrubChromeHidden, mScrubbing, controlsAlpha)) {
+                showChaptersSheet();
+            }
+        });
     }
 
     private void setupControls() {
@@ -1112,8 +1136,10 @@ public class MobilePlaybackActivity extends MobileActivity
                 openLocalSaveSheet();
             }
         });
-        // Download: the quality picker, or the download's own menu once it is on the device.
+        // Download: the quality picker (or the default quality, when one is set), or the
+        // download's own menu once it is on the device. A long press always opens the picker.
         mWatchDownload.setOnClickListener(v -> onDownloadTapped());
+        mWatchDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         DownloadRegistry.instance(this).addListener(mDownloadsListener);
 
         // Channel row (avatar + name/subs) opens the channel page; the Subscribe button inside
@@ -1327,8 +1353,14 @@ public class MobilePlaybackActivity extends MobileActivity
         mPlayer.addAnalyticsListener(new com.newtube.mobile.player.VideoRungLog());
         if (BuildConfig.DEBUG) {
             mPlayer.addAnalyticsListener(new androidx.media3.exoplayer.util.EventLogger());
-            mPlayer.addAnalyticsListener(new NetPathLoadListener(this));
-        } else if (BuildConfig.BENCHMARK) {
+            mPlayer.addAnalyticsListener(new NetPathLoadListener(this, false));
+        } else {
+            // Settings › Developer › Player events: the same two taps in every other build, silent
+            // unless a recording asks for them (a volatile read per event otherwise).
+            mPlayer.addAnalyticsListener(new DevLogEventLogger());
+            mPlayer.addAnalyticsListener(new NetPathLoadListener(this, true));
+        }
+        if (!BuildConfig.DEBUG && BuildConfig.BENCHMARK) {
             // Release-like timing evidence without verbose per-chunk/debug transport logging.
             mPlayer.addListener(new Player.Listener() {
                 private boolean tracksLogged;
@@ -1661,6 +1693,13 @@ public class MobilePlaybackActivity extends MobileActivity
             // then, or those frames were a blank black (dark) or white (light) screen over Home.
             clearBackdropForMorphStart();
         }
+        if (!mOrientationHandBack.isArmed() && !mIsInPip && !mPipEnterPending && isAutoRotateOn()) {
+            int requested = getRequestedOrientation();
+            if (requested == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    || requested == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
+                releaseFullscreenRequest();
+            }
+        }
         updateOrientationHandBackListener();
     }
 
@@ -1781,8 +1820,12 @@ public class MobilePlaybackActivity extends MobileActivity
             SleepTimer.cancel();
         }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
+        if (mGeneratedCaptions != null) {
+            mGeneratedCaptions.hide();
+        }
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
+        unregisterAutoRotateObserver();
         mOrientationHandBack.disarm();
         updateOrientationHandBackListener();
         hideRelatedSkeleton(); // cancels the pulse animator + pending timeout
@@ -1811,6 +1854,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mWatchRoot.removeOnLayoutChangeListener(mWatchRootLayoutListener);
         }
         SystemPipBridge.detach(this);
+        ViewManager.unsetPlayerActivity(this);
 
         RxHelper.disposeActions(mLiveChatAction);
 
@@ -1916,6 +1960,10 @@ public class MobilePlaybackActivity extends MobileActivity
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
+        if (mContainer != null) {
+            mContainer.removeCallbacks(mRotationFallback);
+        }
+
         // PiP entry delivers a config change right AFTER onPictureInPictureModeChanged(true) hid
         // the watch UI; reapplying the portrait layout here un-hid it again, squeezing the whole
         // watch page into the tiny PiP window. PiP owns its video-only layout; the exit branch of
@@ -1926,6 +1974,21 @@ public class MobilePlaybackActivity extends MobileActivity
                 mExoPlayerController.setSmallWindowViewport("pip", newConfig);
             }
             return;
+        }
+
+        if (!mPipEnterPending && isAutoRotateOn()
+                && mLastHandBackOrientation != Configuration.ORIENTATION_UNDEFINED) {
+            long elapsed = android.os.SystemClock.uptimeMillis() - mLastHandBackMs;
+            int expected = mLastHandBackOrientation;
+            mLastHandBackOrientation = Configuration.ORIENTATION_UNDEFINED;
+            if (elapsed <= HAND_BACK_SNAP_GUARD_MS
+                    && newConfig.orientation != expected
+                    && OrientationHandBack.matches(expected, mLastPhoneDegrees)) {
+                setRequestedOrientation(expected == Configuration.ORIENTATION_LANDSCAPE
+                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                armOrientationHandBack(expected);
+            }
         }
 
         refreshContentInsets();
@@ -2362,7 +2425,9 @@ public class MobilePlaybackActivity extends MobileActivity
             }
             float windowX = down.getX() + mRootAt[0];
             float windowY = down.getY() + mRootAt[1];
-            return !isOn(mFullscreenButton, windowX, windowY) && !isOn(mChapterButton, windowX, windowY)
+            boolean chapterActive = mControlsVisible && !mScrubChromeHidden && !mScrubbing;
+            return !isOn(mFullscreenButton, windowX, windowY)
+                    && !(chapterActive && isOn(mChapterButton, windowX, windowY))
                     && !isOn(mLiveChip, windowX, windowY);
         }
 
@@ -2999,8 +3064,16 @@ public class MobilePlaybackActivity extends MobileActivity
             return;
         }
 
-        final int restore = mPrePipOrientation;
+        final int prePip = mPrePipOrientation;
         mPrePipOrientation = ORIENTATION_NONE;
+        final boolean freeOnAutoRotate = isAutoRotateOn()
+                && (prePip == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                || prePip == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        final int restore = freeOnAutoRotate ? FREE_ORIENTATION : prePip;
+        if (freeOnAutoRotate) {
+            mOrientationHandBack.disarm();
+            updateOrientationHandBackListener();
+        }
 
         if (mVideoArea == null) {
             setRequestedOrientation(restore);
@@ -3611,6 +3684,9 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mScrubChromeHidden && !mScrubbing) {
             setScrubChrome(false); // a drag that ended while hidden must not leave them invisible
         }
+        if (mChapterButton != null) {
+            mChapterButton.setClickable(!mScrubChromeHidden && !mScrubbing);
+        }
         mTimeBar.setShown(true, animate);
         updatePlayPauseIcon();
         // NEWTUBE(autoplay, speed): Settings or the gear may have changed either meanwhile.
@@ -3635,6 +3711,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mControlsVisible = false;
         cancelAutoHide();
+        if (mChapterButton != null) {
+            mChapterButton.setClickable(false);
+        }
         // NEWTUBE(perf): controls hidden -> the progress loop stops; in portrait the seek bar's line
         // keeps a slower one (startProgressUpdates picks).
         startProgressUpdates();
@@ -4032,6 +4111,10 @@ public class MobilePlaybackActivity extends MobileActivity
 
     private void onPhoneOrientation(int degrees) {
         mLastPhoneDegrees = degrees;
+        if (!mOrientationHandBack.isArmed()) {
+            return;
+        }
+        int target = mOrientationHandBack.getTarget();
         long now = android.os.SystemClock.uptimeMillis();
         if (!mOrientationHandBack.onOrientation(degrees, now)) {
             long remaining = mOrientationHandBack.remainingMs(now);
@@ -4040,6 +4123,11 @@ public class MobilePlaybackActivity extends MobileActivity
             } else {
                 Utils.removeCallbacks(mOrientationSettleCheck);
             }
+            return;
+        }
+        if (mLayoutOverride == Configuration.ORIENTATION_UNDEFINED
+                && getResources().getConfiguration().orientation != target) {
+            Utils.postDelayed(mOrientationSettleCheck, 150);
             return;
         }
         Utils.removeCallbacks(mOrientationSettleCheck);
@@ -4053,6 +4141,8 @@ public class MobilePlaybackActivity extends MobileActivity
         boolean ours = requested == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 || requested == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
         if (ours && !mIsInPip && isAutoRotateOn()) {
+            mLastHandBackMs = now;
+            mLastHandBackOrientation = target;
             setRequestedOrientation(FREE_ORIENTATION);
         }
         if (BuildConfig.DEBUG) {
@@ -4060,6 +4150,48 @@ public class MobilePlaybackActivity extends MobileActivity
                     "orientation hand-back degrees=" + degrees + " requested=" + requested
                             + " freed=" + (getRequestedOrientation() == FREE_ORIENTATION));
         }
+    }
+
+    private void registerAutoRotateObserver() {
+        if (mAutoRotateObserver != null) {
+            return;
+        }
+        mAutoRotateObserver = new android.database.ContentObserver(
+                new android.os.Handler(android.os.Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (isAutoRotateOn()) {
+                    if (!mIsInPip && !mPipEnterPending) {
+                        releaseFullscreenRequest();
+                    }
+                } else {
+                    mOrientationHandBack.disarm();
+                    updateOrientationHandBackListener();
+                }
+            }
+        };
+        try {
+            getContentResolver().registerContentObserver(
+                    android.provider.Settings.System.getUriFor(
+                            android.provider.Settings.System.ACCELEROMETER_ROTATION),
+                    false, mAutoRotateObserver);
+        } catch (RuntimeException ignored) {
+            mAutoRotateObserver = null;
+        }
+    }
+
+    private void unregisterAutoRotateObserver() {
+        if (mAutoRotateObserver == null) {
+            return;
+        }
+        try {
+            getContentResolver().unregisterContentObserver(mAutoRotateObserver);
+        } catch (RuntimeException ignored) {
+        }
+        mAutoRotateObserver = null;
     }
 
     private boolean isAutoRotateOn() {
@@ -4929,6 +5061,17 @@ public class MobilePlaybackActivity extends MobileActivity
     private final TextureView.SurfaceTextureListener mVideoTextureListener = new TextureView.SurfaceTextureListener() {
         @Override
         public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
+            if (mSessionTexture != null && !MiniPlayerBridge.isUsable(mSessionTexture)) {
+                // #123: the session texture was released behind our back. Adopting it would throw
+                // ("Cannot setSurfaceTexture to a released SurfaceTexture") and the codec's surface
+                // is dead anyway: start a new session on this texture instead.
+                logPip("surface-available session-released: new session texture");
+                if (mSessionSurface != null) {
+                    mSessionSurface.release();
+                    mSessionSurface = null;
+                }
+                mSessionTexture = null;
+            }
             if (mSessionTexture == null) {
                 // Very first availability: adopt this texture for the whole session.
                 mSessionTexture = texture;
@@ -5410,7 +5553,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private static final float LEVEL_ZONE = 3f / 8f;
     /** The fullscreen swipes stick and click like the minimize one; a flick this fast (dp/s) goes at once. */
     private static final float FULLSCREEN_FLICK_DP = 800f;
-    private static final long FULLSCREEN_ROTATION_WAIT_MS = 700;
+    private static final long FULLSCREEN_ROTATION_WAIT_MS = 1000;
     /**
      * YouTube 21.18, measured: dragged down, the fullscreen video shrinks to 95% within ~38 dp and
      * slides down until 30% of its height, where it stops dead.
@@ -6200,6 +6343,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /** Start a minimize morph: the drag's first move, a back gesture or Back itself. */
     private void beginMinimizeMorph() {
+        if (!mIsInPip && !mPipEnterPending && isAutoRotateOn()) {
+            releaseFullscreenRequest();
+        }
         computeMorphTarget(); // anchor the corner path once per morph
         // NEWTUBE(no-host-minimize): nothing of ours beneath - see the field doc.
         mMorphOverOwnBackdrop = MiniPlayerBridge.getMiniHost() == null;
@@ -6952,6 +7098,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mSubtitleManager = new Media3SubtitleManager(subtitleView);
         mPlayer.addListener(mSubtitleManager);
+        mGeneratedCaptions = new GeneratedCaptionsOverlay(this, subtitleView, mSubtitleManager,
+                new GeneratedCaptionsOverlay.Host() {
+                    @Override
+                    public long positionMs() {
+                        return Math.max(getPositionMs(), 0);
+                    }
+
+                    @Override
+                    public String videoId() {
+                        Video video = getVideo();
+                        return video != null ? video.videoId : null;
+                    }
+                });
     }
 
     /** Build the media3 stats-for-nerds over the debug overlay group. Mirrors the TV fragment. */
@@ -7222,7 +7381,16 @@ public class MobilePlaybackActivity extends MobileActivity
                 view.animate().alpha(alpha).setDuration(duration).setInterpolator(Motion.STANDARD).start();
             }
         }
+        if (mChapterButton != null) {
+            mChapterButton.setClickable(!scrubbing && mControlsVisible);
+        }
         fadePill(mScrubChapterView, scrubbing);
+    }
+
+    /** Only allow chapter sheet opens while controls are visibly settled and not hidden for scrub. */
+    static boolean canOpenChaptersOnTap(boolean controlsVisible, boolean scrubChromeHidden,
+            boolean scrubbing, float controlsAlpha) {
+        return controlsVisible && !scrubChromeHidden && !scrubbing && controlsAlpha >= 0.9f;
     }
 
     /** The pill over the top of the video ({@code null} hides it). */
@@ -7579,6 +7747,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /** Mirrors PlayerUIController.isSubtitleSelected: a real track is actually selected. */
     private boolean areCaptionsOn() {
+        if (mGeneratedCaptions != null && mGeneratedCaptions.isShowing()) {
+            return true;
+        }
         List<FormatItem> formats = getSubtitleFormats();
         if (formats == null) {
             return false;
@@ -7637,6 +7808,9 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     private void applyCaptionFormat(FormatItem format) {
         boolean on = isCaptionTrack(format);
+        if (mGeneratedCaptions != null) {
+            mGeneratedCaptions.hide(); // a YouTube track, or Off, replaces generated subtitles
+        }
 
         setFormat(format);
         PlayerData playerData = PlayerData.instance(this);
@@ -7719,7 +7893,16 @@ public class MobilePlaybackActivity extends MobileActivity
             });
         }
 
-        if (tracks.isEmpty()) {
+        boolean anyGenerated = false;
+        if (mGeneratedCaptions != null) {
+            Video video = getVideo();
+            anyGenerated = GeneratedCaptionsUi.addSheetRows(this,
+                    (label, checked, onClick) -> addQualityRow(trackList, label, checked, onClick),
+                    video != null ? video.videoId : null, video != null ? video.title : null,
+                    mCaptionFormatInfo, mGeneratedCaptions, this::showGeneratedCaptions, dialog::dismiss);
+        }
+
+        if (tracks.isEmpty() && !anyGenerated) {
             content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
         }
 
@@ -7735,8 +7918,35 @@ public class MobilePlaybackActivity extends MobileActivity
         showPlayerSheet(dialog);
     }
 
+    /**
+     * Shows this video's generated subtitles in {@code language} (saved, or being made): the
+     * YouTube text track is switched off for this video only (not saved as the user's choice,
+     * which stays for other videos), and the overlay draws the lines in the same SubtitleView.
+     */
+    private void showGeneratedCaptions(String language) {
+        Video video = getVideo();
+        if (mGeneratedCaptions == null || video == null || video.videoId == null) {
+            return;
+        }
+        setFormat(FormatItem.SUBTITLE_NONE);
+        mGeneratedCaptions.show(video.videoId, language);
+        showSubtitles(true);
+        setButtonState(R.id.lb_control_closed_captioning, BUTTON_ON);
+        com.google.android.material.snackbar.Snackbar.make(
+                        findViewById(android.R.id.content),
+                        getString(com.newtube.mobile.subgen.SubgenJobs.forVideo(video.videoId) != null
+                                        && com.newtube.mobile.subgen.SubgenJobs.forVideo(video.videoId).isActive()
+                                        ? R.string.subgen_started_toast : R.string.subgen_on_toast,
+                                SubgenText.language(language)),
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
+                .show();
+    }
+
     /** Trailing value for the gear menu's Subtitles row: the active track, or "Off". */
     private String currentCaptionsLabel() {
+        if (mGeneratedCaptions != null && mGeneratedCaptions.isShowing() && mGeneratedCaptions.language() != null) {
+            return GeneratedCaptionsUi.currentLabel(this, mGeneratedCaptions.language());
+        }
         List<FormatItem> formats = getSubtitleFormats();
         if (formats != null) {
             for (FormatItem item : formats) {
@@ -7912,6 +8122,16 @@ public class MobilePlaybackActivity extends MobileActivity
         @Override
         public void onCommentVideoLink(String videoId) {
             onRelatedClicked(Video.from(videoId));
+        }
+
+        @Override
+        public void onCommentAuthor(String channelId) {
+            // #190: the same route as the watch page's channel row (openCurrentChannel); the
+            // "@handle" id resolves like a youtube.com/@handle link.
+            Video channel = new Video();
+            channel.channelId = channelId;
+            MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
+            MediaServiceManager.chooseChannelPresenter(MobilePlaybackActivity.this, channel);
         }
 
         @Override
@@ -8515,6 +8735,15 @@ public class MobilePlaybackActivity extends MobileActivity
         return getString(R.string.mobile_download_badge_queued);
     }
 
+    private boolean onDownloadLongPressed() {
+        Video video = getVideo();
+        if (!VideoDownloads.canDownload(video)) {
+            return false;
+        }
+        DownloadPicker.show(this, video, true);
+        return true;
+    }
+
     private void onDownloadTapped() {
         DownloadItem item = currentDownload();
         if (item != null) {
@@ -9067,6 +9296,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openSabr(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openSabr(formatInfo);
     }
 
@@ -9082,6 +9312,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openDash(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openDash(formatInfo);
     }
 
@@ -9107,16 +9338,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openHlsVod(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openHlsVod(formatInfo);
     }
 
     @Override
     public void openProgressive(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openProgressive(formatInfo);
     }
 
     @Override
     public void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openMerged(formatInfo, hlsPlaylistUrl);
     }
 
@@ -9499,20 +9733,44 @@ public class MobilePlaybackActivity extends MobileActivity
         return false;
     }
 
+    /** media3's EventLogger, writing only while Settings › Developer records player events. */
+    private static final class DevLogEventLogger extends androidx.media3.exoplayer.util.EventLogger {
+        @Override
+        protected void logd(String msg) {
+            if (com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER)) {
+                super.logd(msg);
+            }
+        }
+
+        @Override
+        protected void loge(String msg) {
+            if (com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER)) {
+                super.loge(msg);
+            }
+        }
+    }
+
     /**
      * NEWTUBE(diagnostics): debug-only per-chunk load logging under tag {@code NetPath}. media3's
      * stock {@code EventLogger} prints loadError only - loadStarted/loadCompleted (bytes, duration,
      * media position per chunk) never reach logcat with it. One dense line per event:
      * {@code load[S|C|X|E] <dataType>/<trackType> <uri-tail> bytes=<n> ms=<n> pos=<n>}
      * (S=started, C=completed, X=canceled, E=error; E appends the exception class+message).
-     * Registered next to EventLogger in {@link #createPlayerObjects()} behind the same
-     * {@code BuildConfig.DEBUG} gate. Uses android.util.Log directly so lines always reach logcat.
+     * Registered next to EventLogger in {@link #createPlayerObjects()}: always on in debug builds,
+     * and in the others only while Settings › Developer records player events. Uses android.util.Log directly so lines always reach logcat.
      */
     private static final class NetPathLoadListener implements androidx.media3.exoplayer.analytics.AnalyticsListener {
         private final Context mContext;
+        /** Outside debug builds: log only while Settings › Developer records player events. */
+        private final boolean mGated;
 
-        NetPathLoadListener(Context context) {
+        NetPathLoadListener(Context context, boolean gated) {
             mContext = context.getApplicationContext();
+            mGated = gated;
+        }
+
+        private boolean silent() {
+            return mGated && !com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER);
         }
 
         @Override
@@ -9544,6 +9802,9 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onPositionDiscontinuity(EventTime eventTime,
                 androidx.media3.common.Player.PositionInfo oldPosition,
                 androidx.media3.common.Player.PositionInfo newPosition, int reason) {
+            if (silent()) {
+                return;
+            }
             android.util.Log.d(com.liskovsoft.smartyoutubetv2.common.misc.NetPath.TAG,
                     com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context()
                             + " position-discontinuity reason=" + discontinuityReason(reason)
@@ -9555,7 +9816,7 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onDownstreamFormatChanged(EventTime eventTime,
                 androidx.media3.exoplayer.source.MediaLoadData mediaLoadData) {
             androidx.media3.common.Format format = mediaLoadData.trackFormat;
-            if (format == null) {
+            if (format == null || silent()) {
                 return;
             }
             android.util.Log.d(com.liskovsoft.smartyoutubetv2.common.misc.NetPath.TAG,
@@ -9572,6 +9833,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 androidx.media3.exoplayer.source.LoadEventInfo info,
                 androidx.media3.exoplayer.source.MediaLoadData data,
                 @Nullable Exception error) {
+            if (silent()) {
+                return;
+            }
             StringBuilder line = new StringBuilder(
                     com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context())
                     .append(' ').append(event)

@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -61,10 +62,15 @@ final class DownloadJob {
         mItem.error = null;
         mRegistry.notifyChanged();
 
-        File videoPart = mItem.isAudioOnly() ? null : new File(DownloadRegistry.partsDir(mContext), mItem.id + ".video");
-        File audioPart = mItem.audioItag != null ? new File(DownloadRegistry.partsDir(mContext), mItem.id + ".audio") : null;
+        File videoPart = null;
+        File audioPart = null;
 
         try {
+            if (mItem.needsResolve()) {
+                resolveChoice();
+            }
+            videoPart = mItem.isAudioOnly() ? null : new File(DownloadRegistry.partsDir(mContext), mItem.id + ".video");
+            audioPart = mItem.audioItag != null ? new File(DownloadRegistry.partsDir(mContext), mItem.id + ".audio") : null;
             fetchThumbnail();
             fetchParts(videoPart, audioPart);
             if (mItem.cancelRequested) {
@@ -80,6 +86,9 @@ final class DownloadJob {
             deleteParts(videoPart, audioPart);
             mRegistry.remove(mItem);
             return;
+        } catch (UnavailableException e) {
+            Log.w(TAG, "video unavailable: " + e);
+            fail(e.reason != null ? e.reason : mContext.getString(R.string.mobile_download_unavailable));
         } catch (StreamFetcher.UrlRefusedException e) {
             Log.w(TAG, "download refused: " + e);
             fail(mContext.getString(R.string.mobile_download_error_link));
@@ -99,9 +108,65 @@ final class DownloadJob {
         mItem.error = message;
     }
 
+    /** The video can't be downloaded at all (private, removed, live): Retry would not help. */
+    static final class UnavailableException extends IOException {
+        @Nullable final String reason;
+
+        UnavailableException(@Nullable String reason) {
+            super("unavailable: " + reason);
+            this.reason = reason;
+        }
+    }
+
     // ---------------------------------------------------------------------------------
     // Fetch
     // ---------------------------------------------------------------------------------
+
+    /**
+     * A playlist video: its formats are fetched now, at its turn, not when the playlist was queued
+     * (200 videos would otherwise mean 200 format requests up front, and links that expire before
+     * they are used). The wanted rung, or the highest one below it, becomes this item's itags.
+     */
+    private void resolveChoice() throws IOException {
+        MediaItemFormatInfo info;
+        try {
+            info = YouTubeMediaItemService.instance().getFormatInfoObserve(mItem.videoId).blockingFirst();
+        } catch (RuntimeException e) {
+            throw new IOException("format info unavailable: " + e.getMessage(), e);
+        }
+        if (info == null) {
+            throw new IOException("no format info");
+        }
+        if (info.isUnplayable()) {
+            throw new UnavailableException(info.getPlayabilityReason());
+        }
+        if (info.isLive()) {
+            throw new UnavailableException(mContext.getString(R.string.mobile_download_unavailable_live));
+        }
+        // MediaMuxer's WebM writer takes Opus from Android 10, as in the picker.
+        List<DownloadOption> options = DownloadOptions.build(info.getAdaptiveFormats(), info.getUrlFormats(),
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q);
+        DownloadOption option = DownloadOptions.pickAtOrBelow(options, mItem.targetQuality);
+        if (option == null) {
+            throw new UnavailableException(null);
+        }
+        mItem.qualityLabel = option.qualityLabel;
+        mItem.videoItag = option.video != null ? option.video.getITag() : null;
+        mItem.audioItag = option.audio != null ? option.audio.getITag() : null;
+        mItem.videoUrl = option.video != null ? option.video.getUrl() : null;
+        mItem.audioUrl = option.audio != null ? option.audio.getUrl() : null;
+        mItem.audioTrack = DownloadOptions.audioTrackKey(option.audio);
+        mItem.videoLength = DownloadOptions.lengthOf(option.video);
+        mItem.audioLength = DownloadOptions.lengthOf(option.audio);
+        mItem.bytesTotal = option.totalBytes;
+        mItem.webm = option.isWebm();
+        if (mItem.subtitleSpec != null && SubtitlePicker.pick(DownloadSubtitles.tracksOf(info), mItem.subtitleSpec).isEmpty()) {
+            mItem.subtitleSpec = null;
+        }
+        NetPath.log("download playlist-resolve video=" + mItem.videoId + " wanted=" + mItem.targetQuality
+                + " got=" + (option.isAudioOnly() ? "audio" : option.qualityLabel));
+        mRegistry.notifyChanged();
+    }
 
     private void fetchThumbnail() {
         if (mItem.thumbPath != null && new File(mItem.thumbPath).exists()) {
@@ -302,11 +367,14 @@ final class DownloadJob {
 
         String extension = mItem.webm ? "webm" : mItem.isAudioOnly() ? "m4a" : "mp4";
         String fileName = DownloadOptions.fileNameFor(mItem.title, mItem.videoId, extension);
-        DownloadStorage.Target target = mStorage.create(fileName, mItem.isAudioOnly(), mItem.webm);
+        String subfolder = mItem.playlistTitle != null
+                ? DownloadOptions.folderNameFor(mItem.playlistTitle, mItem.playlistId) : null;
+        DownloadStorage.Target target = mStorage.create(fileName, mItem.isAudioOnly(), mItem.webm, subfolder);
         MediaMuxer muxer = null;
         try {
             muxer = mStorage.openMuxer(target, mItem.webm);
-            long durationMs = MediaMuxHelper.mux(videoPart, audioPart, muxer, sponsorCuts(),
+            SponsorCuts cuts = MediaMuxHelper.cutsFor(videoPart, sponsorCuts());
+            long durationMs = MediaMuxHelper.mux(videoPart, audioPart, muxer, cuts,
                     (timeUs, durationUs) -> !mItem.cancelRequested);
             muxer.release();
             muxer = null;
@@ -314,6 +382,7 @@ final class DownloadJob {
                 writeTags(target);
             }
             mStorage.commit(target);
+            saveSubtitles(target, fileName, cuts);
             mItem.durationMs = durationMs;
             mItem.outputUri = target.uri.toString();
             mItem.fileName = fileName;
@@ -335,6 +404,27 @@ final class DownloadJob {
             }
             throw e instanceof IOException ? (IOException) e : new IOException("mux failed", e);
         }
+    }
+
+    /**
+     * The caption tracks this download asked for, as .srt files next to the video and in the
+     * app's own folder. A video without them, or a track that fails, still makes a good download.
+     */
+    private void saveSubtitles(DownloadStorage.Target target, String fileName, SponsorCuts cuts) {
+        mItem.subtitles = Collections.emptyList();
+        if (mItem.isAudioOnly() || mItem.subtitleSpec == null || mItem.subtitleSpec.isEmpty()) {
+            return;
+        }
+        List<SubtitleTrack> tracks;
+        try {
+            tracks = DownloadSubtitles.tracksOf(YouTubeMediaItemService.instance()
+                    .getFormatInfoObserve(mItem.videoId).blockingFirst());
+        } catch (RuntimeException e) {
+            NetPath.log("download subtitles video=" + mItem.videoId + " none (" + e.getMessage() + ")");
+            return;
+        }
+        mItem.subtitles = DownloadSubtitles.save(mContext, mItem, tracks, cuts::mapUs, mFetcher, mStorage, target,
+                mStorage.displayName(target, fileName));
     }
 
     /**
@@ -447,6 +537,7 @@ final class DownloadJob {
                     //noinspection ResultOfMethodCallIgnored
                     new File(other.thumbPath).delete();
                 }
+                DownloadSubtitles.delete(mContext, other);
                 mRegistry.remove(other);
             }
         }

@@ -25,6 +25,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalPlaylists;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.downloads.PlaylistDownload;
+import com.newtube.mobile.downloads.PlaylistSync;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.VideoCardAdapter;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
@@ -86,6 +88,8 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
     /** Playlist header row (absent for plain channel uploads) - see {@link PlaylistHeaderAdapter}. */
     private PlaylistHeaderAdapter mHeaderAdapter;
+    /** NEWTUBE(playlist-download): a synced playlist is checked for new videos once per page visit. */
+    private boolean mSyncCheckedOnOpen;
     /** NEWTUBE(playlists): LocalPlaylists' change count when this screen left the front; -1 until then. */
     private int mLocalChanges = -1;
     /** "Couldn't load more" row after the cards when a next page failed. */
@@ -169,6 +173,8 @@ public class MobileChannelUploadsActivity extends MobileActivity
         boolean isPlaylist = opener != null && opener.getPlaylistId() != null;
 
         mHeaderAdapter.setPlaylist(isPlaylist ? opener : null);
+        mHeaderAdapter.setSortable(isPlaylist && PlaylistSort.canSort(opener));
+        applySyncState(isPlaylist ? opener : null);
         applyToolbarTitleAlpha();
         mAdapter.setWatchLaterList(isPlaylist && WatchLaterTab.isWatchLaterPlaylist(opener.getPlaylistId())
                 ? mWatchLaterList : null);
@@ -250,6 +256,16 @@ public class MobileChannelUploadsActivity extends MobileActivity
             @Override
             public void onShuffle() {
                 shuffle();
+            }
+
+            @Override
+            public void onSort() {
+                sort();
+            }
+
+            @Override
+            public void onDownload() {
+                downloadPlaylist();
             }
         });
 
@@ -358,6 +374,51 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
         mPresenter.onVideoItemLongClicked(video);
         return true;
+    }
+
+    /**
+     * NEWTUBE(playlist-download): the whole playlist, or - while it is kept in sync - the sync
+     * sheet (check now, stop, download again).
+     */
+    private void downloadPlaylist() {
+        Video opener = mPresenter != null ? mPresenter.getChannel() : null;
+        if (opener == null) {
+            return;
+        }
+        if (PlaylistSync.isSynced(this, PlaylistDownload.playlistIdOf(opener))) {
+            PlaylistDownload.showSynced(this, opener);
+        } else {
+            PlaylistDownload.show(this, opener);
+        }
+    }
+
+    /** The header's sync check, and the page-open check of a synced playlist (at most hourly). */
+    private void applySyncState(@Nullable Video opener) {
+        String playlistId = opener != null ? PlaylistDownload.playlistIdOf(opener) : null;
+        boolean synced = PlaylistSync.isSynced(this, playlistId);
+        mHeaderAdapter.setSynced(synced);
+        if (synced && !mSyncCheckedOnOpen) {
+            mSyncCheckedOnOpen = true;
+            PlaylistDownload.syncOnOpen(this, playlistId);
+        }
+    }
+
+    /** NEWTUBE(playlist-sort): YouTube re-orders the playlist, then the list reloads from its new top. */
+    private void sort() {
+        Video opener = mPresenter != null ? mPresenter.getChannel() : null;
+        if (!PlaylistSort.canSort(opener)) {
+            return;
+        }
+
+        String playlistId = opener.getPlaylistId();
+        PlaylistSort.show(this, playlistId, () -> {
+            Video current = mPresenter != null ? mPresenter.getChannel() : null;
+            if (isDestroyed() || current == null || !playlistId.equals(current.getPlaylistId())) {
+                return;
+            }
+            mGrid.scrollToPosition(0);
+            mPresenter.reload(!mVideos.isEmpty());
+        });
     }
 
     /** Start from the first playable item, carrying this destination's playlist context. */
@@ -548,6 +609,8 @@ public class MobileChannelUploadsActivity extends MobileActivity
                 mPresenter.reload(false);
             }
         }
+        // The download sheet is its own screen: turning sync on or off there lands here on return.
+        applySyncState(mPresenter != null ? mPresenter.getChannel() : null);
         // Last-resumed host wins: a video opened from this list minimizes back onto it.
         MiniPlayerBridge.registerMiniHost(this);
         if (mMiniPlayer != null) {

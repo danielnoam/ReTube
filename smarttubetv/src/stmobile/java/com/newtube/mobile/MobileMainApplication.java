@@ -119,6 +119,9 @@ public class MobileMainApplication extends MainApplication {
         // OkHttpManager.getClient) built the client first, and the flag silently did nothing.
         // OkHttpManager now reports a late call. TV never calls this.
         OkHttpManager.setPreferHttp2(true);
+        // Settings › Developer logging: builds the shared client here, after the HTTP/2 flag, with a
+        // read-only tap that logs only while a recording is on (DevLogTap, DevLogging).
+        DevLogTap.install();
     }
 
     @Override
@@ -128,6 +131,7 @@ public class MobileMainApplication extends MainApplication {
 
     @Override
     public void onCreate() {
+        DevLogging.init(this); // before anything can call YouTube: the tap reads it
         // The shell-protected benchmark fixture uses only bundled media. Suppress speculative
         // server warmups for that offline run; production builds never enable this path.
         boolean offlineBenchmark = (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK
@@ -319,6 +323,8 @@ public class MobileMainApplication extends MainApplication {
         // ANDROID_VR (nothing to decipher) send /player once the JS is read instead of after its
         // ~1-3 s V8 validation, which runs in the background. Rollback: debug.arc.player_js_gate 0.
         VideoInfoService.setPreferNoPotClient(true);
+        YouTubeMediaItemService.setPreferProgressiveFormats(
+                () -> PlayerData.instance(this).isLegacyCodecsForced());
 
         // HLS FOR VOD (mobile-only): an answer whose adaptive formats carry no URL (SABR-only) but
         // that carries an HLS manifest plays over the manifest, from the sources measured to serve

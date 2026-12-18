@@ -158,6 +158,8 @@ public class MobileBrowseActivity extends MobileActivity
     private ImageButton mProductivityButton;
     /** Productivity mode as this screen last drew its lists; a change elsewhere reloads them. */
     private boolean mProductivityShown;
+    /** NEWTUBE(playlist-sort): top-bar Sort, only while the account's Watch later is on screen. */
+    private ImageButton mSortButton;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -201,6 +203,10 @@ public class MobileBrowseActivity extends MobileActivity
 
     private final List<BrowseSection> mSections = new ArrayList<>();
     private final List<Video> mCurrentVideos = new ArrayList<>();
+    /** Details for cards YouTube sent without them (Home's preview carousel): see MissingDetails. */
+    private final MissingDetails mMissingDetails = new MissingDetails(this::lookUpDetails);
+    private final io.reactivex.rxjava3.disposables.CompositeDisposable mDetailsLookups =
+            new io.reactivex.rxjava3.disposables.CompositeDisposable();
     private int mCurrentSectionId = -1;
     private boolean mProgressShowing;
     private boolean mSuppressNavCallback;
@@ -301,6 +307,8 @@ public class MobileBrowseActivity extends MobileActivity
         mSearchButton = findViewById(R.id.mobile_search_button);
         mCastButton = findViewById(R.id.mobile_cast_button);
         mProductivityButton = findViewById(R.id.mobile_productivity_button);
+        mSortButton = findViewById(R.id.mobile_sort_button);
+        mSortButton.setOnClickListener(v -> sortWatchLater());
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         mMiniPlayerBar = findViewById(R.id.mobile_mini_player);
@@ -586,6 +594,9 @@ public class MobileBrowseActivity extends MobileActivity
             final TextureView textureView = new TextureView(this);
             textureView.setOpaque(false); // NEWTUBE(texture-opaque): see MobilePlaybackActivity
             textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+                /** #123: the session texture this view adopted; the playback activity owns it. */
+                private SurfaceTexture mAdopted;
+
                 @Override
                 public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
                     SurfaceTexture session = MiniPlayerBridge.getSessionTexture();
@@ -599,6 +610,7 @@ public class MobileBrowseActivity extends MobileActivity
                     if (session != null && texture != session) {
                         textureView.setSurfaceTexture(session);
                         texture.release(); // the view-created texture is never used
+                        mAdopted = session;
                     }
                 }
 
@@ -615,8 +627,10 @@ public class MobileBrowseActivity extends MobileActivity
                 @Override
                 public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
                     // Never release the session texture - the playback activity owns it. Only a
-                    // view-created texture that was never swapped out may die here.
-                    return texture != MiniPlayerBridge.getSessionTexture();
+                    // view-created texture that was never swapped out may die here. #123: asking
+                    // the bridge alone is not enough - it answers null once the player took its
+                    // surface back (deactivate), and this view then released the player's texture.
+                    return texture != mAdopted && texture != MiniPlayerBridge.getSessionTexture();
                 }
 
                 @Override
@@ -1078,6 +1092,7 @@ public class MobileBrowseActivity extends MobileActivity
         boolean subScreen = mSectionFromYou && !mYouShowing
                 && mBottomNav.getMenu().findItem(toMenuItemId(mCurrentSectionId)) == null;
         mTopBar.show(subScreen, getCurrentSectionTitle());
+        syncSortButton();
     }
 
     /**
@@ -1434,7 +1449,12 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
 
-        mPresenter.onVideoItemSelected(video);
+        // A channel row on You > Channels skips "selected": that is the TV multi-grid's cue to load
+        // the channel's uploads into its second column, and the phone has only one grid, so the
+        // list was replaced by the uploads and Back from the channel came back to them (#181).
+        if (!isChannelListRow(video)) {
+            mPresenter.onVideoItemSelected(video);
+        }
 
         // A finished one plays with the rest of the downloads queued after it.
         if (download != null) {
@@ -1492,6 +1512,47 @@ public class MobileBrowseActivity extends MobileActivity
         mAdapter.setChannelAvatars(showsChannelAvatars(mCurrentSectionId) ? this::onChannelAvatarClicked : null);
         mAdapter.setCardButtons(showsChannelAvatars(mCurrentSectionId));
         mAdapter.setWatchLaterList(isWatchLaterShowing() ? mWatchLaterList : null);
+        syncSortButton();
+    }
+
+    /**
+     * NEWTUBE(playlist-sort): the account's Watch later playlist id while its section is on screen,
+     * else null. The phone's own Watch later (signed out) has no YouTube order to set.
+     */
+    private String sortablePlaylistId() {
+        if (mYouShowing) {
+            return null;
+        }
+        for (BrowseSection section : mSections) {
+            if (section.getId() == mCurrentSectionId) {
+                Object data = section.getData();
+                String playlistId = data instanceof Video && WatchLaterTab.isWatchLaterSection(section)
+                        ? ((Video) data).playlistId : null;
+                return com.newtube.mobile.ui.channel.PlaylistSort.canSort(playlistId) ? playlistId : null;
+            }
+        }
+        return null;
+    }
+
+    private void syncSortButton() {
+        if (mSortButton != null) {
+            mSortButton.setVisibility(sortablePlaylistId() != null ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void sortWatchLater() {
+        String playlistId = sortablePlaylistId();
+        if (playlistId == null) {
+            return;
+        }
+        int sectionId = mCurrentSectionId;
+        com.newtube.mobile.ui.channel.PlaylistSort.show(this, playlistId, () -> {
+            if (isDestroyed() || mPresenter == null || mCurrentSectionId != sectionId) {
+                return;
+            }
+            mContentSwipe.setRefreshing(true);
+            mPresenter.refresh(false);
+        });
     }
 
     private boolean isWatchLaterShowing() {
@@ -1747,6 +1808,12 @@ public class MobileBrowseActivity extends MobileActivity
     private final MediaServiceManager.AccountChangeListener mCopyOfferListener =
             account -> runOnUiThread(() -> LocalCopyOffer.onAccountChanged(this));
 
+    /** Mirrors BrowsePresenter.belongsToChannelUploadsMultiGrid: a channel in the Channels list. */
+    private boolean isChannelListRow(Video video) {
+        return mPresenter.isMultiGridChannelUploadsSection()
+                && video.belongsToChannelUploads() && !video.hasVideo();
+    }
+
     private boolean isLocalSectionShowing() {
         return isLocalSection(mCurrentSectionId) && !mYouShowing;
     }
@@ -1911,6 +1978,9 @@ public class MobileBrowseActivity extends MobileActivity
             mPresenter.onViewResumed();
         }
         mAdapter.syncCardButtons(this);
+        // NEWTUBE(watch-later-marks): which feed videos are already in the account's Watch later;
+        // a no-op while the last read is under 15 minutes old.
+        MediaServiceManager.instance().refreshAccountWatchLater();
 
         updateAccountRow();
         if (mWatchLaterTabOn != WatchLaterTab.isOn(this) || !mTabOrder.equals(TabOrder.signature(this))) {
@@ -1927,6 +1997,8 @@ public class MobileBrowseActivity extends MobileActivity
             StatsConsent.maybeAskOnStart(this);
         }
         getWindow().getDecorView().postDelayed(mUpdateCheckIfDue, UPDATE_CHECK_DELAY_MS);
+        // NEWTUBE(playlist-download): videos left queued (a playlist cut short, a background sync) carry on.
+        com.newtube.mobile.downloads.MobileDownloadService.resumeQueued(this);
         // Cheap re-sync; listener callbacks already cover changes while resumed.
         updateCastIconTint();
         // Last-resumed host wins: while this screen is (or is about to be) the one under the
@@ -2065,6 +2137,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
+        mDetailsLookups.dispose();
         unwatchMiniScreenOn(); // the shared player outlives this Activity
         mNavHandler.removeCallbacks(mNavRebuild);
         mNavHandler.removeCallbacks(mRunwayCheck);
@@ -2309,6 +2382,14 @@ public class MobileBrowseActivity extends MobileActivity
                     mCurrentVideos.addAll(0, visibleFeedItems(group.getVideos()));
                     break;
                 case VideoGroup.ACTION_REMOVE:
+                    if (NotInterestedStore.isRecommendationSection(mCurrentSectionId)
+                            && group.getVideos() != null) {
+                        for (Video removed : group.getVideos()) {
+                            if (removed != null) {
+                                NotInterestedStore.add(this, removed.videoId);
+                            }
+                        }
+                    }
                     mCurrentVideos.removeAll(group.getVideos());
                     break;
                 case VideoGroup.ACTION_REMOVE_AUTHOR:
@@ -2333,7 +2414,12 @@ public class MobileBrowseActivity extends MobileActivity
             com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log("feed-grid section=" + mCurrentSectionId
                     + " action=" + group.getAction() + " in=" + (group.getVideos() != null ? group.getVideos().size() : 0)
                     + " size=" + mCurrentVideos.size());
+            List<Video> completed = isLocalSectionShowing() ? java.util.Collections.emptyList()
+                    : mMissingDetails.fill(mCurrentVideos, this::onDetailsFound);
             submitFeed(staleSwap);
+            if (!completed.isEmpty()) {
+                mAdapter.refreshItems(completed); // cards already bound before they got their details
+            }
             checkFeedRunway();
 
             if (isLocalSectionShowing()) {
@@ -2573,7 +2659,7 @@ public class MobileBrowseActivity extends MobileActivity
      * has no Shorts, so none are shown in any section ({@link ShortsFilter}). Keep true playlists
      * (which use a similar service shape), and leave channel discovery to Search.
      */
-    private static List<Video> visibleFeedItems(List<Video> videos) {
+    private List<Video> visibleFeedItems(List<Video> videos) {
         List<Video> visible = new ArrayList<>();
         if (videos == null) {
             return visible;
@@ -2586,12 +2672,14 @@ public class MobileBrowseActivity extends MobileActivity
         return visible;
     }
 
-    private static boolean isVisibleFeedItem(Video video) {
+    private boolean isVisibleFeedItem(Video video) {
         return video != null
                 && !ShortsFilter.isShort(video)
                 && com.newtube.mobile.productivity.ProductivityFilter.isAllowed(video)
                 && (!video.isChannel() || video.isPlaylistAsChannel())
-                && !isSearchQueryTile(video);
+                && !isSearchQueryTile(video)
+                && (!NotInterestedStore.isRecommendationSection(mCurrentSectionId)
+                        || !NotInterestedStore.contains(this, video.videoId));
     }
 
     /**
@@ -2603,6 +2691,24 @@ public class MobileBrowseActivity extends MobileActivity
     private static boolean isSearchQueryTile(Video video) {
         return video.searchQuery != null
                 && video.videoId == null && video.playlistId == null && video.channelId == null;
+    }
+
+    /** One video's card details, from its TV watch-next response (DetailsLookup). */
+    private void lookUpDetails(@NonNull String videoId, @NonNull MissingDetails.Found found) {
+        mDetailsLookups.add(com.liskovsoft.sharedutils.rx.RxHelper.execute(
+                DetailsLookup.detailsOf(videoId),
+                details -> runOnUiThread(() -> found.onFound(details)),
+                error -> android.util.Log.w("MissingDetails", "lookup failed for " + videoId + ": " + error.getMessage())));
+    }
+
+    private void onDetailsFound(@NonNull String videoId, @NonNull MissingDetails.Details details) {
+        List<Video> changed = MissingDetails.apply(mCurrentVideos, videoId, details);
+        if (!changed.isEmpty()) {
+            mAdapter.refreshItems(changed);
+            if (!isLocalSectionShowing()) {
+                FeedCache.put(mCurrentSectionId, mCurrentVideos);
+            }
+        }
     }
 
     private void syncVideos(List<Video> videos) {

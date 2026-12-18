@@ -229,6 +229,10 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
     @Override
     public void onStart() {
         super.onStart();
+        if (showsRecording() && mList != null) {
+            mList.removeCallbacks(mRecordingTick);
+            mList.postDelayed(mRecordingTick, 1_000);
+        }
         if (SettingsPages.TEST_BUILDS.equals(mPageId)) {
             // The list comes from GitHub: fetch it when the page opens, and repaint as it (and a download) moves.
             TestBuilds.setListener(this::rebuild);
@@ -243,7 +247,38 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
         if (SettingsPages.TEST_BUILDS.equals(mPageId)) {
             TestBuilds.setListener(null);
         }
+        if (mList != null) {
+            mList.removeCallbacks(mRecordingTick);
+        }
         super.onStop();
+    }
+
+    /**
+     * Settings › Developer and the row that opens it show what is left of a recording: repaint
+     * every second while one runs, once more when it ends (by itself or by the switch), then stop.
+     */
+    private final Runnable mRecordingTick = new Runnable() {
+        private boolean mWasRecording;
+
+        @Override
+        public void run() {
+            boolean recording = com.newtube.mobile.DevLogging.isRecording();
+            if (recording || mWasRecording) {
+                rebuild();
+            }
+            mWasRecording = recording;
+            if (mList != null && isStarted()) {
+                mList.postDelayed(this, 1_000);
+            }
+        }
+    };
+
+    private boolean showsRecording() {
+        return SettingsPages.DEVELOPER.equals(mPageId) || SettingsPages.ROOT.equals(mPageId);
+    }
+
+    private boolean isStarted() {
+        return getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
     }
 
     @Override
