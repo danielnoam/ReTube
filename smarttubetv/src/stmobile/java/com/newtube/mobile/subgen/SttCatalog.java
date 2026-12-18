@@ -72,7 +72,11 @@ public final class SttCatalog {
         public final String publisher;
         public final String licence;
         public final String pageUrl;
-        /** Relative speed: audio seconds handled per second on a mid-range phone (an estimate). */
+        /**
+         * Audio seconds handled per second of work, for the dialog's estimate. Measured on a
+         * 4-core desktop with the app's own Transcriber (Whisper base.en 6x, Hebrew Zipformer
+         * 14-20x, 2 threads) and halved or more for a mid-range phone: a guess until measured there.
+         */
         public final float speedFactor;
         public final List<FileSpec> files;
 
@@ -160,7 +164,7 @@ public final class SttCatalog {
 
     public static final Model ENGLISH = new Model("whisper-base-en", "en", "Whisper base.en (int8)",
             Kind.WHISPER, "OpenAI, converted by sherpa-onnx", "MIT",
-            "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en", 6f,
+            "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en", 3f,
             new FileSpec("encoder.int8.onnx", WHISPER_BASE_EN + "base.en-encoder.int8.onnx", 29_120_534L,
                     "ef6b936f4c9b1d90a3b68634b60c4ed8576b26172b33c2535ec0e933c9edb823"),
             new FileSpec("decoder.int8.onnx", WHISPER_BASE_EN + "base.en-decoder.int8.onnx", 130_669_978L,
@@ -170,7 +174,7 @@ public final class SttCatalog {
 
     public static final Model HEBREW = new Model("zipformer2-he", "he", "Zipformer2 66M Hebrew (int8)",
             Kind.ZIPFORMER_STREAMING, "Yakov Kolani, ivrit.ai", "CC-BY-4.0",
-            "https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he", 8f,
+            "https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he", 6f,
             new FileSpec("encoder.int8.onnx", ZIPFORMER_HE + "encoder.int8.onnx", 70_478_964L,
                     "6c6febcb74a09435315a1d872a6539f6e7fc2c333533f14c74edc0e85c49ffcd"),
             new FileSpec("decoder.int8.onnx", ZIPFORMER_HE + "decoder.int8.onnx", 1_049_105L,

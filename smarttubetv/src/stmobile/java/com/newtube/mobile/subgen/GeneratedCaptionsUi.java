@@ -109,7 +109,7 @@ public final class GeneratedCaptionsUi {
     static void showGenerateDialog(Activity activity, String videoId, @Nullable String title,
                                    @Nullable MediaItemFormatInfo info, @Nullable String spoken, Picker picker) {
         if (SubgenJobs.isBusy()) {
-            new MaterialAlertDialogBuilder(activity)
+            new MaterialAlertDialogBuilder(activity, R.style.MobileAlertDialog)
                     .setTitle(R.string.subgen_dialog_title)
                     .setMessage(R.string.subgen_busy)
                     .setPositiveButton(android.R.string.ok, null)
@@ -137,7 +137,7 @@ public final class GeneratedCaptionsUi {
             }
         }
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity, R.style.MobileAlertDialog)
                 .setTitle(R.string.subgen_dialog_title)
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
