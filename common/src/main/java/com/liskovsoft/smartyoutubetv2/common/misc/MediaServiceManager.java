@@ -50,6 +50,10 @@ public class MediaServiceManager implements OnAccountChange {
     private final SignInService mSignInService;
     /** NEWTUBE(watch-later): what this session knows about the account's Watch later, by video id. */
     private final Map<String, Boolean> mWatchLaterMarks = new HashMap<>();
+    /** NEWTUBE(watch-later-marks): when each of {@link #mWatchLaterMarks} was set (elapsedRealtime). */
+    private final Map<String, Long> mWatchLaterMarkTimes = new HashMap<>();
+    /** NEWTUBE(watch-later-marks): the account's Watch later as last read, for videos with no mark. */
+    private final AccountWatchLater mAccountWatchLater;
     private final NotificationsService mNotificationsService;
     private Disposable mMetadataAction;
     private Disposable mUploadsAction;
@@ -112,6 +116,7 @@ public class MediaServiceManager implements OnAccountChange {
         mContentService = service.getContentService();
         mSignInService = service.getSignInService();
         mNotificationsService = service.getNotificationsService();
+        mAccountWatchLater = new AccountWatchLater(mContentService);
 
         mSignInService.addOnAccountChange(this);
     }
@@ -607,7 +612,7 @@ public class MediaServiceManager implements OnAccountChange {
         }
 
         if (video.videoId != null) {
-            mWatchLaterMarks.put(video.videoId, isAdd);
+            putWatchLaterMark(video.videoId, isAdd);
         }
 
         Disposable playlistsInfoAction = mItemService.getPlaylistsInfoObserve(video.videoId)
@@ -631,9 +636,54 @@ public class MediaServiceManager implements OnAccountChange {
                 );
     }
 
-    /** Whether the video is in the account's Watch later, when this session has seen it; else null. */
+    /**
+     * Whether the video is in the account's Watch later: what this session saved, removed or asked,
+     * else what the last read of the list says ({@link #refreshAccountWatchLater}); null when
+     * neither knows.
+     */
     public Boolean getWatchLaterMark(String videoId) {
-        return videoId != null ? mWatchLaterMarks.get(videoId) : null;
+        if (videoId == null) {
+            return null;
+        }
+        Boolean mark = mWatchLaterMarks.get(videoId);
+        return mark != null ? mark : mAccountWatchLater.isSaved(videoId);
+    }
+
+    private void putWatchLaterMark(String videoId, boolean saved) {
+        mWatchLaterMarks.put(videoId, saved);
+        mWatchLaterMarkTimes.put(videoId, SystemClock.elapsedRealtime());
+    }
+
+    /**
+     * NEWTUBE(watch-later-marks): reads the signed-in account's Watch later in the background unless
+     * the last read is fresh, so feed cards know which videos are saved. Signed out it forgets it.
+     */
+    public void refreshAccountWatchLater() {
+        if (!mSignInService.isSigned()) {
+            mAccountWatchLater.reset();
+            return;
+        }
+        mAccountWatchLater.refreshIfStale(SystemClock.elapsedRealtime(), startedAtMs -> {
+            // The new read is the truth for everything marked before it began (a video removed
+            // on another device); a mark set while it ran is newer, and stays.
+            java.util.Iterator<Map.Entry<String, Long>> it = mWatchLaterMarkTimes.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, Long> entry = it.next();
+                if (entry.getValue() < startedAtMs) {
+                    mWatchLaterMarks.remove(entry.getKey());
+                    it.remove();
+                }
+            }
+        });
+    }
+
+    /** NEWTUBE(watch-later-marks): told when a read of the account's Watch later lands (held weakly). */
+    public void addAccountWatchLaterListener(AccountWatchLater.Listener listener) {
+        mAccountWatchLater.addListener(listener);
+    }
+
+    public void removeAccountWatchLaterListener(AccountWatchLater.Listener listener) {
+        mAccountWatchLater.removeListener(listener);
     }
 
     public interface OnWatchLaterState {
@@ -656,7 +706,7 @@ public class MediaServiceManager implements OnAccountChange {
                                 }
                                 saved = watchLater.isSelected();
                             }
-                            mWatchLaterMarks.put(video.videoId, saved);
+                            putWatchLaterMark(video.videoId, saved);
                             onState.onWatchLaterState(saved);
                         },
                         onError::onError
@@ -689,10 +739,17 @@ public class MediaServiceManager implements OnAccountChange {
     @Override
     public void onAccountChanged(Account account) {
         mWatchLaterMarks.clear();
+        mWatchLaterMarkTimes.clear();
         mHistoryPings.clearPending(); // made on the previous account
         for (AccountChangeListener listener : mAccountListeners) {
             listener.onAccountChanged(account);
         }
+        // NEWTUBE(watch-later-marks): AccountWatchLater is main-thread only, and an account change
+        // can come from a background sync. Forget the old account's list, read the new one.
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            mAccountWatchLater.reset();
+            refreshAccountWatchLater();
+        });
     }
 
     /**
