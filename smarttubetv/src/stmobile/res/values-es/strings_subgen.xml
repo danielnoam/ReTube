@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subgen_channel_name">Subtítulos generados</string>
+    <string name="subgen_notification_title">Generando subtítulos</string>
+    <string name="subgen_notification_done">Subtítulos listos</string>
+
+    <string name="subgen_phase_starting">Empezando…</string>
+    <string name="subgen_phase_downloading">Descargando el modelo de %1$s</string>
+    <string name="subgen_phase_audio">Obteniendo el audio</string>
+    <string name="subgen_phase_transcribing">Transcribiendo</string>
+    <string name="subgen_phase_done">Listo</string>
+    <string name="subgen_phase_cancelled">Detenido</string>
+    <string name="subgen_time_left">quedan %1$s</string>
+    <string name="subgen_duration_under_minute">menos de un minuto</string>
+    <string name="subgen_duration_minutes">unos %1$d min</string>
+    <string name="subgen_duration_hours">unas %1$d h %2$d min</string>
+
+    <string name="subgen_error_generic">No se pudieron generar los subtítulos. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="subgen_error_integrity">Una descarga no pasó la comprobación de seguridad y se borró. No se instaló nada.</string>
+    <string name="subgen_error_engine">El motor de voz no pudo iniciarse en este teléfono.</string>
+    <string name="subgen_error_wifi">Esperando wifi: las descargas están configuradas solo con wifi.</string>
+
+    <string name="subgen_track_label">%1$s (generados)</string>
+    <string name="subgen_track_partial">%1$s (generados, incompletos)</string>
+    <string name="subgen_track_generating">Generando %1$s… %2$s</string>
+    <string name="subgen_on_toast">Subtítulos activados (%1$s, generados)</string>
+    <string name="subgen_generate_row">Generar subtítulos…</string>
+    <string name="subgen_started_toast">Generando subtítulos en %1$s. Las líneas aparecen cuando están listas.</string>
+
+    <string name="subgen_dialog_title">Generar subtítulos</string>
+    <string name="subgen_dialog_language">Idioma que se habla en el vídeo</string>
+    <string name="subgen_dialog_start">Generar</string>
+    <string name="subgen_dialog_download_engine">Solo la primera vez: descarga el motor de voz y el modelo de %1$s (%2$s).</string>
+    <string name="subgen_dialog_download_model">Descarga una vez el modelo de %1$s (%2$s).</string>
+    <string name="subgen_dialog_ready">Todo lo necesario ya está en tu teléfono.</string>
+    <string name="subgen_dialog_estimate">Tarda %1$s para este vídeo. Las líneas aparecen cuando están listas.</string>
+    <string name="subgen_dialog_privacy">Se hace en tu teléfono. El audio del vídeo no se envía a ningún sitio.</string>
+    <string name="subgen_dialog_wifi_blocked">No estás con wifi. Para descargar ahora, desactiva \"Descargar solo con wifi\" en Ajustes › Subtítulos › Subtítulos generados.</string>
+    <string name="subgen_busy">Ya se están generando subtítulos para otro vídeo. Vuelve a intentarlo cuando termine.</string>
+
+    <string name="subgen_settings_title">Subtítulos generados</string>
+    <string name="subgen_settings_summary_none">Para vídeos sin subtítulos</string>
+    <string name="subgen_settings_summary">%1$s en tu teléfono</string>
+    <string name="subgen_settings_intro">Cuando un vídeo no tiene subtítulos en el idioma que se habla, el menú Subtítulos puede crearlos en tu teléfono. Funciona en inglés y hebreo.</string>
+    <string name="subgen_settings_languages">Idiomas</string>
+    <string name="subgen_settings_model_installed">Descargado · %1$s · Toca para borrar</string>
+    <string name="subgen_settings_model_missing">Se descarga al usarlo por primera vez · %1$s</string>
+    <string name="subgen_settings_model_delete_title">¿Borrar el modelo de %1$s?</string>
+    <string name="subgen_settings_model_delete_message">Libera %1$s. Se vuelve a descargar la próxima vez que generes subtítulos en %2$s.</string>
+    <string name="subgen_settings_delete">Borrar</string>
+    <string name="subgen_settings_wifi">Descargar solo con wifi</string>
+    <string name="subgen_settings_wifi_summary">El motor de voz y los modelos ocupan mucho</string>
+    <string name="subgen_settings_storage">Almacenamiento</string>
+    <string name="subgen_settings_delete_subs">Borrar subtítulos generados</string>
+    <string name="subgen_settings_remove_all">Quitar el motor de voz y todos los modelos</string>
+    <string name="subgen_settings_remove_all_summary">Libera %1$s y deja la app como estaba antes</string>
+    <string name="subgen_settings_removed">Quitado</string>
+    <string name="subgen_settings_unavailable">No disponible en este teléfono o en esta versión.</string>
+    <string name="subgen_settings_note">Privacidad y fuentes: el audio se transcribe en tu teléfono y nunca se sube. ReTube solo descarga el motor de voz (sherpa-onnx, Apache 2.0, de sus versiones en GitHub) y los modelos (de Hugging Face), cada uno fijado a una versión exacta y comprobado con una huella antes de usarlo; un archivo que no coincide se borra. Modelos: Whisper base.en de OpenAI (MIT); Zipformer2 hebreo de Yakov Kolani, ivrit.ai (CC BY 4.0).</string>
+</resources>

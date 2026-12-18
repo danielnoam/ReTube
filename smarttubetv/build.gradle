@@ -172,6 +172,9 @@ android {
         // NEWTUBE(fdroid): -Pfdroid turns the in-app updater off - F-Droid delivers the updates, and
         // its inclusion policy forbids self-updates that aren't an explicit opt-in.
         buildConfigField "boolean", "IN_APP_UPDATES", project.hasProperty('fdroid') ? "false" : "true"
+        // Generated subtitles download a native speech engine on first use; F-Droid's inclusion
+        // policy doesn't allow downloading code, so the -Pfdroid build leaves the feature out.
+        buildConfigField "boolean", "SUBTITLE_GEN", project.hasProperty('fdroid') ? "false" : "true"
 
         // The content of Universal apk
         ndk {
@@ -318,7 +321,7 @@ android {
             // -PforkRevision=N, so each one gets a higher versionCode than the last and the in-app
             // updater offers it. Keep the "<code> * 100" shape: tools/fork_update_manifest.py reads it.
             def forkRevision = (project.findProperty('forkRevision') ?: '0').toString().toInteger()
-            versionCode 11701 * 100 + forkRevision
+            versionCode 11800 * 100 + forkRevision
             // Test builds (docs/releases/TEST-BUILDS.md): CI passes the latest release's N as
             // forkRevision (same versionCode, so it installs over the release and the release over it)
             // plus the branch/commit/PR, which show in About and make the app skip update checks.
@@ -328,7 +331,7 @@ android {
             buildConfigField "String", "TEST_BRANCH", "\"${testBranch.replace('\\', '').replace('"', '')}\""
             buildConfigField "String", "TEST_COMMIT", "\"${testCommit.replaceAll('[^0-9a-f]', '')}\""
             buildConfigField "String", "TEST_PR", "\"${testPr.replaceAll('[^0-9]', '')}\""
-            def baseName = forkRevision > 0 ? "1.17.1-${forkRevision}" : "1.17.1"
+            def baseName = forkRevision > 0 ? "1.18.0-${forkRevision}" : "1.18.0"
             versionName testBranch.isEmpty() ? baseName : "${baseName}-test.${testCommit.replaceAll('[^0-9a-f]', '').take(7)}"
         }
     }
@@ -458,6 +461,10 @@ dependencies {
 
     implementation 'io.reactivex.rxjava3:rxandroid:' + rxAndroidVersion
     implementation 'io.reactivex.rxjava3:rxjava:' + rxJavaVersion
+
+    // Playlist sync (PlaylistSyncWorker): the same WorkManager :common already ships for backups,
+    // declared here because :common keeps it `implementation`.
+    implementation 'androidx.work:work-runtime:' + workVersion
 
     // Casting (Route B): DialDiscovery drives DIAL device probes through OkHttpManager's shared
     // client, which needs okhttp on this module's own compile classpath (sharedutils declares it

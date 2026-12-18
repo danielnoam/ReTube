@@ -39,6 +39,24 @@ separately from their code, and NewTube uses it under those terms:
 - **filepicker-lib** (`filepicker-lib/`) — **Apache-2.0**.
   See [`filepicker-lib/LICENSE`](filepicker-lib/LICENSE).
 
+- **sherpa-onnx Java API** (`smarttubetv/src/stmobile/java/com/k2fsa/sherpa/onnx/`) —
+  © Xiaomi Corporation and contributors, **Apache-2.0**
+  (https://github.com/k2-fsa/sherpa-onnx, tag v2.0.4). The classes generated
+  subtitles need; `LibraryLoader` rewritten. See the README in that folder.
+
+## Downloaded on first use (not in the APK)
+
+Generated subtitles download these only when someone uses the feature, each
+pinned to one version and checked by SHA-256 (`subgen/SttCatalog.java`):
+
+- **sherpa-onnx** native library v2.0.4 with **ONNX Runtime** linked in —
+  **Apache-2.0** / **MIT** (https://github.com/k2-fsa/sherpa-onnx).
+- **Silero VAD** model — **MIT** (https://github.com/snakers4/silero-vad).
+- **Whisper base.en** (English) — © OpenAI, **MIT**, as converted by sherpa-onnx
+  (https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en).
+- **Zipformer2 66M Hebrew** — © Yakov Kolani, published by ivrit.ai,
+  **CC BY 4.0** (https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he).
+
 ## Submodules
 
 - **MediaServiceCore** and **SharedModules** — © yuliskov, **MIT** (same license

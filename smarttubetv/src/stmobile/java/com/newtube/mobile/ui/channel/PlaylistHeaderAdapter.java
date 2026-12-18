@@ -28,12 +28,15 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
         void onPlayAll();
         void onShuffle();
         void onSort();
+
+        void onDownload();
     }
 
     private final Callbacks mCallbacks;
     private Video mPlaylist;
     private boolean mActionsEnabled;
     private boolean mSortable;
+    private boolean mSynced;
 
     PlaylistHeaderAdapter(Callbacks callbacks) {
         mCallbacks = callbacks;
@@ -79,6 +82,19 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
         }
     }
 
+    /** NEWTUBE(playlist-download): the Download button shows a check while the playlist is kept in sync. */
+    void setSynced(boolean synced) {
+        if (mSynced == synced) {
+            return;
+        }
+
+        mSynced = synced;
+
+        if (mPlaylist != null) {
+            notifyItemChanged(0);
+        }
+    }
+
     boolean hasHeader() {
         return mPlaylist != null;
     }
@@ -99,7 +115,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
 
     @Override
     public void onBindViewHolder(@NonNull HeaderHolder holder, int position) {
-        holder.bind(mPlaylist, mActionsEnabled, mSortable);
+        holder.bind(mPlaylist, mActionsEnabled, mSortable, mSynced);
     }
 
     static class HeaderHolder extends RecyclerView.ViewHolder {
@@ -111,6 +127,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
         private final MaterialButton mPlayAll;
         private final MaterialButton mShuffle;
         private final MaterialButton mSort;
+        private final MaterialButton mDownload;
 
         HeaderHolder(@NonNull View itemView, Callbacks callbacks) {
             super(itemView);
@@ -123,13 +140,15 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
             mPlayAll = itemView.findViewById(R.id.mobile_channel_uploads_header_play_all);
             mShuffle = itemView.findViewById(R.id.mobile_channel_uploads_shuffle);
             mSort = itemView.findViewById(R.id.mobile_channel_uploads_sort);
+            mDownload = itemView.findViewById(R.id.mobile_channel_uploads_download);
 
             mPlayAll.setOnClickListener(v -> callbacks.onPlayAll());
             mShuffle.setOnClickListener(v -> callbacks.onShuffle());
             mSort.setOnClickListener(v -> callbacks.onSort());
+            mDownload.setOnClickListener(v -> callbacks.onDownload());
         }
 
-        void bind(Video playlist, boolean actionsEnabled, boolean sortable) {
+        void bind(Video playlist, boolean actionsEnabled, boolean sortable, boolean synced) {
             if (playlist == null) {
                 return;
             }
@@ -150,6 +169,9 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
             mPlayAll.setEnabled(actionsEnabled);
             mShuffle.setEnabled(actionsEnabled);
             mSort.setVisibility(sortable ? View.VISIBLE : View.GONE);
+            mDownload.setIconResource(synced ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_download);
+            mDownload.setContentDescription(itemView.getContext().getString(synced
+                    ? R.string.mobile_download_playlist_synced : R.string.mobile_download_playlist_button));
 
             String coverUrl = playlist.getCardImageUrl();
             Glide.with(itemView.getContext().getApplicationContext()).load(coverUrl).centerCrop().into(mCover);

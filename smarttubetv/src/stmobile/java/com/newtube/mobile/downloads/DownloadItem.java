@@ -31,9 +31,22 @@ public final class DownloadItem {
     @Nullable public final String thumbUrl;
     /** {@link DownloadOption#KIND_VIDEO} or {@link DownloadOption#KIND_AUDIO}. */
     public final int kind;
-    @Nullable public final String qualityLabel;
-    @Nullable public final String videoItag;
-    @Nullable public final String audioItag;
+    // Not final: a playlist video is queued before its formats are known and fills these in
+    // when its turn comes (DownloadJob.resolveChoice).
+    @Nullable public volatile String qualityLabel;
+    @Nullable public volatile String videoItag;
+    @Nullable public volatile String audioItag;
+    /**
+     * A playlist download's wanted rung ({@link DownloadOptions#QUALITY_AUDIO} for audio), or -1.
+     * While {@link #videoItag} and {@link #audioItag} are both null the item is unresolved: its
+     * job picks this rung, or the highest one below it, from the video's formats.
+     */
+    public volatile int targetQuality = -1;
+    /** The playlist this video was downloaded from (its subfolder), or null for a single download. */
+    @Nullable public volatile String playlistId;
+    @Nullable public volatile String playlistTitle;
+    /** One "Download playlist" (or one sync run): its videos share it, for "3 of 37" and the summary. */
+    @Nullable public volatile String batchId;
     /**
      * Which language variant of {@link #audioItag} was picked ({@link DownloadOptions#audioTrackKey}):
      * every dub shares the itag, so a re-resolve must match this too, and a kept audio part is
@@ -98,6 +111,29 @@ public final class DownloadItem {
         return item;
     }
 
+    /**
+     * A playlist video whose formats are fetched when its turn comes. {@code kind} is known
+     * from the start (audio-only asks for {@link DownloadOptions#QUALITY_AUDIO}).
+     */
+    public static DownloadItem pending(String videoId, String title, @Nullable String author,
+                                       @Nullable String thumbUrl, int quality, long durationMs) {
+        DownloadItem item = new DownloadItem(UUID.randomUUID().toString(), videoId, title, author, thumbUrl,
+                quality == DownloadOptions.QUALITY_AUDIO ? DownloadOption.KIND_AUDIO : DownloadOption.KIND_VIDEO,
+                null, null, null, System.currentTimeMillis());
+        item.targetQuality = quality;
+        item.durationMs = Math.max(0, durationMs);
+        return item;
+    }
+
+    /** Queued from a playlist and not yet matched to the video's formats. */
+    public boolean needsResolve() {
+        return targetQuality >= 0 && videoItag == null && audioItag == null;
+    }
+
+    public boolean isFromPlaylist() {
+        return playlistId != null;
+    }
+
     public boolean isAudioOnly() {
         return kind == DownloadOption.KIND_AUDIO;
     }
@@ -146,6 +182,12 @@ public final class DownloadItem {
         json.put("durationMs", durationMs);
         json.putOpt("error", error);
         json.putOpt("subtitleSpec", subtitleSpec);
+        if (targetQuality >= 0) {
+            json.put("targetQuality", targetQuality);
+        }
+        json.putOpt("playlistId", playlistId);
+        json.putOpt("playlistTitle", playlistTitle);
+        json.putOpt("batchId", batchId);
         if (!subtitles.isEmpty()) {
             json.put("subtitles", new JSONArray(DownloadSubtitles.toJson(subtitles)));
         }
@@ -169,6 +211,10 @@ public final class DownloadItem {
         item.durationMs = json.optLong("durationMs", 0);
         item.error = optString(json, "error");
         item.subtitleSpec = optString(json, "subtitleSpec");
+        item.targetQuality = json.optInt("targetQuality", -1);
+        item.playlistId = optString(json, "playlistId");
+        item.playlistTitle = optString(json, "playlistTitle");
+        item.batchId = optString(json, "batchId");
         item.subtitles = DownloadSubtitles.fromJson(json.optJSONArray("subtitles"));
         return item;
     }

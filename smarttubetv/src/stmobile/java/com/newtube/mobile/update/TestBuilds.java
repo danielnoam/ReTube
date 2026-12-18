@@ -206,7 +206,7 @@ public final class TestBuilds {
                 continue;
             }
             JSONObject asset = pickAsset(r.optJSONArray("assets"), abis);
-            // 11701 * 100 + N, as build.gradle: the code a test build of this release carries.
+            // <x.y.z as xxyyzz> * 100 + N, as build.gradle: the code a test build of this release carries.
             int n = parseInt(tag.substring(tag.lastIndexOf('-') + 1));
             String base = tag.substring(3, tag.lastIndexOf('-'));
             String[] v = base.split("\\.");

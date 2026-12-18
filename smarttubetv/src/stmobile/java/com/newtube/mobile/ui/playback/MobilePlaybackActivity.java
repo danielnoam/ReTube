@@ -120,6 +120,9 @@ import com.newtube.mobile.player.Media3DebugInfoManager;
 import com.newtube.mobile.player.Media3PlayerController;
 import com.newtube.mobile.player.Media3PlayerInitializer;
 import com.newtube.mobile.player.Media3SubtitleManager;
+import com.newtube.mobile.subgen.GeneratedCaptionsOverlay;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SubgenText;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
@@ -268,6 +271,11 @@ public class MobilePlaybackActivity extends MobileActivity
     // manager applies the user's stored SubtitleStyle to the PlayerView's built-in SubtitleView;
     // the debug manager drives the "stats for nerds" overlay. Created lazily once the player exists.
     private Media3SubtitleManager mSubtitleManager;
+    /** Generated subtitles (subgen) shown over the same SubtitleView; null until the manager exists. */
+    @Nullable private GeneratedCaptionsOverlay mGeneratedCaptions;
+    /** The format info of the video being played: its caption tracks and audio language decide
+     *  whether the captions sheet offers to generate subtitles. */
+    @Nullable private MediaItemFormatInfo mCaptionFormatInfo;
     private Media3DebugInfoManager mDebugInfoManager;
 
     // Watch page (portrait content column under the video).
@@ -1352,8 +1360,14 @@ public class MobilePlaybackActivity extends MobileActivity
         mPlayer.addAnalyticsListener(new com.newtube.mobile.player.VideoRungLog());
         if (BuildConfig.DEBUG) {
             mPlayer.addAnalyticsListener(new androidx.media3.exoplayer.util.EventLogger());
-            mPlayer.addAnalyticsListener(new NetPathLoadListener(this));
-        } else if (BuildConfig.BENCHMARK) {
+            mPlayer.addAnalyticsListener(new NetPathLoadListener(this, false));
+        } else {
+            // Settings › Developer › Player events: the same two taps in every other build, silent
+            // unless a recording asks for them (a volatile read per event otherwise).
+            mPlayer.addAnalyticsListener(new DevLogEventLogger());
+            mPlayer.addAnalyticsListener(new NetPathLoadListener(this, true));
+        }
+        if (!BuildConfig.DEBUG && BuildConfig.BENCHMARK) {
             // Release-like timing evidence without verbose per-chunk/debug transport logging.
             mPlayer.addListener(new Player.Listener() {
                 private boolean tracksLogged;
@@ -1815,6 +1829,9 @@ public class MobilePlaybackActivity extends MobileActivity
             SleepTimer.cancel();
         }
         DownloadRegistry.instance(this).removeListener(mDownloadsListener);
+        if (mGeneratedCaptions != null) {
+            mGeneratedCaptions.hide();
+        }
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
         unregisterAutoRotateObserver();
@@ -7091,6 +7108,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mSubtitleManager = new Media3SubtitleManager(subtitleView);
         mPlayer.addListener(mSubtitleManager);
+        mGeneratedCaptions = new GeneratedCaptionsOverlay(this, subtitleView, mSubtitleManager,
+                new GeneratedCaptionsOverlay.Host() {
+                    @Override
+                    public long positionMs() {
+                        return Math.max(getPositionMs(), 0);
+                    }
+
+                    @Override
+                    public String videoId() {
+                        Video video = getVideo();
+                        return video != null ? video.videoId : null;
+                    }
+                });
     }
 
     /** Build the media3 stats-for-nerds over the debug overlay group. Mirrors the TV fragment. */
@@ -7727,6 +7757,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /** Mirrors PlayerUIController.isSubtitleSelected: a real track is actually selected. */
     private boolean areCaptionsOn() {
+        if (mGeneratedCaptions != null && mGeneratedCaptions.isShowing()) {
+            return true;
+        }
         List<FormatItem> formats = getSubtitleFormats();
         if (formats == null) {
             return false;
@@ -7785,6 +7818,9 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     private void applyCaptionFormat(FormatItem format) {
         boolean on = isCaptionTrack(format);
+        if (mGeneratedCaptions != null) {
+            mGeneratedCaptions.hide(); // a YouTube track, or Off, replaces generated subtitles
+        }
 
         setFormat(format);
         PlayerData playerData = PlayerData.instance(this);
@@ -7867,7 +7903,16 @@ public class MobilePlaybackActivity extends MobileActivity
             });
         }
 
-        if (tracks.isEmpty()) {
+        boolean anyGenerated = false;
+        if (mGeneratedCaptions != null) {
+            Video video = getVideo();
+            anyGenerated = GeneratedCaptionsUi.addSheetRows(this,
+                    (label, checked, onClick) -> addQualityRow(trackList, label, checked, onClick),
+                    video != null ? video.videoId : null, video != null ? video.title : null,
+                    mCaptionFormatInfo, mGeneratedCaptions, this::showGeneratedCaptions, dialog::dismiss);
+        }
+
+        if (tracks.isEmpty() && !anyGenerated) {
             content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
         }
 
@@ -7883,8 +7928,35 @@ public class MobilePlaybackActivity extends MobileActivity
         showPlayerSheet(dialog);
     }
 
+    /**
+     * Shows this video's generated subtitles in {@code language} (saved, or being made): the
+     * YouTube text track is switched off for this video only (not saved as the user's choice,
+     * which stays for other videos), and the overlay draws the lines in the same SubtitleView.
+     */
+    private void showGeneratedCaptions(String language) {
+        Video video = getVideo();
+        if (mGeneratedCaptions == null || video == null || video.videoId == null) {
+            return;
+        }
+        setFormat(FormatItem.SUBTITLE_NONE);
+        mGeneratedCaptions.show(video.videoId, language);
+        showSubtitles(true);
+        setButtonState(R.id.lb_control_closed_captioning, BUTTON_ON);
+        com.google.android.material.snackbar.Snackbar.make(
+                        findViewById(android.R.id.content),
+                        getString(com.newtube.mobile.subgen.SubgenJobs.forVideo(video.videoId) != null
+                                        && com.newtube.mobile.subgen.SubgenJobs.forVideo(video.videoId).isActive()
+                                        ? R.string.subgen_started_toast : R.string.subgen_on_toast,
+                                SubgenText.language(language)),
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
+                .show();
+    }
+
     /** Trailing value for the gear menu's Subtitles row: the active track, or "Off". */
     private String currentCaptionsLabel() {
+        if (mGeneratedCaptions != null && mGeneratedCaptions.isShowing() && mGeneratedCaptions.language() != null) {
+            return GeneratedCaptionsUi.currentLabel(this, mGeneratedCaptions.language());
+        }
         List<FormatItem> formats = getSubtitleFormats();
         if (formats != null) {
             for (FormatItem item : formats) {
@@ -9267,6 +9339,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openSabr(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openSabr(formatInfo);
     }
 
@@ -9282,6 +9355,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openDash(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openDash(formatInfo);
     }
 
@@ -9307,16 +9381,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void openHlsVod(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openHlsVod(formatInfo);
     }
 
     @Override
     public void openProgressive(MediaItemFormatInfo formatInfo) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openProgressive(formatInfo);
     }
 
     @Override
     public void openMerged(MediaItemFormatInfo formatInfo, String hlsPlaylistUrl) {
+        mCaptionFormatInfo = formatInfo;
         mExoPlayerController.openMerged(formatInfo, hlsPlaylistUrl);
     }
 
@@ -9699,20 +9776,44 @@ public class MobilePlaybackActivity extends MobileActivity
         return false;
     }
 
+    /** media3's EventLogger, writing only while Settings › Developer records player events. */
+    private static final class DevLogEventLogger extends androidx.media3.exoplayer.util.EventLogger {
+        @Override
+        protected void logd(String msg) {
+            if (com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER)) {
+                super.logd(msg);
+            }
+        }
+
+        @Override
+        protected void loge(String msg) {
+            if (com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER)) {
+                super.loge(msg);
+            }
+        }
+    }
+
     /**
      * NEWTUBE(diagnostics): debug-only per-chunk load logging under tag {@code NetPath}. media3's
      * stock {@code EventLogger} prints loadError only - loadStarted/loadCompleted (bytes, duration,
      * media position per chunk) never reach logcat with it. One dense line per event:
      * {@code load[S|C|X|E] <dataType>/<trackType> <uri-tail> bytes=<n> ms=<n> pos=<n>}
      * (S=started, C=completed, X=canceled, E=error; E appends the exception class+message).
-     * Registered next to EventLogger in {@link #createPlayerObjects()} behind the same
-     * {@code BuildConfig.DEBUG} gate. Uses android.util.Log directly so lines always reach logcat.
+     * Registered next to EventLogger in {@link #createPlayerObjects()}: always on in debug builds,
+     * and in the others only while Settings › Developer records player events. Uses android.util.Log directly so lines always reach logcat.
      */
     private static final class NetPathLoadListener implements androidx.media3.exoplayer.analytics.AnalyticsListener {
         private final Context mContext;
+        /** Outside debug builds: log only while Settings › Developer records player events. */
+        private final boolean mGated;
 
-        NetPathLoadListener(Context context) {
+        NetPathLoadListener(Context context, boolean gated) {
             mContext = context.getApplicationContext();
+            mGated = gated;
+        }
+
+        private boolean silent() {
+            return mGated && !com.newtube.mobile.DevLogging.isOn(com.newtube.mobile.DevLogging.PLAYER);
         }
 
         @Override
@@ -9744,6 +9845,9 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onPositionDiscontinuity(EventTime eventTime,
                 androidx.media3.common.Player.PositionInfo oldPosition,
                 androidx.media3.common.Player.PositionInfo newPosition, int reason) {
+            if (silent()) {
+                return;
+            }
             android.util.Log.d(com.liskovsoft.smartyoutubetv2.common.misc.NetPath.TAG,
                     com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context()
                             + " position-discontinuity reason=" + discontinuityReason(reason)
@@ -9755,7 +9859,7 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onDownstreamFormatChanged(EventTime eventTime,
                 androidx.media3.exoplayer.source.MediaLoadData mediaLoadData) {
             androidx.media3.common.Format format = mediaLoadData.trackFormat;
-            if (format == null) {
+            if (format == null || silent()) {
                 return;
             }
             android.util.Log.d(com.liskovsoft.smartyoutubetv2.common.misc.NetPath.TAG,
@@ -9772,6 +9876,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 androidx.media3.exoplayer.source.LoadEventInfo info,
                 androidx.media3.exoplayer.source.MediaLoadData data,
                 @Nullable Exception error) {
+            if (silent()) {
+                return;
+            }
             StringBuilder line = new StringBuilder(
                     com.liskovsoft.smartyoutubetv2.common.misc.NetPath.context())
                     .append(' ').append(event)

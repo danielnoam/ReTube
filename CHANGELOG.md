@@ -2,6 +2,41 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.18.0 — 2026-12-18
+
+The first ReTube minor release: new since dn-1.17.1-16.
+
+### New
+
+- **Generated subtitles.** When a video has no subtitles, or none in the
+  language spoken, the Subtitles menu offers **Generate subtitles…** for
+  English and Hebrew. Your phone transcribes the audio itself (it is never
+  uploaded), and the lines appear as they're made and are saved for next time.
+  The speech engine and each language's model download only the first time
+  you use it, after a check that they are exactly the expected files.
+  Settings › Captions › Generated subtitles shows and removes them. Not in
+  the F-Droid build.
+- **Download a whole playlist**, from the playlist page or a playlist's menu,
+  in one quality, and optionally **keep it in sync** so videos added later
+  download on their own (daily, on Wi-Fi). It asks first before a big batch
+  (Settings › Downloads › "Ask before playlists over").
+- **Channel pages like YouTube's**: banner, avatar, subscribers, the
+  description with an About sheet, a **Subscribe** button (signed out, it saves
+  the channel on this phone), Latest / Popular / Oldest on Videos and Live, and
+  search within the channel.
+- **Watch later marks survive a restart.** Signed in, feed cards know which
+  videos the account already saved, and a "✓ Saved" badge shows when the Watch
+  later button is hidden.
+- **Settings › Other › Developer**: record logs for 5 minutes and save them to
+  Downloads, for bug reports without a computer.
+
+### Fixed
+
+- **Home cards from the "Previews" row** now show their length, channel, views
+  and age.
+- A download that was waiting when the app closed now continues when you open
+  the app again, instead of failing.
+
 ## 1.17.1 — 2026-10-22 — Pepe Viyuela Edition
 
 "Something trips over a chair, gets back up, and your quality is still where

@@ -32,11 +32,197 @@ person's own API key (service detected from the key: Gemini `AIza`, Claude `sk-a
   video, mode and language (`cacheDir/ai_summaries`, 200 files max); a NetPath `summary` line logs
   service, track and transcript size, never the key.
 - Key in its own prefs file `retube_ai_key.xml`, excluded from Android backup, device transfer
-  and the app's Backup & restore (`BackupExclusions`). PRIVACY.md §4a.
+  and the app's Backup & restore (`BackupExclusions`). PRIVACY.md §4b.
 
 Verified: the pure-logic tests (`summary/*Test`, 19 cases) pass on a plain JVM harness; nothing
 compiled against the Android SDK in this session (no SDK here) - CI and a test build are the
 first real build. Not yet tried against a live key on a device.
+
+## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
+
+When a video has no captions, or none in the language spoken, the captions sheet offers
+**Generate subtitles…**: pick English or Hebrew, and the phone transcribes the video's audio itself.
+Lines show in the player as they are made and are saved per video (`noBackupFilesDir/stt/subs/*.srt`).
+
+- **Nothing in the APK but code.** The engine (sherpa-onnx 2.0.4, ONNX Runtime linked in) and the
+  model download on first use. The engine is a deflated member of the release AAR: only that ABI's
+  bytes are fetched (HTTP Range: 9.8 MB on arm64-v8a, 8.8 MB on armeabi-v7a), inflated and checked.
+  English = Whisper base.en int8 (160 MB); Hebrew = ivrit.ai's Zipformer2 66M int8 (72 MB, WER 5.3
+  on eval-d1, far better and smaller than Whisper small for Hebrew).
+- **Pinned and checked.** `SttCatalog` fixes every file's address (HF commit / GitHub tag), size and
+  SHA-256; `SecureDownloader` allows HTTPS to huggingface.co, *.hf.co and GitHub's release hosts only
+  (redirects followed by hand), never more bytes than pinned, `.part` then rename, read-only;
+  `EngineLoader` re-hashes the library before every `System.load`. The Java side is the vendored
+  sherpa-onnx Java API (README in `com/k2fsa/sherpa/onnx/`): its 217 JNI field reads were checked
+  against v2.0.4's `jni/*.cc`; engine and classes must move together.
+- **Pipeline.** `TranscriptionAudio` fetches the smallest original-language AAC (itag 139, else 140)
+  through `StreamFetcher`/`MediaHttpClient` with the downloads' 403 route recovery; `AudioDecoder`
+  (MediaCodec) -> `Resampler` (16 kHz mono) -> Silero VAD (segments ≤ 8 s) -> recognizer per segment
+  -> `SubCue`s (≤ 84 chars). One job at a time in `SubtitleGenService` (foreground, mediaProcessing
+  on 35+, dataSync before; Cancel keeps what was made as a "partial" track).
+- **Player.** `GeneratedCaptionsOverlay` mutes the media3 cue path (`Media3SubtitleManager
+  .setExternalCues`) and sets the line for the position itself every 100 ms, so it uses the caption
+  style and needs no source rebuild. The YouTube text track is switched off for that video only, not
+  saved as the user's choice.
+- **When it's offered** (`SubgenOffer`): no caption tracks at all; or captions exist but none
+  (creator or ASR, translations don't count) in the spoken language, taken from the original audio
+  track's tag, else Hebrew letters in the title. Language ID from audio isn't possible with these two
+  models, so an untagged video with captions isn't offered; the dialog lets the user pick.
+- **F-Droid**: `BuildConfig.SUBTITLE_GEN` false under `-Pfdroid` (downloading code is against its
+  inclusion policy).
+- **Checked**: 23 unit tests (`subgen/`); the real engine on desktop through the app's Transcriber
+  (Linux build of the same release): English matches the reference, 6x real time on 2 threads;
+  Hebrew ivrit.ai clips close to their references, 14-20x. All 8 pinned files matched.
+  **Not checked**: loading the engine from app storage on Android 16-17, phone speed (the dialog's
+  estimate assumes en 3x / he 6x), notifications. First test build is the check.
+## Download a whole playlist, and keep it in sync (2026-12-18, branch claude/funny-gauss-jn6nhz, Trello "Download entire playlist", not yet on a device)
+
+A Download button on the playlist page (between Shuffle and Sort; a check icon while the playlist is
+kept in sync) and "Download playlist" in a playlist card's menu (`VideoDownloads.requestPlaylist`,
+shown for `isPlaylistCard()` and phone playlists). `PlaylistDownload` loads every video
+(`PlaylistSource.fetchAll`: the playlist page's own first request, then `continueGroupObserve` until no
+next-page key, at most 5000; phone playlists from `LocalPlaylists`), then one sheet: a quality row per
+rung with the video count and an estimate, and Keep in sync.
+
+- **Queued unresolved.** `DownloadItem.pending` holds the wanted rung (`targetQuality`) and no itags;
+  `DownloadJob.resolveChoice` fetches the formats at the item's turn and takes the rung or the highest
+  one below it (`DownloadOptions.pickAtOrBelow`; every rung above: the lowest). So 200 videos are not
+  200 `/player` calls up front, the links never expire in the queue, and the calls are spread out like
+  single downloads. An unplayable video fails with YouTube's reason and the batch goes on.
+- **Size check without fetching formats.** `estimateBytes`: each card's length times a typical
+  bitrate per rung (a missing length counts as the average). Above Settings › Downloads › "Ask before
+  playlists over" (1–50 GB or never, 5 GB default), on a metered network with more than 10 videos or
+  1 GB, or above the free space (default folders only), one question lists the reasons.
+- **Batch.** Items share `batchId`, `playlistId`, `playlistTitle`: files go to `Movies|Music/ReTube/
+  <playlist>` (MediaStore `RELATIVE_PATH`, a subdirectory in a chosen SAF folder, or the legacy
+  folder; subtitles follow into the same folder), the notification sub-text counts "3 of 37", one
+  summary replaces the per-video "Download complete" (Retry failed = `ACTION_RETRY_BATCH`), and a
+  queued video's menu has "Cancel all from <playlist>". Skipped: a video with a finished or active
+  copy of the same kind (`DownloadRegistry.hasCopy`), live, upcoming.
+- **Keep in sync (`PlaylistSync`, prefs JSON).** Each entry keeps every video id it has seen, so only a
+  video never seen is queued: a deleted download is not brought back, and a video removed from the
+  playlist keeps its file. `PlaylistSyncWorker` runs daily on an unmetered network; the playlist page
+  checks once per visit when the last check is over an hour old. Settings › Downloads › Playlists kept
+  in sync: one switch per playlist.
+- **Behaviour change: queued items survive a restart.** `DownloadRegistry.load` no longer turns QUEUED
+  into failed (DOWNLOADING/PROCESSING still do); `MobileBrowseActivity.onResume` calls
+  `MobileDownloadService.resumeQueued`. Needed because Android 12+ refuses to start the foreground
+  service from a background worker: `startIfAllowed` returns false, the videos wait as queued and a
+  notification says so.
+- **Header layout.** A third round button made "Reproducir todo" wrap and clip at 360dp; Play all is
+  now one line with auto-size (12–15sp), 12dp side padding, 8dp gaps, and the row no longer aligns by
+  baseline (the pill sat lower than the round buttons).
+
+Checked here: unit tests (16 new: `PlaylistDownloadTest`, `DownloadOptionsTest`), debug APK build,
+the header rendered with Robolectric in English/Spanish, light/dark, 412/360dp. **Not checked (no
+emulator):** the sheet, real downloads, notifications, folders, the worker. Test build first.
+
+## Feed cards know what's in Watch later (2026-12-18, branch claude/blissful-ride-6s70ug, Trello "When recommending you a video recognize if its already in the watch later Playlist")
+
+Signed in, the Watch later button on a feed card showed its tick only for videos saved or checked
+in the current session; after a restart, everything looked unsaved. Now the account's list is read
+up front and the cards show it.
+
+- **`AccountWatchLater` (common/misc), owned by `MediaServiceManager`.** It reads the `WL` playlist
+  page by page (`getGroupObserve` and then `continueGroupObserve`, as the Watch later tab does). It
+  stops at 1,000 videos (ten requests at most) and keeps the ids. Home's `onResume` calls
+  `refreshAccountWatchLater()`, which does nothing while the last read is under 15 minutes old.
+  An account change resets the list and reads it again, posted to the main thread because the
+  change can come from a background sync.
+- **Auth before the read (found on the first test build).** `getGroup` on a playlist doesn't set
+  the account's auth header the way the feeds do (`checkSigned`), and at a cold start the read ran
+  before Home's first feed had set it. It went out signed out and got nothing, so the ticks only
+  appeared after a later resume. The read now runs `YouTubeSignInService.checkAuth()` off the main
+  thread first, and an empty or missing first page counts as unknown (retried on the next resume),
+  never as "nothing saved". Logcat: `AccountWatchLater: Watch later read: N videos`.
+- **Who wins.** `getWatchLaterMark` answers from the session's own marks (saved, removed or asked)
+  first, then from the read. A mark set before a read began is dropped when that read lands, so a
+  video removed on another device stops showing saved; a mark set while it ran stays. When the
+  list fit under the cap, a video not in it is known unsaved (the first tap adds without asking).
+  Past the cap it is unknown, and the first tap asks YouTube as before.
+- **The cap reads the playlist's own order.** YouTube's Watch later order may not be newest first,
+  and the only way to force it (the edit-playlist sort, `PlaylistSort`) would change the account's
+  order, so it isn't used. A list past 1,000 can leave its newest saves unmarked.
+- **"Saved" badge.** With Settings › Feeds › Watch later button off, a saved feed card shows a small
+  "✓ Saved" chip in the same corner (`video_saved_badge`), and the player's related rows show it
+  too (`related_saved_badge`). Signed out, both read the phone's own list. Adapters listen through
+  `addAccountWatchLaterListener` (held weakly) and redraw only the button or badge, by payload.
+- Verified: `AccountWatchLaterTest` (9) and `LocalWatchLaterTest` pass, and the debug APK builds.
+  Not yet seen on a device with a signed-in account: the read, the 15-minute refresh and an
+  account switch.
+
+## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
+
+The channel page gets YouTube's header: banner, avatar, name, @handle, subscribers · videos, the
+description's first lines (tap: About sheet) and Subscribe. Scrolled down, the header slides under
+the pinned tabs and the toolbar shows the small avatar, name and a compact Subscribe. Videos and
+Live get Latest / Popular / Oldest chips; the toolbar gets a search in the channel (results open as a
+"Results" tab, X or Back closes it) and a menu (About, Share channel, Open in browser).
+
+- **The header costs no request.** The TV channel page the app already loads (with the account's
+  token) carries `tvSurfaceContentRenderer.header.channelHeaderRenderer`: banner, 72px avatar (asked
+  for at s256), title, handle and subscribers, `subscribeButtonRenderer.subscribed`, and the About
+  panel's `aboutChannelViewModel` (full description, country, joined, videos, views).
+  `ChannelHeaders` (MediaServiceCore, 16 channels, LRU) keeps it per channel; the page reads it when
+  its rows land (`ContentService.getChannelHeader`, no I/O, matches an `@handle` too). A load with no
+  TV answer drops the old entry, so a stale subscribed state never shows; no header = the old page,
+  without Subscribe (it could not tell the state).
+- **Subscribed state.** Signed in: the TV flag, and the phone's own list (`ChannelGroupServiceImpl`)
+  follows it, as `WatchNextService` does. Signed out: the phone's own list. The button calls the same
+  `subscribeObserve`/`unsubscribeObserve` as the watch page, which, signed out, keeps the channel in
+  that list (snackbar "... on this phone", Undo).
+- **Links** are the one thing the TV header leaves out: when the About sheet opens, two anonymous WEB
+  requests: the channel's Search tab (`EgZzZWFyY2jyBgQKAloA`, ~8 KB gzipped, the lightest page that
+  carries the header; the main page is 1.9 MB) for the About continuation token, then that
+  continuation (`ChannelLinksParser`, read by key in the JSON tree; YouTube's redirect unwrapped).
+- **Sort** reuses `getChannelSortingOptions` (WEB chips of the Videos tab; Live now has its own, from
+  the `streams` tab) and continues the picked chip into the same section, so its next pages keep the
+  order. Which tab is Videos or Live comes from the TV shelf's browse params (`ShelfSectionMediaGroup`
+  now exposes them; `ChannelTabKind` reads field 2, "videos" / "streams"), not the translated titles.
+  The phone has no Shorts tab, so no chips there.
+- Channel search's query is now JSON-escaped (a quote broke the request).
+
+Verified: the parsers against live responses of 2026-12-17 (fixtures under
+`youtubeapi/src/test/resources/browse/{tv,chrome}/2026.12.17_channel*`, `ChannelHeaderParsingTest`;
+checked here with a standalone kotlinc run, as this container has no Android SDK), `ChannelTabKindTest`.
+Not yet on a device: the test build of the PR is the first run of the UI.
+
+## Home cards without a time (2026-12-17, branch ccr-30002a22-ludamy, Trello "Video time doesnt always show")
+
+Found with the Developer page's feed log (Galaxy S23, signed in): every card without a time was in
+Home's first row, YouTube's "Previews for you" carousel (TV tiles styled `TILE_STYLE_YTLR_CAROUSEL`).
+Those tiles carry no length and no watch percent: their one overlay is `progressOverlayViewModel`,
+the inline preview's bar (its `durationMs` is the 40 s preview). Not a parser bug; the data isn't
+there. 5 of the 6 were also in another Home row with their time.
+
+The tiles carry no channel, views or age either (the test build showed the time, then an empty line
+under the title). `MissingDetails` (browse grid, every update): a card takes what it lacks (time, the
+"channel · views · age" line, channel name and id) from the same video elsewhere in the list, never
+replacing what it has; a card still without a time is looked up once, at most 4 per update, by
+`DetailsLookup`: a signed-out TV `/next` on the base shared client, reading the replay item's
+`lengthText`, `shortBylineText` (+ browse id) and `viewCountText`, and `videoMetadataRenderer.dateText`
+("1d ago"). Only a missing time starts a lookup, so rows that just lack an info line cost nothing. Not `MediaItemService.getMetadata`: that also sets `ChannelGroupServiceImpl.cachedChannel`
+(the channel a like is credited to) and syncs subscriptions, which a Home lookup must not touch while
+something plays. Live, upcoming, Shorts, playlists and downloads are left alone.
+
+## Developer logging page (2026-12-17, branch ccr-30002a22-ludamy, not yet on a device)
+
+Settings › Other › Developer, for everyone, off by default. "Record logs" opens a 5-minute window
+(`DevLogging`: the stored end time is the whole state, so it ends by itself and a process started after
+the window starts off). What to record: video cards (badge, percent, saved position per card), feed
+data (what YouTube sent for each video in browse/search/next, with the raw JSON of items the parser
+misses), network requests (method, host/path, status, protocol, time, size) and player events (media3
+EventLogger plus the NetPath per-chunk lines, which were debug-only). "Download log" saves the
+redacted "Send diagnostic log" report to `Download/ReTube` (MediaStore, Android 10+) or
+`Android/media/<package>/ReTube` (7-9), no permission, with "Open" on the message; "Clear log"
+empties its ring. The lines go to logcat under `DevLog`, where `DiagnosticLog`
+already keeps them, so no adb is needed.
+
+`DevLogTap` builds the shared OkHttp client in `MobileMainApplication`'s static initializer, right
+after the HTTP/2 flag, and swaps in a `newBuilder()` copy with the tap first (reflection on
+`OkHttpManager.mClient`: the submodule forks were out of reach). Idle, it costs a volatile read per
+request. Written for the Trello bugs "Video time doesnt always show" and "Sometimes doesn't show red
+bar for partially watched videos" (Home, signed in), which don't reproduce signed out.
 
 ## Quality start: vertical 1080p, startup chunks replaced (2026-10-19, branch fix/quality-start, Pixel)
 
@@ -2303,7 +2489,7 @@ open:
     all for the 177 `strings_mobile` entries.
 - "Not interested"/"Don't recommend channel" feedback tokens (server moved
   them; MediaServiceCore dig needed).
-- Channel rows in search suggestions; channel page header/sort polish.
+- Channel rows in search suggestions. (Channel page header/sort: done 2026-12-17, see the top.)
 - Age-gated videos: silent ~6 s stall then auto-skip — needs an error dialog.
 - In-player "Video buffer" row (knob currently applies at next player open).
 - UI/UX pass DONE 2026-09-08 (see the section at the top): the Material-pink

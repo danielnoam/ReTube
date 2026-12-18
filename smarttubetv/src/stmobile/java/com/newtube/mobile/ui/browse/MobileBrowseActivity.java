@@ -200,6 +200,10 @@ public class MobileBrowseActivity extends MobileActivity
 
     private final List<BrowseSection> mSections = new ArrayList<>();
     private final List<Video> mCurrentVideos = new ArrayList<>();
+    /** Details for cards YouTube sent without them (Home's preview carousel): see MissingDetails. */
+    private final MissingDetails mMissingDetails = new MissingDetails(this::lookUpDetails);
+    private final io.reactivex.rxjava3.disposables.CompositeDisposable mDetailsLookups =
+            new io.reactivex.rxjava3.disposables.CompositeDisposable();
     private int mCurrentSectionId = -1;
     private boolean mProgressShowing;
     private boolean mSuppressNavCallback;
@@ -1910,6 +1914,9 @@ public class MobileBrowseActivity extends MobileActivity
             mPresenter.onViewResumed();
         }
         mAdapter.syncCardButtons(this);
+        // NEWTUBE(watch-later-marks): which feed videos are already in the account's Watch later;
+        // a no-op while the last read is under 15 minutes old.
+        MediaServiceManager.instance().refreshAccountWatchLater();
 
         updateAccountRow();
         if (mWatchLaterTabOn != WatchLaterTab.isOn(this) || !mTabOrder.equals(TabOrder.signature(this))) {
@@ -1926,6 +1933,8 @@ public class MobileBrowseActivity extends MobileActivity
             StatsConsent.maybeAskOnStart(this);
         }
         getWindow().getDecorView().postDelayed(mUpdateCheckIfDue, UPDATE_CHECK_DELAY_MS);
+        // NEWTUBE(playlist-download): videos left queued (a playlist cut short, a background sync) carry on.
+        com.newtube.mobile.downloads.MobileDownloadService.resumeQueued(this);
         // Cheap re-sync; listener callbacks already cover changes while resumed.
         updateCastIconTint();
         // Last-resumed host wins: while this screen is (or is about to be) the one under the
@@ -2064,6 +2073,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
+        mDetailsLookups.dispose();
         unwatchMiniScreenOn(); // the shared player outlives this Activity
         mNavHandler.removeCallbacks(mNavRebuild);
         mNavHandler.removeCallbacks(mRunwayCheck);
@@ -2340,7 +2350,12 @@ public class MobileBrowseActivity extends MobileActivity
             com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log("feed-grid section=" + mCurrentSectionId
                     + " action=" + group.getAction() + " in=" + (group.getVideos() != null ? group.getVideos().size() : 0)
                     + " size=" + mCurrentVideos.size());
+            List<Video> completed = isLocalSectionShowing() ? java.util.Collections.emptyList()
+                    : mMissingDetails.fill(mCurrentVideos, this::onDetailsFound);
             submitFeed(staleSwap);
+            if (!completed.isEmpty()) {
+                mAdapter.refreshItems(completed); // cards already bound before they got their details
+            }
             checkFeedRunway();
 
             if (isLocalSectionShowing()) {
@@ -2611,6 +2626,24 @@ public class MobileBrowseActivity extends MobileActivity
     private static boolean isSearchQueryTile(Video video) {
         return video.searchQuery != null
                 && video.videoId == null && video.playlistId == null && video.channelId == null;
+    }
+
+    /** One video's card details, from its TV watch-next response (DetailsLookup). */
+    private void lookUpDetails(@NonNull String videoId, @NonNull MissingDetails.Found found) {
+        mDetailsLookups.add(com.liskovsoft.sharedutils.rx.RxHelper.execute(
+                DetailsLookup.detailsOf(videoId),
+                details -> runOnUiThread(() -> found.onFound(details)),
+                error -> android.util.Log.w("MissingDetails", "lookup failed for " + videoId + ": " + error.getMessage())));
+    }
+
+    private void onDetailsFound(@NonNull String videoId, @NonNull MissingDetails.Details details) {
+        List<Video> changed = MissingDetails.apply(mCurrentVideos, videoId, details);
+        if (!changed.isEmpty()) {
+            mAdapter.refreshItems(changed);
+            if (!isLocalSectionShowing()) {
+                FeedCache.put(mCurrentSectionId, mCurrentVideos);
+            }
+        }
     }
 
     private void syncVideos(List<Video> videos) {

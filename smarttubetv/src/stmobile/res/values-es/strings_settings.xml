@@ -386,4 +386,43 @@
     <string name="mobile_settings_ai_summary_note">El título, la descripción y los subtítulos del vídeo se envían al servicio que elijas, con tu clave. No se envía nada de tu cuenta. La clave se queda en este teléfono y no se incluye en las copias de seguridad.</string>
     <string name="mobile_settings_ai_summary_get_key">Consigue una clave gratis de Gemini</string>
     <string name="mobile_settings_ai_summary_get_key_summary">aistudio.google.com</string>
+    <!-- Ajustes › Otros › Desarrollador -->
+    <string name="mobile_settings_developer">Desarrollador</string>
+    <string name="mobile_settings_developer_summary">Registros para informar de un error</string>
+    <string name="mobile_settings_developer_recording">Grabando · quedan %1$s</string>
+    <string name="mobile_settings_developer_note">Graba lo que hace la app, para informar de un error. El registro se queda en este teléfono hasta que lo compartas.</string>
+    <string name="mobile_settings_developer_logging">Registro</string>
+    <string name="mobile_settings_developer_record">Grabar registro</string>
+    <string name="mobile_settings_developer_record_on">Activado · se apaga en %1$s</string>
+    <string name="mobile_settings_developer_record_off">Desactivado. Se apaga solo a los 5 minutos</string>
+    <string name="mobile_settings_developer_what">Qué grabar</string>
+    <string name="mobile_settings_developer_cards">Tarjetas de vídeo</string>
+    <string name="mobile_settings_developer_cards_summary">La duración y la barra roja de cada tarjeta, y la posición guardada</string>
+    <string name="mobile_settings_developer_feed">Datos de los feeds</string>
+    <string name="mobile_settings_developer_feed_summary">Lo que YouTube envió de cada vídeo, en todas las pantallas. Largo</string>
+    <string name="mobile_settings_developer_network">Peticiones de red</string>
+    <string name="mobile_settings_developer_network_summary">Una línea por petición a YouTube: dirección, estado, tiempo</string>
+    <string name="mobile_settings_developer_player">Eventos del reproductor</string>
+    <string name="mobile_settings_developer_player_summary">Cambios de calidad, pista y carga</string>
+    <string name="mobile_settings_developer_download">Descargar registro</string>
+    <string name="mobile_settings_developer_download_summary">Guárdalo como archivo de texto en Download/ReTube. Se quitan los datos personales</string>
+    <string name="mobile_settings_developer_downloaded">Guardado en %1$s</string>
+    <string name="mobile_settings_developer_open">Abrir</string>
+    <string name="mobile_settings_developer_download_failed">No se pudo guardar el registro</string>
+    <string name="mobile_settings_developer_no_viewer">No hay ninguna app para abrir archivos de texto</string>
+    <string name="mobile_settings_developer_clear">Borrar registro</string>
+    <string name="mobile_settings_developer_clear_summary">Empieza la próxima grabación vacía</string>
+    <string name="mobile_settings_developer_cleared">Registro borrado</string>
+    <!-- NEWTUBE(playlist-download) -->
+    <string name="mobile_settings_download_playlists">Listas</string>
+    <string name="mobile_settings_download_playlist_ask">Preguntar en listas de más de</string>
+    <string name="mobile_settings_download_playlist_ask_gb">%1$d GB</string>
+    <string name="mobile_settings_download_playlist_ask_never">No preguntar nunca</string>
+    <string name="mobile_settings_download_synced">Listas sincronizadas</string>
+    <string name="mobile_settings_download_synced_none">Ninguna</string>
+    <string name="mobile_settings_download_synced_note">Los vídeos nuevos de estas listas se descargan solos: se comprueba una vez al día con wifi y al abrir la lista. Si desactivas una, los vídeos ya descargados se quedan.</string>
+    <plurals name="mobile_settings_download_synced_count">
+        <item quantity="one">%1$d lista</item>
+        <item quantity="other">%1$d listas</item>
+    </plurals>
 </resources>

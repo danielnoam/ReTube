@@ -4,6 +4,41 @@ Cambios visibles para el usuario, en español. El historial completo de
 versiones anteriores está en [CHANGELOG.md](CHANGELOG.md) (en inglés).
 
 
+## 1.18.0 — 18-12-2026
+
+La primera versión menor de ReTube: lo nuevo desde dn-1.17.1-16.
+
+### Novedades
+
+- **Subtítulos generados.** Cuando un vídeo no tiene subtítulos, o no los
+  tiene en el idioma que se habla, el menú Subtítulos ofrece **Generar
+  subtítulos…** en inglés y hebreo. El teléfono transcribe el audio (nunca se
+  sube), las líneas aparecen a medida que están listas y se guardan para la
+  próxima vez. El motor de voz y el modelo de cada idioma se descargan solo la
+  primera vez, tras comprobar que son exactamente los archivos esperados.
+  Ajustes › Subtítulos › Subtítulos generados los muestra y los borra. No está
+  en la versión de F-Droid.
+- **Descarga una lista entera**, desde la página de la lista o su menú, en una
+  calidad, y si quieres **mantenla sincronizada** para que los vídeos que se
+  añadan se descarguen solos (a diario, con wifi). Pregunta antes de un lote
+  grande (Ajustes › Descargas › "Preguntar en listas de más de").
+- **Páginas de canal como las de YouTube**: banner, avatar, suscriptores, la
+  descripción con una hoja Acerca de, un botón **Suscribirse** (sin sesión,
+  guarda el canal en este teléfono), Más recientes / Populares / Más antiguos en
+  Vídeos y Directos, y búsqueda dentro del canal.
+- **Las marcas de Ver más tarde se mantienen al reiniciar.** Con sesión
+  iniciada, las tarjetas saben qué vídeos ya guardó la cuenta, y aparece una
+  insignia "✓ Guardado" cuando el botón Ver más tarde está oculto.
+- **Ajustes › Otros › Desarrollador**: graba registros durante 5 minutos y
+  guárdalos en Descargas, para informar de fallos sin ordenador.
+
+### Corregido
+
+- **Las tarjetas de la fila "Avances" de Inicio** muestran su duración, canal,
+  visualizaciones y antigüedad.
+- Una descarga que esperaba al cerrar la app sigue al volver a abrirla, en
+  lugar de fallar.
+
 ## 1.17.1 — 22-10-2026 — Edición Pepe Viyuela
 
 "Algo tropieza con la silla, se levanta, y la calidad sigue donde la dejaste."

@@ -30,6 +30,8 @@ import com.newtube.mobile.downloads.DownloadFolders;
 import com.newtube.mobile.downloads.DownloadOptions;
 import com.newtube.mobile.downloads.DownloadPrefs;
 import com.newtube.mobile.downloads.DownloadSubtitles;
+import com.newtube.mobile.downloads.PlaylistDownload;
+import com.newtube.mobile.downloads.PlaylistSync;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.TabOrder;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
@@ -141,10 +143,57 @@ final class AppPages {
                 on -> DownloadPrefs.setCutSponsorsEnabled(context, on)));
         rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_download_subtitles),
                 () -> downloadSubtitlesSummary(context), SettingsPages.DOWNLOAD_SUBTITLES));
+
+        // NEWTUBE(playlist-download): the size above which "Download playlist" asks first, and the
+        // playlists kept in sync.
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_playlists)));
+        SettingsRow.Choice<Integer> askAbove = SettingsRow.<Integer>choice(
+                context.getString(R.string.mobile_settings_download_playlist_ask));
+        for (int gb : DownloadPrefs.PLAYLIST_ASK_ABOVE_GB) {
+            askAbove.option(playlistAskLabel(context, gb), null, gb);
+        }
+        rows.add(askAbove.bind(() -> DownloadPrefs.getPlaylistAskAboveGb(context),
+                value -> DownloadPrefs.setPlaylistAskAboveGb(context, value))
+                .summary(() -> playlistAskLabel(context, DownloadPrefs.getPlaylistAskAboveGb(context))));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_download_synced),
+                () -> syncedSummary(context), SettingsPages.DOWNLOAD_SYNCED));
+
         if (DownloadFolders.isSupported()) {
             downloadFolders(context, rows);
         }
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_downloads_header), rows);
+    }
+
+    private static CharSequence playlistAskLabel(Context context, int gb) {
+        return gb <= 0 ? context.getString(R.string.mobile_settings_download_playlist_ask_never)
+                : context.getString(R.string.mobile_settings_download_playlist_ask_gb, gb);
+    }
+
+    private static CharSequence syncedSummary(Context context) {
+        int count = PlaylistSync.entries(context).size();
+        return count == 0 ? context.getString(R.string.mobile_settings_download_synced_none)
+                : context.getResources().getQuantityString(R.plurals.mobile_settings_download_synced_count, count, count);
+    }
+
+    /**
+     * The playlists kept in sync, one switch each: off stops syncing it (its downloads stay),
+     * on again before leaving the page undoes that.
+     */
+    static SettingsPages.Page downloadSynced(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_synced_note)));
+        for (PlaylistSync.Entry entry : PlaylistSync.entries(context)) {
+            rows.add(SettingsRow.toggle(entry.title, PlaylistDownload.syncSummary(context, entry),
+                    () -> PlaylistSync.isSynced(context, entry.playlistId),
+                    on -> {
+                        if (on) {
+                            PlaylistSync.restore(context, entry);
+                        } else {
+                            PlaylistSync.disable(context, entry.playlistId);
+                        }
+                    }));
+        }
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_download_synced), rows);
     }
 
     private static void downloadFolders(Context context, List<SettingsRow> rows) {

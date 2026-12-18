@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated subtitles (com.newtube.mobile.subgen): made on the phone when YouTube has none. -->
+<resources>
+    <string name="subgen_channel_name">Generated subtitles</string>
+    <string name="subgen_notification_title">Generating subtitles</string>
+    <string name="subgen_notification_done">Subtitles ready</string>
+
+    <string name="subgen_phase_starting">Starting…</string>
+    <string name="subgen_phase_downloading">Downloading the %1$s model</string>
+    <string name="subgen_phase_audio">Getting the audio</string>
+    <string name="subgen_phase_transcribing">Transcribing</string>
+    <string name="subgen_phase_done">Done</string>
+    <string name="subgen_phase_cancelled">Stopped</string>
+    <string name="subgen_time_left">%1$s left</string>
+    <string name="subgen_duration_under_minute">under a minute</string>
+    <string name="subgen_duration_minutes">about %1$d min</string>
+    <string name="subgen_duration_hours">about %1$d h %2$d min</string>
+
+    <string name="subgen_error_generic">Couldn\'t generate subtitles. Check your connection and try again.</string>
+    <string name="subgen_error_integrity">A download failed a security check and was deleted. Nothing was installed.</string>
+    <string name="subgen_error_engine">The speech engine couldn\'t start on this phone.</string>
+    <string name="subgen_error_wifi">Waiting for Wi-Fi: downloads are set to Wi-Fi only.</string>
+
+    <string name="subgen_track_label">%1$s (generated)</string>
+    <string name="subgen_track_partial">%1$s (generated, partial)</string>
+    <string name="subgen_track_generating">Generating %1$s… %2$s</string>
+    <string name="subgen_on_toast">Subtitles on (%1$s, generated)</string>
+    <string name="subgen_generate_row">Generate subtitles…</string>
+    <string name="subgen_started_toast">Generating %1$s subtitles. Lines appear as they\'re ready.</string>
+
+    <string name="subgen_dialog_title">Generate subtitles</string>
+    <string name="subgen_dialog_language">Language spoken in the video</string>
+    <string name="subgen_dialog_start">Generate</string>
+    <string name="subgen_dialog_download_engine">First time only: downloads the speech engine and the %1$s model (%2$s).</string>
+    <string name="subgen_dialog_download_model">Downloads the %1$s model once (%2$s).</string>
+    <string name="subgen_dialog_ready">Everything it needs is already on your phone.</string>
+    <string name="subgen_dialog_estimate">Takes %1$s for this video. Lines appear as they\'re ready.</string>
+    <string name="subgen_dialog_privacy">Runs on your phone. The video\'s audio isn\'t sent anywhere.</string>
+    <string name="subgen_dialog_wifi_blocked">You\'re not on Wi-Fi. To download now, turn off \"Download on Wi-Fi only\" in Settings › Captions › Generated subtitles.</string>
+    <string name="subgen_busy">Subtitles are already being made for another video. Try again when that\'s done.</string>
+
+    <string name="subgen_settings_title">Generated subtitles</string>
+    <string name="subgen_settings_summary_none">For videos without subtitles</string>
+    <string name="subgen_settings_summary">%1$s on your phone</string>
+    <string name="subgen_settings_intro">When a video has no subtitles in the language spoken, the Subtitles menu can make them on your phone. Works for English and Hebrew.</string>
+    <string name="subgen_settings_languages">Languages</string>
+    <string name="subgen_settings_model_installed">Downloaded · %1$s · Tap to delete</string>
+    <string name="subgen_settings_model_missing">Downloads when first used · %1$s</string>
+    <string name="subgen_settings_model_delete_title">Delete the %1$s model?</string>
+    <string name="subgen_settings_model_delete_message">Frees %1$s. It downloads again the next time you generate %2$s subtitles.</string>
+    <string name="subgen_settings_delete">Delete</string>
+    <string name="subgen_settings_wifi">Download on Wi-Fi only</string>
+    <string name="subgen_settings_wifi_summary">The speech engine and models are large</string>
+    <string name="subgen_settings_storage">Storage</string>
+    <string name="subgen_settings_delete_subs">Delete generated subtitles</string>
+    <string name="subgen_settings_remove_all">Remove the speech engine and all models</string>
+    <string name="subgen_settings_remove_all_summary">Frees %1$s and puts the app back as it was before</string>
+    <string name="subgen_settings_removed">Removed</string>
+    <string name="subgen_settings_unavailable">Not available on this phone or in this build.</string>
+    <string name="subgen_settings_note">Privacy and sources: the audio is transcribed on your phone and never uploaded. ReTube downloads only the speech engine (sherpa-onnx, Apache 2.0, from its GitHub releases) and the models (from Hugging Face), each fixed to one exact version and checked against a fingerprint before use; a file that doesn\'t match is deleted. Models: Whisper base.en by OpenAI (MIT); Zipformer2 Hebrew by Yakov Kolani, ivrit.ai (CC BY 4.0).</string>
+</resources>
