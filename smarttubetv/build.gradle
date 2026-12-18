@@ -172,6 +172,9 @@ android {
         // NEWTUBE(fdroid): -Pfdroid turns the in-app updater off - F-Droid delivers the updates, and
         // its inclusion policy forbids self-updates that aren't an explicit opt-in.
         buildConfigField "boolean", "IN_APP_UPDATES", project.hasProperty('fdroid') ? "false" : "true"
+        // Generated subtitles download a native speech engine on first use; F-Droid's inclusion
+        // policy doesn't allow downloading code, so the -Pfdroid build leaves the feature out.
+        buildConfigField "boolean", "SUBTITLE_GEN", project.hasProperty('fdroid') ? "false" : "true"
 
         // The content of Universal apk
         ndk {

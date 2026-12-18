@@ -59,6 +59,7 @@ public final class SettingsPages {
     public static final String PLAYER_SCREEN = "player_screen";
     public static final String QUALITY = "quality";
     public static final String CAPTIONS = "captions";
+    public static final String GENERATED_SUBTITLES = "generated_subtitles";
     public static final String SPONSORBLOCK = "sponsorblock";
     public static final String SPONSORBLOCK_MARKS = "sponsorblock_marks";
     public static final String DEARROW = "dearrow";
@@ -115,6 +116,8 @@ public final class SettingsPages {
                 return PlayerPages.quality(context);
             case CAPTIONS:
                 return PlayerPages.captions(context);
+            case GENERATED_SUBTITLES:
+                return PlayerPages.generatedSubtitles(context);
             case SPONSORBLOCK:
                 return PlayerPages.sponsorBlock(context);
             case SPONSORBLOCK_MARKS:

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  "Generate subtitles" dialog (subgen.GeneratedCaptionsUi): the language to transcribe, then what
+  it will download, how long it may take, and that the audio stays on the phone.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/subgen_dialog_language"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14sp" />
+
+        <RadioGroup
+            android:id="@+id/subgen_languages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/subgen_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:textAlignment="viewStart"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>
