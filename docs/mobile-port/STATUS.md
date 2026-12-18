@@ -9,6 +9,34 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Feed cards know what's in Watch later (2026-12-18, branch claude/blissful-ride-6s70ug, Trello "When recommending you a video recognize if its already in the watch later Playlist")
+
+Signed in, the Watch later button on a feed card showed its tick only for videos saved or checked
+in the current session; after a restart, everything looked unsaved. Now the account's list is read
+up front and the cards show it.
+
+- **`AccountWatchLater` (common/misc), owned by `MediaServiceManager`.** It reads the `WL` playlist
+  page by page (`getGroupObserve` and then `continueGroupObserve`, as the Watch later tab does). It
+  stops at 1,000 videos (ten requests at most) and keeps the ids. Home's `onResume` calls
+  `refreshAccountWatchLater()`, which does nothing while the last read is under 15 minutes old.
+  An account change resets the list and reads it again, posted to the main thread because the
+  change can come from a background sync.
+- **Who wins.** `getWatchLaterMark` answers from the session's own marks (saved, removed or asked)
+  first, then from the read. A mark set before a read began is dropped when that read lands, so a
+  video removed on another device stops showing saved; a mark set while it ran stays. When the
+  list fit under the cap, a video not in it is known unsaved (the first tap adds without asking).
+  Past the cap it is unknown, and the first tap asks YouTube as before.
+- **The cap reads the playlist's own order.** YouTube's Watch later order may not be newest first,
+  and the only way to force it (the edit-playlist sort, `PlaylistSort`) would change the account's
+  order, so it isn't used. A list past 1,000 can leave its newest saves unmarked.
+- **"Saved" badge.** With Settings › Feeds › Watch later button off, a saved feed card shows a small
+  "✓ Saved" chip in the same corner (`video_saved_badge`), and the player's related rows show it
+  too (`related_saved_badge`). Signed out, both read the phone's own list. Adapters listen through
+  `addAccountWatchLaterListener` (held weakly) and redraw only the button or badge, by payload.
+- Verified: `AccountWatchLaterTest` (7) and `LocalWatchLaterTest` pass, and the debug APK builds.
+  Not yet seen on a device with a signed-in account: the read, the 15-minute refresh and an
+  account switch.
+
 ## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
 
 The channel page gets YouTube's header: banner, avatar, name, @handle, subscribers · videos, the
