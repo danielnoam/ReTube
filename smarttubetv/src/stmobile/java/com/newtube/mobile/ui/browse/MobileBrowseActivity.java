@@ -1914,6 +1914,9 @@ public class MobileBrowseActivity extends MobileActivity
             mPresenter.onViewResumed();
         }
         mAdapter.syncCardButtons(this);
+        // NEWTUBE(watch-later-marks): which feed videos are already in the account's Watch later;
+        // a no-op while the last read is under 15 minutes old.
+        MediaServiceManager.instance().refreshAccountWatchLater();
 
         updateAccountRow();
         if (mWatchLaterTabOn != WatchLaterTab.isOn(this) || !mTabOrder.equals(TabOrder.signature(this))) {

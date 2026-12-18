@@ -487,6 +487,8 @@
     <string name="mobile_sleep_timer_paused">El temporizador de apagado ha pausado la reproducción</string>
     <string name="mobile_card_watch_later_already">Ya está en Ver más tarde. Vuelve a tocar para quitarlo.</string>
     <string name="mobile_card_watch_later_error">No se pudo comprobar Ver más tarde. Inténtalo de nuevo.</string>
+    <string name="mobile_card_saved_badge">Guardado</string>
+    <string name="mobile_card_saved_badge_description">En Ver más tarde</string>
     <string name="mobile_settings_quality_fixed_intro">Automática se adapta a tu conexión. La resolución elegida se mantiene cuando está disponible; si no, se usa la mejor resolución inferior. Elegir una resolución en el reproductor también cambia este ajuste.</string>
     <!-- NEWTUBE(channel-header): the channel page's header, sort chips, search and About sheet. -->
     <string name="mobile_channel_search">Buscar en el canal</string>

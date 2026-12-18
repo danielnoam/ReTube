@@ -51,6 +51,40 @@ Checked here: unit tests (16 new: `PlaylistDownloadTest`, `DownloadOptionsTest`)
 the header rendered with Robolectric in English/Spanish, light/dark, 412/360dp. **Not checked (no
 emulator):** the sheet, real downloads, notifications, folders, the worker. Test build first.
 
+## Feed cards know what's in Watch later (2026-12-18, branch claude/blissful-ride-6s70ug, Trello "When recommending you a video recognize if its already in the watch later Playlist")
+
+Signed in, the Watch later button on a feed card showed its tick only for videos saved or checked
+in the current session; after a restart, everything looked unsaved. Now the account's list is read
+up front and the cards show it.
+
+- **`AccountWatchLater` (common/misc), owned by `MediaServiceManager`.** It reads the `WL` playlist
+  page by page (`getGroupObserve` and then `continueGroupObserve`, as the Watch later tab does). It
+  stops at 1,000 videos (ten requests at most) and keeps the ids. Home's `onResume` calls
+  `refreshAccountWatchLater()`, which does nothing while the last read is under 15 minutes old.
+  An account change resets the list and reads it again, posted to the main thread because the
+  change can come from a background sync.
+- **Auth before the read (found on the first test build).** `getGroup` on a playlist doesn't set
+  the account's auth header the way the feeds do (`checkSigned`), and at a cold start the read ran
+  before Home's first feed had set it. It went out signed out and got nothing, so the ticks only
+  appeared after a later resume. The read now runs `YouTubeSignInService.checkAuth()` off the main
+  thread first, and an empty or missing first page counts as unknown (retried on the next resume),
+  never as "nothing saved". Logcat: `AccountWatchLater: Watch later read: N videos`.
+- **Who wins.** `getWatchLaterMark` answers from the session's own marks (saved, removed or asked)
+  first, then from the read. A mark set before a read began is dropped when that read lands, so a
+  video removed on another device stops showing saved; a mark set while it ran stays. When the
+  list fit under the cap, a video not in it is known unsaved (the first tap adds without asking).
+  Past the cap it is unknown, and the first tap asks YouTube as before.
+- **The cap reads the playlist's own order.** YouTube's Watch later order may not be newest first,
+  and the only way to force it (the edit-playlist sort, `PlaylistSort`) would change the account's
+  order, so it isn't used. A list past 1,000 can leave its newest saves unmarked.
+- **"Saved" badge.** With Settings › Feeds › Watch later button off, a saved feed card shows a small
+  "✓ Saved" chip in the same corner (`video_saved_badge`), and the player's related rows show it
+  too (`related_saved_badge`). Signed out, both read the phone's own list. Adapters listen through
+  `addAccountWatchLaterListener` (held weakly) and redraw only the button or badge, by payload.
+- Verified: `AccountWatchLaterTest` (9) and `LocalWatchLaterTest` pass, and the debug APK builds.
+  Not yet seen on a device with a signed-in account: the read, the 15-minute refresh and an
+  account switch.
+
 ## Channel page like YouTube's (2026-12-17, branch claude/nifty-sagan-rcn8t3, Trello "No subscription button", "No sorting based on date or views in channel page")
 
 The channel page gets YouTube's header: banner, avatar, name, @handle, subscribers · videos, the
