@@ -32,6 +32,7 @@ import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 import com.newtube.mobile.player.SabrSourcePreference;
 import com.newtube.mobile.ui.playback.PlayerGesturePrefs;
 import com.newtube.mobile.ui.common.MobileSnackbar;
+import com.newtube.mobile.ui.playback.EarDetectionPrefs;
 import com.newtube.mobile.subgen.GeneratedCaptionsUi;
 import com.newtube.mobile.subgen.SttCatalog;
 import com.newtube.mobile.subgen.SttStorage;
@@ -302,10 +303,37 @@ final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_audio_focus),
                 context.getString(R.string.mobile_settings_audio_focus_summary),
                 tweaks::isAudioFocusEnabled, tweaks::setAudioFocusEnabled));
+        addEarDetection(context, rows);
 
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_quality_data_saver_note)));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_quality), rows);
+    }
+
+    /**
+     * NEWTUBE(ear detection): pause when an earbud comes out, and play again when it's back. Most
+     * earbuds with a sensor already send their own pause (the summary says so); the switch is for
+     * AirPods and Beats, which need the "Nearby devices" permission (EarDetectionPrefs).
+     */
+    private static void addEarDetection(Context context, List<SettingsRow> rows) {
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_ear_pause),
+                context.getString(R.string.mobile_settings_ear_pause_summary),
+                () -> EarDetectionPrefs.isPauseOn(context),
+                on -> EarDetectionPrefs.setPauseOn(context, on)));
+        if (!EarDetectionPrefs.isPauseOn(context)) {
+            return;
+        }
+        if (!EarDetectionPrefs.hasPermission(context)) {
+            rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_ear_permission),
+                    context.getString(android.os.Build.VERSION.SDK_INT >= 31
+                            ? R.string.mobile_settings_ear_permission_summary
+                            : R.string.mobile_settings_ear_permission_summary_location),
+                    page -> page.askPermissions(EarDetectionPrefs.permissions())));
+        }
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_ear_resume),
+                context.getString(R.string.mobile_settings_ear_resume_summary),
+                () -> EarDetectionPrefs.isResumeOn(context),
+                on -> EarDetectionPrefs.setResumeOn(context, on)));
     }
 
     /** Auto or the saved resolution, for the Video quality row on the top level. */

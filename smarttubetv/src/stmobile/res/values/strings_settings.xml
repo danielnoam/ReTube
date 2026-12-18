@@ -242,6 +242,13 @@
     <string name="mobile_settings_sleep_timer_summary">Pauses %1$s after you open a video</string>
     <string name="mobile_settings_audio_focus">Pause for other sounds</string>
     <string name="mobile_settings_audio_focus_summary">Pauses for calls and other apps\' audio. Applies to the next video you open</string>
+    <string name="mobile_settings_ear_pause">Pause when you take an earbud out</string>
+    <string name="mobile_settings_ear_pause_summary">For AirPods and Beats. Most other earbuds with a sensor already pause by themselves</string>
+    <string name="mobile_settings_ear_permission">Allow nearby devices</string>
+    <string name="mobile_settings_ear_permission_summary">Needed to see your AirPods. Nothing else is read or sent anywhere</string>
+    <string name="mobile_settings_ear_permission_summary_location">On this Android version, seeing Bluetooth devices needs the location permission and Location on. ReTube doesn\'t read your location</string>
+    <string name="mobile_settings_ear_resume">Play again when it\'s back in</string>
+    <string name="mobile_settings_ear_resume_summary">Only if it paused for that, and within 5 minutes</string>
     <string name="mobile_settings_resume">Resume</string>
     <string name="mobile_settings_resume_short">Resume short videos</string>
     <string name="mobile_settings_resume_short_summary">Videos under 6 minutes start from the beginning unless this is on</string>
