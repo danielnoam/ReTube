@@ -25,7 +25,7 @@ public class AccountWatchLaterTest {
 
     @Before
     public void setUp() {
-        mWatchLater = new AccountWatchLater(null);
+        mWatchLater = new AccountWatchLater(null, null);
         mNotified = 0;
         mWatchLater.addListener(mListener);
     }
@@ -107,9 +107,30 @@ public class AccountWatchLaterTest {
     }
 
     @Test
-    public void anEmptyWatchLaterSaysNothingIsSaved() {
+    public void anEmptyFirstPageIsUnknownNotNothingSaved() {
+        // At a cold start the read could go out before the account's auth was set and come back
+        // empty: that must not mark every card unsaved.
         mWatchLater.begin(0, null);
         assertFalse(mWatchLater.addPage(new ArrayList<>(), false));
-        assertEquals(Boolean.FALSE, mWatchLater.isSaved("a"));
+        assertNull(mWatchLater.isSaved("a"));
+        assertEquals(0, mNotified);
+    }
+
+    @Test
+    public void anEmptyFirstPageKeepsTheLastGoodList() {
+        mWatchLater.begin(0, null);
+        mWatchLater.addPage(Arrays.asList("a"), false);
+        mWatchLater.begin(1, null);
+        assertFalse(mWatchLater.addPage(new ArrayList<>(), true));
+        assertEquals(Boolean.TRUE, mWatchLater.isSaved("a"));
+    }
+
+    @Test
+    public void anEmptyLaterPageEndsTheRead() {
+        mWatchLater.begin(0, null);
+        assertTrue(mWatchLater.addPage(Arrays.asList("a"), true));
+        assertFalse(mWatchLater.addPage(new ArrayList<>(), false));
+        assertEquals(Boolean.TRUE, mWatchLater.isSaved("a"));
+        assertEquals(Boolean.FALSE, mWatchLater.isSaved("b"));
     }
 }

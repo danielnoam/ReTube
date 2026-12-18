@@ -116,7 +116,8 @@ public class MediaServiceManager implements OnAccountChange {
         mContentService = service.getContentService();
         mSignInService = service.getSignInService();
         mNotificationsService = service.getNotificationsService();
-        mAccountWatchLater = new AccountWatchLater(mContentService);
+        mAccountWatchLater = new AccountWatchLater(mContentService,
+                () -> com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().checkAuth());
 
         mSignInService.addOnAccountChange(this);
     }

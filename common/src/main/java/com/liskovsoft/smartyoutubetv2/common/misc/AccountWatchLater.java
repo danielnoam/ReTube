@@ -29,6 +29,12 @@ import java.util.WeakHashMap;
  * read again once it is older than {@link #STALE_MS}. Owned by {@link MediaServiceManager}, whose
  * marks for videos saved or removed in this session win over it.
  *
+ * <p>{@code getGroup} on a playlist doesn't set the account's auth header the way the feeds do
+ * ({@code checkSigned}), and at a cold start this read runs before Home's first feed has set it:
+ * it went out signed out and came back with nothing. So the read first runs {@code beforeRead}
+ * (the sign-in check) off the main thread, and an empty or missing first page counts as "unknown",
+ * never as "nothing saved".</p>
+ *
  * <p>Main thread only: RxHelper delivers every page there.</p>
  */
 public final class AccountWatchLater {
@@ -49,6 +55,8 @@ public final class AccountWatchLater {
 
     @Nullable
     private final ContentService mContentService;
+    @Nullable
+    private final Runnable mBeforeRead;
     /** Held weakly: a screen's adapter keeps its own listener, and goes away with it. */
     private final Set<Listener> mListeners = Collections.newSetFromMap(new WeakHashMap<>());
     private Set<String> mIds = Collections.emptySet();
@@ -65,8 +73,10 @@ public final class AccountWatchLater {
     @Nullable
     private Disposable mAction;
 
-    AccountWatchLater(@Nullable ContentService contentService) {
+    /** @param beforeRead runs off the main thread before the first page: makes sure the account's auth is set */
+    AccountWatchLater(@Nullable ContentService contentService, @Nullable Runnable beforeRead) {
         mContentService = contentService;
+        mBeforeRead = beforeRead;
     }
 
     /** True or false when the loaded list says; null when nothing is loaded or the list was cut off. */
@@ -101,7 +111,13 @@ public final class AccountWatchLater {
         Video watchLater = new Video();
         watchLater.playlistId = PLAYLIST_ID;
         MediaItem item = SimpleMediaItem.from(watchLater);
-        request(mContentService.getGroupObserve(item));
+        ContentService service = mContentService;
+        request(RxHelper.fromCallable(() -> {
+            if (mBeforeRead != null) {
+                mBeforeRead.run();
+            }
+            return Boolean.TRUE;
+        }).flatMap(ready -> service.getGroupObserve(item)));
     }
 
     /** Another account, or none: forget the list and stop any read. */
@@ -144,13 +160,16 @@ public final class AccountWatchLater {
                 error -> {
                     if (pending == mPending) {
                         Log.e(TAG, "Watch later read failed: %s", error.getMessage());
-                        mPending = null; // keep what was known; the next resume tries again
-                        mOnLoaded = null;
+                        fail();
                     }
                 },
                 () -> {
                     if (!delivered[0] && pending == mPending) {
-                        finish(true); // no further page
+                        if (pending.isEmpty()) {
+                            fail(); // no first page at all
+                        } else {
+                            finish(true); // no further page
+                        }
                     }
                 });
     }
@@ -164,6 +183,13 @@ public final class AccountWatchLater {
     boolean addPage(@NonNull List<String> ids, boolean hasMore) {
         Set<String> pending = mPending;
         if (pending == null) {
+            return false;
+        }
+        if (pending.isEmpty() && ids.isEmpty()) {
+            // The first page came back empty: most likely read without the account. Unknown,
+            // not "nothing saved", or every card would say unsaved until the next read.
+            Log.d(TAG, "Watch later read: empty first page, kept as unknown");
+            fail();
             return false;
         }
         boolean cutOff = false;
@@ -188,6 +214,12 @@ public final class AccountWatchLater {
         return true;
     }
 
+    /** The read gave nothing usable: keep what was known; the next resume tries again. */
+    private void fail() {
+        mPending = null;
+        mOnLoaded = null;
+    }
+
     private void finish(boolean complete) {
         Set<String> pending = mPending;
         if (pending == null) {
@@ -198,6 +230,7 @@ public final class AccountWatchLater {
         mHasList = true;
         mComplete = complete;
         mLoadedAtMs = mPendingStartedAtMs;
+        Log.d(TAG, "Watch later read: %s videos%s", pending.size(), complete ? "" : " (capped)");
         OnLoaded onLoaded = mOnLoaded;
         mOnLoaded = null;
         if (onLoaded != null) {
