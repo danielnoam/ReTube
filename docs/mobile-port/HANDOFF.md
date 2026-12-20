@@ -305,6 +305,10 @@ keep video (both render live frames). Pixel-9 verified: screen off →
 `videoDisabled` in 3 s, then pure itag-251 audio chunks; a lift-to-wake blip
 (activity resumed behind keyguard for 2 s) correctly re-enabled/re-disabled —
 that's designed lifecycle behavior, costs ~1–2 MB per genuine wake event.
+Since 2026-12-20 only a PLAYING player drops video at `onStop`: a paused one keeps it and drops it
+only if playback starts while still hidden (`mBackgroundAudioDeferred`, `BackgroundModePolicy.dropVideoWhenHidden`).
+Re-enabling video on return while paused sometimes never got back to READY (black box, endless
+spinner; Trello card "When video is paused and in square...", STATUS).
 KNOWN GAPS (minor, by design): (1) minimize into the Browse mini-player and
 THEN home out — the player activity is already stopped, so video stays
 enabled (needs a Browse-host hook); (2) screen-on-at-keyguard streams video

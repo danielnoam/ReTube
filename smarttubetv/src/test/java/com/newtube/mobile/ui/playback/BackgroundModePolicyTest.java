@@ -48,4 +48,24 @@ public class BackgroundModePolicyTest {
         assertEquals(Action.PIP,
                 BackgroundModePolicy.onLeave(PlayerConstants.BACKGROUND_MODE_PLAY_BEHIND));
     }
+
+    /** NEWTUBE(paused-background): hidden and playing drops video (audio only in the background). */
+    @Test
+    public void hiddenAndPlayingDropsVideo() {
+        assertTrue(BackgroundModePolicy.dropVideoWhenHidden(true, true, false, false, false));
+    }
+
+    /** The Trello bug: left paused, video was dropped and the return hung on a black box. */
+    @Test
+    public void hiddenWhilePausedKeepsVideo() {
+        assertFalse(BackgroundModePolicy.dropVideoWhenHidden(false, true, false, false, false));
+    }
+
+    @Test
+    public void visibleOrLiveVideoWindowsKeepVideo() {
+        assertFalse(BackgroundModePolicy.dropVideoWhenHidden(true, false, false, false, false)); // on screen
+        assertFalse(BackgroundModePolicy.dropVideoWhenHidden(true, true, true, false, false)); // PiP
+        assertFalse(BackgroundModePolicy.dropVideoWhenHidden(true, true, false, true, false)); // mini player
+        assertFalse(BackgroundModePolicy.dropVideoWhenHidden(true, true, false, false, true)); // closing
+    }
 }

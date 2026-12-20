@@ -9,6 +9,24 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Paused video left with Home: no black box on return (2026-12-20, branch claude/awesome-feynman-0pa15h, Trello "When video is paused and in square, then leaving app, then coming back and its blank and infinite load", not yet on a device)
+
+Pause a video on the watch page, swipe Home, come back: sometimes the video box stayed black and
+the buffering spinner turned forever. Not reproduced and no log (the cause is read from the code).
+`onStop` put every hidden player into background audio mode (video track type disabled, HANDOFF
+§10), paused or not. `onResume` turned video back on while paused, so the player went BUFFERING (the
+spinner is `STATE_BUFFERING`) and had to load and draw a frame without playing; sometimes it never
+got back to READY.
+
+- **A paused player keeps its video track when it is hidden.** It streams nothing, so dropping video
+  saved nothing. `onStop` only marks the drop as deferred (`mBackgroundAudioDeferred`); if playback
+  starts while still hidden (notification, lock screen, headset), `onPlayWhenReadyChanged` drops
+  video then, so background audio still never downloads video. `onResume` clears the mark. The rule
+  is `BackgroundModePolicy.dropVideoWhenHidden` (`BackgroundModePolicyTest`).
+- **Still open:** played in the background, paused there, then reopened still re-enables video while
+  paused, the old path. If the black box shows up that way, record a log (Settings › Other ›
+  Developer, player events) to find why the frame doesn't draw.
+
 ## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
 
 When a video has no captions, or none in the language spoken, the captions sheet offers

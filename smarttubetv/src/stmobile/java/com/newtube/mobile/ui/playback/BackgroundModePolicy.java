@@ -45,6 +45,18 @@ final class BackgroundModePolicy {
         return PhoneBackgroundMode.isOnlyAudio(backgroundMode) ? Action.BACKGROUND_AUDIO : Action.PIP;
     }
 
+    /**
+     * NEWTUBE(paused-background): whether a hidden player drops its video track (background audio,
+     * the BACKGROUND_AUDIO path): only while hidden and playing, and never in PiP or the Browse
+     * mini-player (both show live video) or while closing. A paused player keeps video: it streams
+     * nothing, and turning video back on while paused on return sometimes never got back to READY
+     * (black box, endless spinner). It drops video once playback starts while still hidden.
+     */
+    static boolean dropVideoWhenHidden(boolean playWhenReady, boolean stopped, boolean inPip,
+            boolean inMiniPlayer, boolean finishing) {
+        return playWhenReady && stopped && !inPip && !inMiniPlayer && !finishing;
+    }
+
     /** Whether the Android 12+ standing auto-enter flag may be armed for this choice. */
     static boolean autoEnterPip(int backgroundMode) {
         return onLeave(backgroundMode) == Action.PIP;

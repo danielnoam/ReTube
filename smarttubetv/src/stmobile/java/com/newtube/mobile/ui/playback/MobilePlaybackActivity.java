@@ -458,6 +458,11 @@ public class MobilePlaybackActivity extends MobileActivity
     private static final long HAND_BACK_SNAP_GUARD_MS = 1000;
     /** True while in true background audio-only playback (video renderer dropped); see setBackgroundAudioMode. */
     private boolean mBackgroundAudioMode;
+    /**
+     * Backgrounded while paused: the video track was left on (see onStop). Background audio mode
+     * starts only if playback resumes while we're still hidden (notification, lock screen, headset).
+     */
+    private boolean mBackgroundAudioDeferred;
 
     // Background-playback foreground service (reuses THIS Activity's player; see MobilePlaybackService).
     private MobilePlaybackService mPlaybackService;
@@ -1607,6 +1612,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mRoutedInWhileLeaving = false; // NEWTUBE(link-while-playing): the routed-in open is in front
         // Re-enable the video track BEFORE any texture reattach below, so the first frame comes
         // back promptly (true background audio-only mode dropped the whole video renderer).
+        mBackgroundAudioDeferred = false;
         setBackgroundAudioMode(false);
         if (!mIsInPip && mExoPlayerController != null) {
             // Back from the mini card / PiP: full size again, fetch full resolution (VideoViewportCap).
@@ -1756,8 +1762,16 @@ public class MobilePlaybackActivity extends MobileActivity
         // and decoding - onStop is not delivered while a PiP window stays visible, so reaching here
         // uninhibited means a real background (home without PiP, screen off, another screen on top).
         // Re-enabled at the top of onResume, before the texture reattach.
-        if (mPlayer != null && !mIsInPip && !mSuppressAutoPip && !isFinishing()) {
-            setBackgroundAudioMode(true);
+        // NEWTUBE(paused-background): only while playing. A paused player streams nothing, so dropping
+        // video saves nothing, and re-enabling it on return while paused had to load and draw a
+        // frame without playing: sometimes it never got back to READY (black box, endless spinner).
+        if (mPlayer != null && BackgroundModePolicy.dropVideoWhenHidden(true, mIsStopped, mIsInPip,
+                mSuppressAutoPip, isFinishing())) {
+            if (mPlayer.getPlayWhenReady()) {
+                setBackgroundAudioMode(true);
+            } else {
+                mBackgroundAudioDeferred = true; // onPlayWhenReadyChanged drops it on play
+            }
         }
 
         // The minimize drag left the video morphed onto the mini-card rect. Reset it once
@@ -4902,6 +4916,13 @@ public class MobilePlaybackActivity extends MobileActivity
 
         @Override
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+            // NEWTUBE(paused-background): left while paused, now playing while still hidden (the
+            // notification, lock screen or a headset): background audio drops the video now.
+            if (mBackgroundAudioDeferred && BackgroundModePolicy.dropVideoWhenHidden(playWhenReady, mIsStopped,
+                    mIsInPip, mSuppressAutoPip, isFinishing())) {
+                mBackgroundAudioDeferred = false;
+                setBackgroundAudioMode(true);
+            }
             // The old 2-arg onPlayerStateChanged callback split in two in media3; both re-enter
             // the same state handler so the icon/PiP/screen-on logic sees every combination.
             if (mPlayer != null) {
