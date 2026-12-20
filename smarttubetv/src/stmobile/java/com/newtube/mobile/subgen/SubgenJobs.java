@@ -15,13 +15,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * The one generation job that can run at a time, and the subtitles earlier jobs saved.
+ * The one generation job that can run at a time (downloads' jobs queue behind it), and the
+ * subtitles earlier jobs saved.
  *
  * <p>The job's state is read by the player (to show lines as they are made) and the captions
  * sheet (progress); listeners are called on the main thread. Saved subtitles are SubRip files,
@@ -48,13 +50,24 @@ public final class SubgenJobs {
         public volatile long remainingMs = -1;
         /** Short user-facing reason when {@link Phase#FAILED}. */
         @Nullable public volatile String error;
+        /** A finished download the subtitles are made for and written next to; null from the player. */
+        @Nullable public final String downloadItemId;
+        /** That download's file: the audio is read from it, not fetched again. */
+        @Nullable final String localUri;
         volatile boolean cancelRequested;
         private final List<SubCue> mCues = new ArrayList<>();
 
         Job(String videoId, String title, SttCatalog.Model model) {
+            this(videoId, title, model, null, null);
+        }
+
+        Job(String videoId, String title, SttCatalog.Model model, @Nullable String downloadItemId,
+            @Nullable String localUri) {
             this.videoId = videoId;
             this.title = title;
             this.model = model;
+            this.downloadItemId = downloadItemId;
+            this.localUri = localUri;
         }
 
         public boolean isActive() {
@@ -85,6 +98,8 @@ public final class SubgenJobs {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<Listener> sListeners = new CopyOnWriteArrayList<>();
     @Nullable private static volatile Job sCurrent;
+    /** Download jobs waiting for the running one (in memory: a restart drops them). */
+    private static final ArrayDeque<Job> sQueue = new ArrayDeque<>();
 
     private SubgenJobs() {
     }
@@ -117,6 +132,41 @@ public final class SubgenJobs {
         notifyChanged();
         SubtitleGenService.start(context);
         return true;
+    }
+
+    /**
+     * Makes subtitles for a finished download, after the running job and those queued before it.
+     * The audio comes from the downloaded file at {@code localUri}.
+     */
+    public static void enqueueForDownload(Context context, String videoId, String title, SttCatalog.Model model,
+                                          String downloadItemId, String localUri) {
+        Job job = new Job(videoId, title != null ? title : "", model, downloadItemId, localUri);
+        synchronized (SubgenJobs.class) {
+            for (Job queued : sQueue) {
+                if (downloadItemId.equals(queued.downloadItemId)) {
+                    return;
+                }
+            }
+            if (isBusy()) {
+                sQueue.add(job);
+                return;
+            }
+            sCurrent = job;
+        }
+        notifyChanged();
+        SubtitleGenService.start(context);
+    }
+
+    /** The next queued job, now current; null when none waits. Called by the service as a job ends. */
+    @Nullable
+    static Job takeNext() {
+        synchronized (SubgenJobs.class) {
+            Job next = sQueue.poll();
+            if (next != null) {
+                sCurrent = next;
+            }
+            return next;
+        }
     }
 
     public static void cancel() {

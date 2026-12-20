@@ -986,6 +986,8 @@ public class MobileMainApplication extends MainApplication {
         // NEWTUBE(downloads): the shared menus offer "Download" only once a handler is installed;
         // the Downloads section reads its cards through the same seam.
         com.newtube.mobile.downloads.DownloadsBridge.install(this);
+        // Fresh installs save subtitles with downloads; updates keep what they had (stored once).
+        com.newtube.mobile.downloads.DownloadPrefs.initDefaults(this);
 
         ViewManager viewManager = ViewManager.instance(this);
 

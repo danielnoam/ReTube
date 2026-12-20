@@ -321,27 +321,35 @@ public class DownloadOptionsTest {
     }
 
     @Test
-    public void preferredQualityTakesTheFirstListedRungTheVideoHas() {
+    public void defaultQualityFallsToTheNextRungDownAndSaysSo() {
         List<MediaFormat> adaptive = Arrays.asList(
                 FakeMediaFormat.video("137", 1080, 2_500_000, 120_000_000),
                 FakeMediaFormat.video("135", 480, 800_000, 40_000_000),
                 AAC);
         List<DownloadOption> options = DownloadOptions.build(adaptive, null);
 
-        assertEquals("480p", DownloadOptions.pickPreferred(options, Arrays.asList(720, 480, 1080)).qualityLabel);
-        assertEquals("1080p", DownloadOptions.pickPreferred(options, Arrays.asList(1080, 480)).qualityLabel);
-        assertTrue(DownloadOptions.pickPreferred(options,
-                Arrays.asList(2160, DownloadOptions.QUALITY_AUDIO, 1080)).isAudioOnly());
-        assertNull(DownloadOptions.pickPreferred(options, Arrays.asList(2160, 720)));
-        assertNull(DownloadOptions.pickPreferred(options, Collections.<Integer>emptyList()));
+        DownloadOption exact = DownloadOptions.pickAtOrBelow(options, 1080);
+        assertEquals("1080p", exact.qualityLabel);
+        assertFalse(DownloadOptions.isFallback(exact, 1080));
+
+        DownloadOption lower = DownloadOptions.pickAtOrBelow(options, 720);
+        assertEquals("480p", lower.qualityLabel);
+        assertTrue(DownloadOptions.isFallback(lower, 720));
+
+        DownloadOption audio = DownloadOptions.pickAtOrBelow(options, DownloadOptions.QUALITY_AUDIO);
+        assertTrue(audio.isAudioOnly());
+        assertFalse(DownloadOptions.isFallback(audio, DownloadOptions.QUALITY_AUDIO));
+        assertTrue(DownloadOptions.isFallback(exact, DownloadOptions.QUALITY_AUDIO));
     }
 
     @Test
-    public void preferredQualityMatchesByLabelSoVerticalAndHighFrameRateRungsCount() {
+    public void defaultQualityMatchesByLabelSoVerticalAndHighFrameRateRungsCount() {
         FakeMediaFormat vertical = FakeMediaFormat.video("299", 1920, 4_000_000, 150_000_000).withQualityLabel("1080p60");
         List<DownloadOption> options = DownloadOptions.build(Arrays.<MediaFormat>asList(vertical, AAC), null);
 
-        assertSame(vertical, DownloadOptions.pickPreferred(options, Collections.singletonList(1080)).video);
+        DownloadOption pick = DownloadOptions.pickAtOrBelow(options, 1080);
+        assertSame(vertical, pick.video);
+        assertFalse(DownloadOptions.isFallback(pick, 1080));
     }
 
     // NEWTUBE(playlist-download): one quality for a whole playlist.

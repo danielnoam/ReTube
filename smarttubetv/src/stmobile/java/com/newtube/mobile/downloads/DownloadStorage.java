@@ -65,6 +65,21 @@ final class DownloadStorage {
         mContext = context.getApplicationContext();
     }
 
+    /** A finished download's file, as a target that {@link #writeSidecar} can write next to. */
+    @Nullable
+    Target existing(DownloadItem item) {
+        if (item.outputUri == null) {
+            return null;
+        }
+        Uri uri = Uri.parse(item.outputUri);
+        File file = ContentResolver.SCHEME_FILE.equals(uri.getScheme()) && uri.getPath() != null
+                ? new File(uri.getPath()) : null;
+        Target target = new Target(uri, file, null);
+        target.relativePath = item.relativePath;
+        target.dirDocument = item.dirDocument != null ? Uri.parse(item.dirDocument) : null;
+        return target;
+    }
+
     Target create(String fileName, boolean audioOnly) throws IOException {
         return create(fileName, audioOnly, false);
     }
