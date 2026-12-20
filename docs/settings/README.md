@@ -44,7 +44,8 @@ Settings
     Captions                    Style · Size · Distance from the bottom · per channel · Android's settings ·
                                 Generated subtitles › (languages on the phone · Wi-Fi only · storage)
   Features
-    Downloads                   Default quality › · Cut SponsorBlock segments · Subtitles › ·
+    Downloads                   Default quality › (Download instantly · one quality) · Cut SponsorBlock segments ·
+                                Subtitles › (… · Generate subtitles on the phone · Generated language) ·
                                 Playlists (Ask before playlists over · Playlists kept in sync ›) · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
     DeArrow                     Better titles · Better thumbnails

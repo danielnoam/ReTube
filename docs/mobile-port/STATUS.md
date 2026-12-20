@@ -9,6 +9,42 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Default download quality, instant download, generated subtitles for downloads (2026-12-20, branch claude/awesome-darwin-krhviu, not yet on a device)
+
+Settings › Downloads › Default quality was an ordered list of switches: Download started the first
+one the video had **exactly**, otherwise it opened the sheet. Now it is **one quality plus "Download
+instantly"**, shared with the playlist sheet.
+
+- **Fallback.** Instant download takes `DownloadOptions.pickAtOrBelow` (the rule playlists already
+  used): the default, else the highest rung below it, else the lowest. The Snackbar says "720p isn't
+  available" when it fell back (`isFallback`), and **Change** cancels the queued item and opens the
+  sheet. With instant off, the sheet marks the default's row "default".
+- **Migration** (`DownloadPrefs.getDefaultQuality` / `isInstantDownload`, read-time, nothing
+  rewritten): the old list's first switched-on quality becomes the default and instant is on if any
+  was on; nothing set = 1080p and the sheet. The old keys stay readable, the reorder UI is gone.
+- **Playlist sheet** starts on the default and has a "Default quality: 720p ›" row that opens
+  Settings › Downloads (`DownloadPicker.openDownloadSettings`).
+- **Saving subtitles with downloads** was off by default; it is now on for **fresh installs**:
+  `DownloadPrefs.initDefaults` (app start) stores `firstInstallTime == lastUpdateTime` once, so an
+  update keeps the old default and later updates change nothing.
+- **Generated subtitles for downloads** (Downloads › Subtitles › "Generate subtitles on the phone",
+  off by default, hidden without `GeneratedCaptionsUi.isEnabled()`): single-video downloads only,
+  when the video has no caption tracks of its own. The picker decides (`Choice.generateLanguage`:
+  setting language, or `SubgenOffer.defaultLanguage` from the spoken-language tag/title, else the
+  phone's) and, when the model isn't on the phone, asks once ("Download and generate subtitles" /
+  "Download without subtitles"); the share-sheet screen never asks, so it only generates with a
+  model already installed. `DownloadItem.generateLanguage`, `relativePath` and `dirDocument` persist.
+  After the file is published, `DownloadSubgen.startIfWanted` queues a `SubgenJobs` job behind the
+  running one (in-memory queue: a restart drops queued jobs); `SubtitleGenService` **reads the audio
+  from the downloaded file** (`AudioDecoder.Source.of(context, uri)`, so SponsorBlock cuts are
+  already in the timing and nothing is refetched), saves the usual private copy, then
+  `DownloadSubgen.attach` writes `<video>.<lang>.srt` next to the file and adds it to the item's
+  subtitles (deleted with the download). A failed download job posts "Couldn't generate subtitles".
+
+Checked here: unit tests (`DownloadPrefsTest` new, `DownloadOptionsTest` updated) and a debug build.
+**Not checked (no device):** the sheets, the Snackbar, decoding a MediaStore/SAF Uri, the sidecar next
+to an existing download, notifications. Test build first.
+
 ## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
 
 When a video has no captions, or none in the language spoken, the captions sheet offers
