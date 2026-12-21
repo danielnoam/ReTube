@@ -22,7 +22,7 @@ public class WatchedWatchLaterTest {
     private Context mContext;
 
     /** The core's old switch, kept in memory. */
-    private static final class FakeSwitch implements WatchedWatchLater.LegacySwitch {
+    private static class FakeSwitch implements WatchedWatchLater.LegacySwitch {
         boolean on;
         int turnedOff;
 
@@ -83,6 +83,56 @@ public class WatchedWatchLaterTest {
 
         assertEquals(80, watched.getThreshold());
         assertFalse(restored.on);
+    }
+
+    /**
+     * On a phone the core's prefs don't exist until the first screen opens (SplashPresenter), and
+     * reading the old switch before that throws. Under JUnit the core skips that check, so this
+     * fake throws as the phone does. Shipped once in a test build: the app crashed on every start.
+     */
+    @Test
+    public void coreNotReadyYetDoesNotCrashAndMigratesLater() {
+        WatchedWatchLater.LegacySwitch notReady = new WatchedWatchLater.LegacySwitch() {
+            @Override
+            public boolean isOn() {
+                throw new IllegalStateException("Can't init MediaServiceData. GlobalPreferences isn't initialized yet.");
+            }
+
+            @Override
+            public void turnOff() {
+                throw new IllegalStateException("Can't init MediaServiceData. GlobalPreferences isn't initialized yet.");
+            }
+        };
+        WatchedWatchLater early = new WatchedWatchLater(mContext, notReady);
+        assertEquals(WatchedWatchLater.OFF, early.getThreshold());
+        assertFalse("nothing written while the core isn't ready",
+                mContext.getSharedPreferences(WatchedWatchLater.PREFS_NAME, Context.MODE_PRIVATE).contains("threshold"));
+
+        // The core is ready now: the old switch still becomes 95%.
+        FakeSwitch legacy = new FakeSwitch(true);
+        WatchedWatchLater later = new WatchedWatchLater(mContext, legacy);
+        assertEquals(95, later.getThreshold());
+        assertFalse(legacy.on);
+    }
+
+    @Test
+    public void sameInstanceMigratesOnceTheCoreIsReady() {
+        final boolean[] ready = {false};
+        FakeSwitch legacy = new FakeSwitch(true) {
+            @Override
+            public boolean isOn() {
+                if (!ready[0]) {
+                    throw new IllegalStateException("not ready");
+                }
+                return super.isOn();
+            }
+        };
+        WatchedWatchLater watched = new WatchedWatchLater(mContext, legacy);
+        assertEquals(WatchedWatchLater.OFF, watched.getThreshold());
+
+        ready[0] = true;
+        assertEquals(95, watched.getThreshold());
+        assertFalse(legacy.on);
     }
 
     @Test

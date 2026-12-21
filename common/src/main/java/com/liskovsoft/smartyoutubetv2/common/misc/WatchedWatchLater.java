@@ -86,6 +86,9 @@ public final class WatchedWatchLater {
 
     private final Context mContext;
     private final SharedPreferences mPrefs;
+    private final LegacySwitch mLegacy;
+    /** The old switch has been read (see {@link #migrateIfNeeded}). */
+    private volatile boolean mMigrated;
     /** Videos this session already took off, or put back with Undo: not removed (again) until the app restarts. */
     private final Set<String> mHandled = Collections.synchronizedSet(new HashSet<>());
 
@@ -114,7 +117,8 @@ public final class WatchedWatchLater {
     WatchedWatchLater(@NonNull Context context, @NonNull LegacySwitch legacy) {
         mContext = context;
         mPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        migrate(legacy);
+        mLegacy = legacy;
+        migrateIfNeeded();
     }
 
     /** Tests: the next {@link #instance} reads the file again. */
@@ -127,23 +131,40 @@ public final class WatchedWatchLater {
      * The old switch becomes 95% the first time, and is turned off every time it is found on: while
      * on, the core hides watched videos when it lists Watch later (a restored old backup turns it
      * back on).
+     *
+     * <p>The core's prefs exist only once the first screen has opened ({@code SplashPresenter}
+     * creates {@code GlobalPreferences}); before that {@code MediaServiceData.instance()} throws.
+     * A build that ran this from {@code Application.onCreate} crashed on every start, so a read that
+     * is too early writes nothing and is tried again on the next use.</p>
      */
-    private void migrate(LegacySwitch legacy) {
-        boolean legacyOn = legacy.isOn();
+    private void migrateIfNeeded() {
+        if (mMigrated) {
+            return;
+        }
+        boolean legacyOn;
+        try {
+            legacyOn = mLegacy.isOn();
+            if (legacyOn) {
+                mLegacy.turnOff();
+            }
+        } catch (IllegalStateException notReady) {
+            Log.w(TAG, "Old switch not readable yet: %s", notReady.getMessage());
+            return;
+        }
         if (!mPrefs.contains(KEY_THRESHOLD)) {
             mPrefs.edit().putInt(KEY_THRESHOLD, legacyOn ? CLEAN_UP_DEFAULT : OFF).apply();
         }
-        if (legacyOn) {
-            legacy.turnOff();
-        }
+        mMigrated = true;
     }
 
     /** How far a video is watched before it leaves Watch later, in percent; {@link #OFF} for never. */
     public int getThreshold() {
+        migrateIfNeeded();
         return mPrefs.getInt(KEY_THRESHOLD, OFF);
     }
 
     public void setThreshold(int percent) {
+        migrateIfNeeded(); // first, or an old switch read later would overwrite the choice's effect
         mPrefs.edit().putInt(KEY_THRESHOLD, percent).apply();
     }
 

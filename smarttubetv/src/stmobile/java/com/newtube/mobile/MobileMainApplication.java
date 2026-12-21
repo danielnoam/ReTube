@@ -302,10 +302,6 @@ public class MobileMainApplication extends MainApplication {
         mPhoneOnlyPrefs = new PhoneOnlyPrefs(this);
         mPhoneOnlyPrefs.install();
 
-        // WATCHED WATCH LATER: turns the core's old "remove watched" switch into the threshold now,
-        // before the first read of Watch later, so the core no longer hides watched videos in it.
-        com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater.instance(this);
-
         // NOTE(buffering): the back-buffer / start-gate / forward-buffer tuning that used to be
         // pushed into the legacy engine here (ExoPlayerInitializer.set*Override) moved into the
         // media3 engine itself - see Media3PlayerInitializer (back 120s, start gate 1000/2500ms).

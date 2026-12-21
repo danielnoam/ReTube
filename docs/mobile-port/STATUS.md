@@ -34,7 +34,13 @@ before it was removed.
   `AccountWatchLater`), counts those watched at the threshold (95 % while it's Off) by YouTube's progress
   or the phone's own (`VideoStateService`), whichever is further, asks, and removes them one at a time
   250 ms apart, stopping at the first refusal ("Removed N of M").
-- **Checked:** `WatchedWatchLaterTest` (7) plus the existing Watch later suites; full unit suite green;
+- **First test build crashed on every start.** The migration ran from `MobileMainApplication.onCreate`,
+  where `MediaServiceData.instance()` throws: `GlobalPreferences` is created only later, by
+  `SplashPresenter.initGlobalPrefs()`. Unit tests missed it because `MediaServiceData` skips that check
+  under JUnit (`Helpers.isJUnitTest()`). Now it runs from `SplashPresenter.runOnceTasks()` right after
+  `initGlobalPrefs()`, and a read that is still too early writes nothing and retries on the next use
+  (`coreNotReadyYetDoesNotCrashAndMigratesLater`, whose fake throws as the phone does).
+- **Checked:** `WatchedWatchLaterTest` (9) plus the existing Watch later suites; full unit suite green;
   debug APK builds. Not yet on a phone (no emulator in the session).
 
 ## Captions start in the language you picked (2026-12-20, branch claude/sleepy-ramanujan-iw7jpd, Trello "Captions in a random language when video starts", not yet on a device)
