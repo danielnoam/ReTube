@@ -45,6 +45,24 @@ Checked here: unit tests (`DownloadPrefsTest` new, `DownloadOptionsTest` updated
 **Not checked (no device):** the sheets, the Snackbar, decoding a MediaStore/SAF Uri, the sidecar next
 to an existing download, notifications. Test build first.
 
+## Captions start in the language you picked (2026-12-20, branch claude/sleepy-ramanujan-iw7jpd, Trello "Captions in a random language when video starts", not yet on a device)
+
+A new video sometimes started with captions in a language nobody picked. `Media3TrackAdapter.findTrack`
+matched the stored caption pick by track id first, with no language check, and the generated MPD numbers
+its caption adaptation sets in order (`YouTubeMPDBuilder`: `mId++`), so the last video's id was any
+language here. The fallback was a two-way substring test ("en" inside "French"); with no match,
+`setPreferredTextLanguage` let media3 choose by its own rules.
+
+- **`findSubtitleTrack`** (mirrors `findAudioTrack`): the video's own track with the same name, then one
+  in the same language ("English (United Kingdom)" for "English"), preferred even for an auto-generated
+  pick; then the auto track with the same name; then the auto-generated one in that language; a machine
+  translation ("Spanish*", no parenthetical) only for a translation pick. A pick stored as a bare code
+  (casting, remote) matches codes by primary subtag. The id only breaks ties within one name.
+- **No match = captions off for that video**, the pick kept for the next one.
+- **Checked**: 13 unit tests (`Media3TrackAdapterSubtitleTest`, 10 failed before); full unit suite green.
+- **Not changed**: the CC-button toggle (`MobilePlaybackActivity.toggleCaptions`) still finds the last
+  pick with `ExoFormatItem.equals`'s loose comparison; it runs only on a tap.
+
 ## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
 
 When a video has no captions, or none in the language spoken, the captions sheet offers
