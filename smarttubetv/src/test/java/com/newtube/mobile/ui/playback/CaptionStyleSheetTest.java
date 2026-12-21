@@ -3,17 +3,22 @@ package com.newtube.mobile.ui.playback;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Application;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
@@ -26,6 +31,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
 
@@ -157,6 +163,35 @@ public class CaptionStyleSheetTest {
         assertEquals(200f, CaptionStyleSheet.lift(200, 0f), 0);
         assertEquals(180f, CaptionStyleSheet.lift(200, 0.1f), 0.001f);
         assertEquals(0f, CaptionStyleSheet.lift(200, 1f), 0);
+    }
+
+    @Test
+    public void aSheetBelowTheVideoLeavesTheCaptionsWhereTheyAre() {
+        assertEquals(0f, liftOver(200), 0);
+    }
+
+    @Test
+    public void aSheetOverTheVideoRaisesTheCaptions() {
+        assertTrue(liftOver(ViewGroup.LayoutParams.MATCH_PARENT) < 0);
+    }
+
+    /** Opens the sheet over a video {@code height} pixels tall; how far its captions moved. */
+    private float liftOver(int height) {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class);
+        Activity activity = controller.get();
+        activity.setTheme(R.style.Theme_NewTube_Player);
+        controller.setup();
+        View captions = new View(activity);
+        FrameLayout root = new FrameLayout(activity);
+        root.addView(captions, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
+        activity.setContentView(root);
+        BottomSheetDialog sheet = CaptionStyleSheet.create(activity, captions, false);
+        sheet.getBehavior().setSkipCollapsed(true);
+        sheet.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        sheet.show();
+        shadowOf(Looper.getMainLooper()).idle();
+        sheet.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        return captions.getTranslationY();
     }
 
     private List<OptionItem> sizes() {

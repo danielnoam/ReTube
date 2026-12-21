@@ -10,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
@@ -235,14 +236,21 @@ final class CaptionStyleSheet {
         if (mCaptions == null) {
             return;
         }
-        mContent.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateLift());
+        // Before each frame, not on layout: the sheet's behavior moves it into place only after its
+        // content is laid out, and moves it again without a layout while it is dragged down.
+        ViewTreeObserver.OnPreDrawListener follow = () -> {
+            updateLift();
+            return true;
+        };
         mContent.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(@NonNull View v) {
+                v.getViewTreeObserver().addOnPreDrawListener(follow);
             }
 
             @Override
             public void onViewDetachedFromWindow(@NonNull View v) {
+                v.getViewTreeObserver().removeOnPreDrawListener(follow);
                 mCaptions.animate().translationY(0).setDuration(Motion.EXIT_MS).start();
             }
         });
@@ -258,9 +266,11 @@ final class CaptionStyleSheet {
         mCaptions.getLocationOnScreen(captions);
         float captionsBottom = captions[1] - mCaptions.getTranslationY() + mCaptions.getHeight();
         float covered = captionsBottom - sheet[1];
-        mCaptions.animate().cancel();
-        mCaptions.setTranslationY(
-                -lift(covered > 0 ? covered + dp(LIFT_GAP_DP) : 0, mPlayerData.getSubtitlePosition()));
+        float translation = -lift(covered > 0 ? covered + dp(LIFT_GAP_DP) : 0, mPlayerData.getSubtitlePosition());
+        if (translation != mCaptions.getTranslationY()) {
+            mCaptions.animate().cancel();
+            mCaptions.setTranslationY(translation);
+        }
     }
 
     /**
