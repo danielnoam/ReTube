@@ -18,6 +18,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.BackupAndRestoreManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
+import com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
@@ -37,6 +38,7 @@ import com.newtube.mobile.ui.browse.TabOrder;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.ThemeMode;
+import com.newtube.mobile.ui.common.WatchedWatchLaterCleanup;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -558,6 +560,9 @@ final class AppPages {
                 count++;
             }
         }
+        if (WatchedWatchLater.instance(context).getThreshold() > WatchedWatchLater.OFF) {
+            count++;
+        }
         return count == 0 ? context.getString(R.string.mobile_settings_hidden_none)
                 : context.getResources().getQuantityString(R.plurals.mobile_settings_hidden_count, count, count);
     }
@@ -569,7 +574,6 @@ final class AppPages {
             MediaServiceData.CONTENT_UPCOMING_SUBSCRIPTIONS,
             MediaServiceData.CONTENT_UPCOMING_CHANNEL,
             MediaServiceData.CONTENT_STREAMS_SUBSCRIPTIONS,
-            MediaServiceData.CONTENT_WATCHED_WATCH_LATER,
     };
 
     static SettingsPages.Page hidden(Context context) {
@@ -579,9 +583,20 @@ final class AppPages {
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_watched)));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_watched_home, 0, MediaServiceData.CONTENT_WATCHED_HOME));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_watched_subscriptions, 0, MediaServiceData.CONTENT_WATCHED_SUBSCRIPTIONS));
-        rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_watched_later,
-                R.string.mobile_settings_hidden_watched_later_summary, MediaServiceData.CONTENT_WATCHED_WATCH_LATER));
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_hidden_watched_note)));
+
+        // NEWTUBE(watched-watch-later): signed in or out, so after the note about watch history.
+        WatchedWatchLater watchedWatchLater = WatchedWatchLater.instance(context);
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_watch_later)));
+        SettingsRow.Choice<Integer> threshold = SettingsRow.choice(context.getString(R.string.mobile_settings_hidden_watched_later));
+        for (int percent : WatchedWatchLater.THRESHOLDS) {
+            threshold.option(watchedWatchLaterLabel(context, percent), percent);
+        }
+        rows.add(threshold.bind(watchedWatchLater::getThreshold, watchedWatchLater::setThreshold));
+        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_hidden_watched_later_now),
+                context.getString(R.string.mobile_settings_hidden_watched_later_now_summary),
+                page -> WatchedWatchLaterCleanup.start(page.requireActivity(), page::showDialog, null)));
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_hidden_watched_later_note)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_upcoming)));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_upcoming_home, 0, MediaServiceData.CONTENT_UPCOMING_HOME));
@@ -592,6 +607,15 @@ final class AppPages {
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_live_subscriptions, 0, MediaServiceData.CONTENT_STREAMS_SUBSCRIPTIONS));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_hidden), rows);
+    }
+
+    private static String watchedWatchLaterLabel(Context context, int percent) {
+        if (percent <= WatchedWatchLater.OFF) {
+            return context.getString(R.string.mobile_settings_hidden_watched_later_off);
+        }
+        return percent >= WatchedWatchLater.TO_THE_END
+                ? context.getString(R.string.mobile_settings_hidden_watched_later_end)
+                : context.getString(R.string.mobile_settings_hidden_watched_later_at, percent);
     }
 
     private static SettingsRow hiddenToggle(Context context, MediaServiceData data, int titleRes, int summaryRes, int flag) {

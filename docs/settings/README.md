@@ -32,7 +32,8 @@ Settings
                                 Thumbnails: Thumbnail picture · Watch later button
     General                     Language · Location · Open the app on · Original titles ·
                                 Search by voice right away
-    Hidden videos               Watched · Upcoming · Live · Remove watched videos from Watch later
+    Hidden videos               Watched · Watch later (remove watched: Off/80/90/95 %/to the end ·
+                                Remove watched videos now) · Upcoming · Live
     History and privacy         Watch history · Clear watch history · Don't keep search history ·
                                 Clear search history
   Player
