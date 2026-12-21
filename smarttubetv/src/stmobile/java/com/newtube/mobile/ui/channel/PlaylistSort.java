@@ -33,8 +33,6 @@ import java.util.List;
  * ({@link GeneralData#getPlaylistOrder}), none before that.</p>
  */
 public final class PlaylistSort {
-    private static final String MIX_PREFIX = "RD";
-
     private static final int[][] ORDERS = {
             {R.string.mobile_playlist_sort_added_newest, MediaItemService.PLAYLIST_ORDER_ADDED_DATE_NEWER_FIRST},
             {R.string.mobile_playlist_sort_added_oldest, MediaItemService.PLAYLIST_ORDER_ADDED_DATE_OLDER_FIRST},
@@ -50,7 +48,7 @@ public final class PlaylistSort {
     public static boolean canSort(@Nullable String playlistId) {
         return playlistId != null
                 && !LocalPlaylists.isLocalId(playlistId)
-                && !playlistId.startsWith(MIX_PREFIX)
+                && !Video.isMixId(playlistId)
                 && YouTubeSignInService.instance().isSigned();
     }
 

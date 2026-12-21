@@ -146,7 +146,7 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
 
         clear();
 
-        mChannel = item;
+        setChannel(item);
 
         getViewManager().startView(ChannelUploadsView.class);
 
@@ -197,7 +197,17 @@ public class ChannelUploadsPresenter extends BasePresenter<ChannelUploadsView> i
         return mChannel;
     }
 
+    /**
+     * NEWTUBE(playlist-menu): a playlist opened from search comes with its browse id alone. The page
+     * gets a copy that also has the playlist id, or it takes it for channel uploads: no header, no
+     * Download, no Shuffle.
+     */
     public void setChannel(Video channel) {
+        if (channel != null && !channel.hasPlaylist() && channel.getCardPlaylistId() != null) {
+            Video playlist = Video.from(channel);
+            playlist.playlistId = channel.getCardPlaylistId();
+            channel = playlist;
+        }
         mChannel = channel;
     }
 

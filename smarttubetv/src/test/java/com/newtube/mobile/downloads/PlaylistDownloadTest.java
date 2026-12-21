@@ -101,15 +101,15 @@ public class PlaylistDownloadTest {
     public void searchResultPlaylistsAreKnownByTheirBrowseId() {
         Video card = new Video();
         card.channelId = "VLPLabc";
-        assertEquals("PLabc", PlaylistSource.idOf(card));
+        assertEquals("PLabc", PlaylistDownload.playlistIdOf(card));
 
         Video playlist = new Video();
         playlist.playlistId = "PLxyz";
-        assertEquals("PLxyz", PlaylistSource.idOf(playlist));
+        assertEquals("PLxyz", PlaylistDownload.playlistIdOf(playlist));
 
         Video channel = new Video();
         channel.channelId = "UCabc";
-        assertNull(PlaylistSource.idOf(channel));
+        assertNull(PlaylistDownload.playlistIdOf(channel));
     }
 
     private static Video video(String id) {

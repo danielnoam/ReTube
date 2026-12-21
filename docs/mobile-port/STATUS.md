@@ -9,6 +9,39 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Playlist ⋮ menu: save, download and more (2026-12-21, branch claude/fervent-albattani-scq2ld, Trello "Playlist ⋮ menu: save, download and more", not yet on a device)
+
+One menu for a playlist everywhere it is shown (`ui/playlist/PlaylistMenu`; `rows(kind, place, …)` is
+the whole decision table and is unit-tested). Cards reach it by long press, through the
+`PlaylistMenus` seam in `VideoMenuPresenter.showMenu`; the playlist page, a playlist pinned to You
+(and Watch later) and the player's "Playing from playlist" card have a ⋮ button.
+
+- **Rows.** Play all, Shuffle, Save playlist (**Saved** once saved: tapping removes it), Share, Pin to
+  You. In the player also Open playlist; own playlists get Sort, Rename and Delete instead of Save;
+  phone playlists Rename and Delete; mixes (`RD…`) only Play all, Shuffle and Share. Open channel,
+  Play next and Add to queue are gone from playlist menus on purpose.
+- **Download is a button next to ⋮**, not a row, except on cards, which have no room for one. Mixes
+  have none: there is no fixed list to download.
+- **Save is not a download.** Signed in it is YouTube's own "save playlist" (`AccountPlaylists`).
+  Signed out, the link is kept on the phone (`SavedPlaylistLinks`), shows in Playlists, and is part of
+  the "copy to your account" offer after signing in (`LocalPlaylistsCopy`).
+- **Removing a saved playlist can delete one.** YouTube's call for it is the same one that deletes a
+  playlist the account made. `AccountPlaylists.unsave` therefore asks again whose it is right before,
+  and refuses unless YouTube says it isn't the account's own; when the owner couldn't be asked
+  (`Kind.LISTED`) the menu offers neither Saved nor Delete. It bypasses `PlaylistServiceWrapper`,
+  which mixes phone-side copies into the account's list. Keep both.
+- **The menu waits for the account** (up to 4 s, then opens without knowing; an answer is reused for
+  60 s and dropped after any change).
+- **Playlist page from search** had only a title: such cards carry no playlist id, so
+  `ChannelUploadsPresenter.setChannel` now fills it in and the header, count and Download appear.
+- **Player card** shows the playlist's name on top and "Playing from playlist • 1 / 17" under it.
+
+Checked here: unit tests (`PlaylistMenuTest`, `SavedPlaylistLinksTest` new), a debug build, and the
+real layouts rendered with Robolectric. **Not checked (no device, YouTube blocked here):** saving,
+un-saving, renaming and deleting on a signed-in account, Play all / Shuffle from a card, the search
+page header, and the copy offer. On a 320dp-wide phone the player card's "1 / 17" is cut off. Test
+build first.
+
 ## Default download quality, instant download, generated subtitles for downloads (2026-12-20, branch claude/awesome-darwin-krhviu, not yet on a device)
 
 Settings › Downloads › Default quality was an ordered list of switches: Download started the first
