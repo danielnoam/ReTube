@@ -41,29 +41,13 @@ public final class DownloadOptions {
     private DownloadOptions() {
     }
 
-    /**
-     * The first of {@code preferred} (heights like 1080, or {@link #QUALITY_AUDIO}) this video
-     * offers, or null when it offers none of them. A rung matches by the number of its quality
-     * label ("1080p60" is 1080), so a vertical video's 1080x1920 rung is its 1080p too.
-     */
-    @Nullable
-    public static DownloadOption pickPreferred(@Nullable List<DownloadOption> options, @Nullable List<Integer> preferred) {
-        if (options == null || preferred == null) {
-            return null;
-        }
-        for (int quality : preferred) {
-            for (DownloadOption option : options) {
-                if (quality == QUALITY_AUDIO ? option.isAudioOnly()
-                        : !option.isAudioOnly() && rungOf(option) == quality) {
-                    return option;
-                }
-            }
-        }
-        return null;
+    /** True when {@code option} isn't {@code quality} itself (the video lacked it: a lower or the lowest rung). */
+    public static boolean isFallback(DownloadOption option, int quality) {
+        return quality == QUALITY_AUDIO ? !option.isAudioOnly() : option.isAudioOnly() || rungOf(option) != quality;
     }
 
     /**
-     * A playlist download's pick for one video: {@code quality} when the video has it, otherwise
+     * The pick for one video at the default (or a playlist's) quality: {@code quality} when the video has it, otherwise
      * the highest rung below it, otherwise (a video whose every rung is above it) the lowest one.
      * {@link #QUALITY_AUDIO} picks the audio-only row. Null when there is nothing to pick.
      */

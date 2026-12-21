@@ -425,6 +425,15 @@
     <string name="mobile_rating_not_saved">Couldn\'t save your rating. Check your connection and try again.</string>
     <string name="mobile_download_started">Download started</string>
     <string name="mobile_download_started_size">Download started • %1$s</string>
+    <string name="mobile_download_started_fallback">Download started • %1$s (%2$s isn\'t available)</string>
+    <string name="mobile_download_change">Change</string>
+    <string name="mobile_download_default">default</string>
+    <string name="mobile_download_generate_title">This video has no subtitles. Generate them on the phone after the download?</string>
+    <string name="mobile_download_generate_yes">Download and generate subtitles</string>
+    <string name="mobile_download_generate_yes_desc">%1$s • first downloads the speech model once (%2$s)</string>
+    <string name="mobile_download_generate_no">Download without subtitles</string>
+    <string name="mobile_download_playlist_default">Default quality: %1$s</string>
+    <string name="mobile_download_playlist_default_desc">Opens Settings › Downloads</string>
     <string name="mobile_download_done">Downloaded</string>
     <string name="mobile_download_done_size">Downloaded • %1$s</string>
     <string name="mobile_download_already_here">Already downloaded</string>
