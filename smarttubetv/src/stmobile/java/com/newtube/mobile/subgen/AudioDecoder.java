@@ -1,8 +1,10 @@
 package com.newtube.mobile.subgen;
 
+import android.content.Context;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
+import android.net.Uri;
 
 import java.io.File;
 import java.io.IOException;
@@ -11,7 +13,7 @@ import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 
 /**
- * Decodes an audio file with the phone's own decoder ({@link MediaCodec}) and streams it out as
+ * Decodes the audio of a file (an audio download, or a finished video download) with the phone's own decoder ({@link MediaCodec}) and streams it out as
  * 16 kHz mono float samples, in pieces, so an hour of audio never sits in memory at once.
  */
 final class AudioDecoder {
@@ -32,14 +34,28 @@ final class AudioDecoder {
         }
     }
 
+    /** Where the audio is read from: a file of the app's own, or a finished download's Uri. */
+    interface Source {
+        void open(MediaExtractor extractor) throws IOException;
+
+        static Source of(File file) {
+            return extractor -> extractor.setDataSource(file.getAbsolutePath());
+        }
+
+        static Source of(Context context, Uri uri) {
+            Context app = context.getApplicationContext();
+            return extractor -> extractor.setDataSource(app, uri, null);
+        }
+    }
+
     private AudioDecoder() {
     }
 
     /** @return the source's duration in ms, or -1 when the container doesn't say. */
-    static long durationMs(File file) throws IOException {
+    static long durationMs(Source source) throws IOException {
         MediaExtractor extractor = new MediaExtractor();
         try {
-            extractor.setDataSource(file.getAbsolutePath());
+            source.open(extractor);
             int track = audioTrack(extractor);
             MediaFormat format = extractor.getTrackFormat(track);
             return format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) / 1000 : -1;
@@ -48,11 +64,11 @@ final class AudioDecoder {
         }
     }
 
-    static void decode(File file, Sink sink) throws IOException {
+    static void decode(Source source, Sink sink) throws IOException {
         MediaExtractor extractor = new MediaExtractor();
         MediaCodec codec = null;
         try {
-            extractor.setDataSource(file.getAbsolutePath());
+            source.open(extractor);
             int track = audioTrack(extractor);
             extractor.selectTrack(track);
             MediaFormat input = extractor.getTrackFormat(track);

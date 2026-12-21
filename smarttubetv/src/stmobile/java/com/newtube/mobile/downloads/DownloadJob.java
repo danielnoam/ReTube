@@ -82,6 +82,7 @@ final class DownloadJob {
             LocalStats.recordDownload(mContext, mItem.isAudioOnly());
             retirePreviousCopies();
             deleteParts(videoPart, audioPart);
+            DownloadSubgen.startIfWanted(mContext, mItem);
         } catch (StreamFetcher.CancelledException e) {
             deleteParts(videoPart, audioPart);
             mRegistry.remove(mItem);
@@ -382,6 +383,8 @@ final class DownloadJob {
                 writeTags(target);
             }
             mStorage.commit(target);
+            mItem.relativePath = target.relativePath;
+            mItem.dirDocument = target.dirDocument != null ? target.dirDocument.toString() : null;
             saveSubtitles(target, fileName, cuts);
             mItem.durationMs = durationMs;
             mItem.outputUri = target.uri.toString();
