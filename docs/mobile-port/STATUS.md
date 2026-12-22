@@ -25,6 +25,40 @@ Settings › About › Test builds. How it works: `docs/releases/TEST-BUILDS.md`
 To check on a phone: Home and screen off mid-download, both notifications, the install from the
 notification (app open and closed), the panel's slide and Back.
 
+## Playlist ⋮ menu: save, download and more (2026-12-21, branch claude/fervent-albattani-scq2ld, Trello "Playlist ⋮ menu: save, download and more", tested on a phone 2026-12-22)
+
+One menu for a playlist everywhere it is shown (`ui/playlist/PlaylistMenu`; `rows(kind, place, …)` is
+the whole decision table and is unit-tested). Cards reach it by long press, through the
+`PlaylistMenus` seam in `VideoMenuPresenter.showMenu`; the playlist page, a playlist pinned to You
+(and Watch later) and the player's "Playing from playlist" card have a ⋮ button.
+
+- **Rows.** Play all, Shuffle, Save playlist (**Saved** once saved: tapping removes it), Share, Pin to
+  You. In the player also Open playlist; own playlists get Sort, Rename and Delete instead of Save;
+  phone playlists Rename and Delete; mixes (`RD…`) only Play all, Shuffle and Share. Open channel,
+  Play next and Add to queue are gone from playlist menus on purpose.
+- **Download is a button next to ⋮**, not a row, except on cards, which have no room for one. Mixes
+  have none: there is no fixed list to download.
+- **Watch later's top bar has only Download and ⋮.** Sort and "Remove watched videos" are rows of that
+  menu (`Place.TAB`): as buttons they left the title 16dp on a 360dp phone. Watch later's own page
+  keeps both as header buttons.
+- **Save is not a download.** Signed in it is YouTube's own "save playlist" (`AccountPlaylists`).
+  Signed out, the link is kept on the phone (`SavedPlaylistLinks`), shows in Playlists, and is part of
+  the "copy to your account" offer after signing in (`LocalPlaylistsCopy`).
+- **Removing a saved playlist can delete one.** YouTube's call for it is the same one that deletes a
+  playlist the account made. `AccountPlaylists.unsave` therefore asks again whose it is right before,
+  and refuses unless YouTube says it isn't the account's own; when the owner couldn't be asked
+  (`Kind.LISTED`) the menu offers neither Saved nor Delete. It bypasses `PlaylistServiceWrapper`,
+  which mixes phone-side copies into the account's list. Keep both.
+- **The menu waits for the account** (up to 4 s, then opens without knowing; an answer is reused for
+  60 s and dropped after any change).
+- **Playlist page from search** had only a title: such cards carry no playlist id, so
+  `ChannelUploadsPresenter.setChannel` now fills it in and the header, count and Download appear.
+- **Player card** shows the playlist's name on top and "Playing from playlist • 1 / 17" under it.
+
+Checked: unit tests (`PlaylistMenuTest`, `SavedPlaylistLinksTest` new), and on a phone with the test
+build of PR #55 (before Watch later's Sort and "Remove watched videos" moved into ⋮). On a 320dp-wide
+phone the player card's "1 / 17" is cut off.
+
 ## Compact caption style sheet (2026-12-21, branch claude/cool-bohr-vfy8b4, Trello "Compact "Caption style & size" sheet in the player (sliders)", not yet on a device)
 
 The captions sheet's "Caption style & size" opened the TV dialog, with every size (20) and position
@@ -66,7 +100,7 @@ before it was removed.
   the phone's `MobileSnackbar`). Each video is handled once a session, so the next progress save after an
   Undo doesn't remove it again. Undo puts the account's video back at YouTube's end of the list, the
   phone's at the top.
-- **Clean-up:** "Remove watched videos now" (Settings) and a button on Watch later's own page and tab
+- **Clean-up:** "Remove watched videos now" (Settings), a button on Watch later's own page and a ⋮ row on its tab
   (`WatchedWatchLaterCleanup`, stmobile). It reads the account's list up to 1,000 videos (like
   `AccountWatchLater`), counts those watched at the threshold (95 % while it's Off) by YouTube's progress
   or the phone's own (`VideoStateService`), whichever is further, asks, and removes them one at a time

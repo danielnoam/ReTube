@@ -27,11 +27,6 @@ public final class VideoDownloads {
     public interface Handler {
         void requestDownload(Context context, Video video);
 
-        /** NEWTUBE(playlist-download): every video of the playlist a card stands for. */
-        void requestPlaylistDownload(Context context, Video playlistCard);
-
-        boolean canDownloadPlaylist(Video playlistCard);
-
         /** Cards for the Downloads section, newest first; the SAME instances across calls. */
         List<Video> listSectionVideos();
 
@@ -58,19 +53,6 @@ public final class VideoDownloads {
     public static boolean canDownload(@Nullable Video video) {
         return isAvailable() && video != null && video.hasVideo() && !video.isLive && !video.isUpcoming
                 && !video.isLocal();
-    }
-
-    /** True when the item is a playlist card (YouTube's or the phone's) the downloader can take whole. */
-    public static boolean canDownloadPlaylist(@Nullable Video video) {
-        Handler handler = sHandler;
-        return handler != null && video != null && handler.canDownloadPlaylist(video);
-    }
-
-    public static void requestPlaylist(Context context, @Nullable Video video) {
-        Handler handler = sHandler;
-        if (handler != null && context != null && video != null) {
-            handler.requestPlaylistDownload(context, video);
-        }
     }
 
     public static List<Video> listSectionVideos() {

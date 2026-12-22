@@ -4,6 +4,47 @@ Cambios visibles para el usuario, en español. El historial completo de
 versiones anteriores está en [CHANGELOG.md](CHANGELOG.md) (en inglés).
 
 
+## 1.19.0 — 22-12-2026
+
+Lo nuevo desde dn-1.18.0-1.
+
+### Novedades
+
+- **Una hoja compacta para el estilo de los subtítulos en el reproductor.** El
+  estilo y el tamaño están en una sola hoja corta en lugar de una lista de 69
+  filas: toca un estilo, arrastra el tamaño y la posición, y mira cómo cambian
+  los subtítulos sobre el vídeo. Toca dos veces un control para restablecerlo.
+- **Un solo menú ⋮ para las listas, en todas partes**: tarjetas, la página de la
+  lista, las listas fijadas en Tú, Ver más tarde y la tarjeta de la lista en el
+  reproductor, con un botón de descarga al lado. También puedes **guardar la
+  lista de otra persona** entre las tuyas (sin sesión, en este teléfono), y
+  deshacerlo si la quitas.
+- **Descargas al instante.** Elige una calidad predeterminada y activa la
+  descarga instantánea (Ajustes › Descargas): la descarga empieza enseguida, en
+  la siguiente calidad inferior si el vídeo no tiene la tuya, y puedes cambiarla
+  desde el aviso. Mantén pulsado Descargar para elegir antes.
+- **Subtítulos generados para las descargas.** Si lo activas en Ajustes ›
+  Descargas › Subtítulos, un vídeo descargado que no tiene subtítulos los recibe,
+  creados en tu teléfono, en inglés o hebreo. No está en la versión de F-Droid.
+- **Elige cuándo salen de Ver más tarde los vídeos vistos**: nunca, al 80 %, 90 %,
+  95 % o al final (Ajustes › Aplicación › Vídeos ocultos), con opción de deshacer
+  y de quitar ahora los que ya has visto. También funciona sin sesión.
+
+### Cambios
+
+- Las instalaciones nuevas guardan los subtítulos del vídeo con la descarga. Al
+  actualizar se mantiene tu ajuste.
+- Los vídeos vistos ya no se ocultan de Ver más tarde antes de quitarse.
+- Los menús de las listas ya no tienen Abrir canal, Reproducir a continuación ni
+  Añadir a la cola.
+
+### Corregido
+
+- **Los subtítulos empiezan en el idioma que elegiste**, no en uno al azar. Si el
+  vídeo no tiene ese idioma, quedan desactivados en ese vídeo.
+- **Las listas abiertas desde la búsqueda** muestran la cabecera completa de la
+  página de la lista.
+
 ## 1.18.0 — 18-12-2026
 
 La primera versión menor de ReTube: lo nuevo desde dn-1.17.1-16.
