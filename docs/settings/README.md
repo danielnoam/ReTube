@@ -41,7 +41,8 @@ Settings
                                 When you leave the app · Sleep timer · Speed · Resume
     Player screen               Gestures · Controls (on the next video, chapter pop-ups, clock) ·
                                 Under the video
-    Quality and sound           Default quality · loudness · volume · Pause for other sounds
+    Quality and sound           Default quality · loudness · volume · Pause for other sounds ·
+                                Pause when you take an earbud out (AirPods/Beats; STATUS.md)
     Captions                    Style · Size · Distance from the bottom · per channel · Android's settings ·
                                 Generated subtitles › (languages on the phone · Wi-Fi only · storage)
   Features

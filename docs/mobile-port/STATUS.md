@@ -9,6 +9,36 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Pause when an earbud comes out (2026-12-18, branch claude/kind-turing-z78clx, Trello "Pause when taking earphones off", not yet on a device)
+
+Android tells no app whether an earbud is in an ear, so there are two paths:
+
+- **Earbuds that pause by themselves** (most with an ear sensor: Galaxy Buds, Pixel Buds, Sony,
+  Jabra, Nothing…) send a media key. `MobilePlaybackService`'s media session already obeys it in
+  full screen, the mini player and with the screen off; debug builds now log every media key it gets
+  (`media button: KeyEvent…`), to tell "the buds never sent it" from "sent and lost". Unplugging or
+  the buds going into the case was already a pause (`setHandleAudioBecomingNoisy`).
+- **AirPods and Beats** send nothing on Android. Settings › Player › Quality and sound › "Pause when
+  you take an earbud out" (off by default) has the playback service read their Bluetooth LE status
+  message (Apple manufacturer data, type 0x07: `AirPodsAdvert`; status bits 1 and 3 = a bud in an
+  ear, the same reading as OpenPods/CAPod/LibrePods; Apple doesn't publish it). `EarDetectionTracker`
+  only follows one pair (the first one near the phone, -67 dBm or stronger, with a bud in an ear,
+  keyed by model and colour since the address rotates), needs two messages in a row to agree, and
+  says REMOVED when fewer buds are in and BACK when all of them are in again. "Play again when it's
+  back in" (on by default) plays only after a pause it caused, within 5 minutes; any play clears it.
+  A snackbar says "Paused: earbud out".
+- **Cost:** `EarDetectionMonitor` scans only while a video plays (or waits to resume) and the sound
+  goes to Bluetooth, in `SCAN_MODE_BALANCED`, filtered in the Bluetooth chip; a stop waits 15 s so a
+  run of pause/play taps can't trip Android's 5-scans-in-30-s block. Permission: "Nearby devices"
+  (`BLUETOOTH_SCAN`, `neverForLocation`) on Android 12+, asked from a row that appears when the
+  switch is on; Android 11 and older need location (manifest entries stop at API 30). Denied twice,
+  the row opens the app's page in Android's settings.
+- **Not covered:** wired earphones and earbuds without a sensor (nothing to read). **Unverified:**
+  that Android 12+ delivers Apple's message under `neverForLocation` (it filters some beacons), the
+  bit reading on every AirPods model, and the reaction time (balanced mode can take ~3-5 s). Unit
+  tests: `EarDetectionTest` (parser and tracker). No device or emulator was available in the session
+  that wrote it; the Android code was compiled against the API 36 framework jar only.
+
 ## Playlist ⋮ menu: save, download and more (2026-12-21, branch claude/fervent-albattani-scq2ld, Trello "Playlist ⋮ menu: save, download and more", tested on a phone 2026-12-22)
 
 One menu for a playlist everywhere it is shown (`ui/playlist/PlaylistMenu`; `rows(kind, place, …)` is
