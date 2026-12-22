@@ -25,6 +25,27 @@ Settings › About › Test builds. How it works: `docs/releases/TEST-BUILDS.md`
 To check on a phone: Home and screen off mid-download, both notifications, the install from the
 notification (app open and closed), the panel's slide and Back.
 
+## Compact caption style sheet (2026-12-21, branch claude/cool-bohr-vfy8b4, Trello "Compact "Caption style & size" sheet in the player (sliders)", not yet on a device)
+
+The captions sheet's "Caption style & size" opened the TV dialog, with every size (20) and position
+(41) as a row of its own: 69 rows, ~3,900 dp. It is now one sheet of ~270 dp, `CaptionStyleSheet`
+(`sheet_mobile_caption_style.xml`): style swatches, a slider each for size and position, the
+per-channel switch. Held sideways the swatches and switch sit beside the sliders.
+
+- **Same values.** The sliders step through `AppDialogUtil`'s own size and position options, the ones
+  Settings › Captions lists; a stored value off the steps shows as the nearest and is only rewritten
+  when the slider moves. Double tap = default (1.0x, 10%), also an accessibility action.
+- **Live preview.** The window doesn't dim and the controls hide as the sheet opens. Where the sheet
+  covers the video, `SubtitleView` is translated up and the position range is squeezed into what is
+  left above the sheet (`lift`). It is measured before each frame: the sheet's behavior moves it into
+  place **after** its content's layout, so an on-layout measurement lifted captions nothing covered.
+- **Not changed**: Settings › Captions. `SubtitleSettingsPresenter` stays only for the shared TV
+  settings list (`AppDataSourceManager`), which the phone doesn't open.
+
+Checked here: 12 unit tests (`CaptionStyleSheetTest`), the full unit suite, a debug build, and
+Robolectric renders (dark, light, 360 dp wide, sideways). **Not checked (no device):** dragging the
+sliders inside the sheet, the double tap by hand, TalkBack, the lift over a real fullscreen video.
+
 ## Watch later: choose when watched videos leave it, Undo, and a clean-up (2026-12-21, branch claude/wonderful-bohr-xdybe6, not yet on a device)
 
 Settings › App › Hidden videos had an on/off "Remove watched videos from Watch later" (the core's
