@@ -607,7 +607,19 @@ public class MediaServiceManager implements OnAccountChange {
         addRemoveFromWatchLaterPlaylist(video, false);
     }
 
+    /**
+     * NEWTUBE(watched-watch-later): {@code onRemoved} runs (on the main thread) only when the video
+     * was in Watch later and YouTube took it out.
+     */
+    public void removeFromWatchLaterPlaylist(Video video, Runnable onRemoved) {
+        addRemoveFromWatchLaterPlaylist(video, false, onRemoved);
+    }
+
     public void addRemoveFromWatchLaterPlaylist(Video video, boolean isAdd) {
+        addRemoveFromWatchLaterPlaylist(video, isAdd, null);
+    }
+
+    private void addRemoveFromWatchLaterPlaylist(Video video, boolean isAdd, Runnable onChanged) {
         if (video == null || !mSignInService.isSigned()) {
             return;
         }
@@ -628,7 +640,12 @@ public class MediaServiceManager implements OnAccountChange {
                             Observable<Void> editObserve = isAdd ? mItemService.addToPlaylistObserve(watchLater.getPlaylistId(), video.videoId)
                                    : mItemService.removeFromPlaylistObserve(watchLater.getPlaylistId(), video.videoId);
 
-                            RxHelper.execute(editObserve);
+                            if (onChanged != null) {
+                                RxHelper.execute(editObserve,
+                                        error -> Log.e(TAG, "Watch later edit error: %s", error.getMessage()), onChanged);
+                            } else {
+                                RxHelper.execute(editObserve);
+                            }
                         },
                         error -> {
                             // Fallback to something on error
@@ -648,6 +665,13 @@ public class MediaServiceManager implements OnAccountChange {
         }
         Boolean mark = mWatchLaterMarks.get(videoId);
         return mark != null ? mark : mAccountWatchLater.isSaved(videoId);
+    }
+
+    /** NEWTUBE(watched-watch-later): what an edit made elsewhere (the clean-up) did to Watch later. */
+    public void setWatchLaterMark(String videoId, boolean saved) {
+        if (videoId != null) {
+            putWatchLaterMark(videoId, saved);
+        }
     }
 
     private void putWatchLaterMark(String videoId, boolean saved) {

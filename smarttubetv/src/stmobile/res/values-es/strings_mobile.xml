@@ -565,4 +565,21 @@
         <item quantity="one">%1$d vídeo en espera. Abre ReTube para descargarlo.</item>
         <item quantity="other">%1$d vídeos en espera. Abre ReTube para descargarlos.</item>
     </plurals>
+
+    <!-- NEWTUBE(watched-watch-later): "Quitar ya los vídeos vistos" (Ajustes y la página de Ver más tarde). -->
+    <string name="mobile_watched_watch_later_button">Quitar vídeos vistos</string>
+    <string name="mobile_watched_watch_later_checking">Revisando Ver más tarde…</string>
+    <string name="mobile_watched_watch_later_none">No hay vídeos vistos en Ver más tarde</string>
+    <plurals name="mobile_watched_watch_later_confirm">
+        <item quantity="one">¿Quitar %d vídeo visto de Ver más tarde?</item>
+        <item quantity="other">¿Quitar %d vídeos vistos de Ver más tarde?</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_confirm_body">Vídeos que has visto un %1$d%% o más.</string>
+    <string name="mobile_watched_watch_later_confirm_body_end">Vídeos que has visto hasta el final.</string>
+    <string name="mobile_watched_watch_later_remove">Quitar</string>
+    <plurals name="mobile_watched_watch_later_removed">
+        <item quantity="one">%d vídeo quitado</item>
+        <item quantity="other">%d vídeos quitados</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_partial">Se han quitado %1$d de %2$d vídeos. YouTube rechazó el resto; inténtalo más tarde.</string>
 </resources>

@@ -157,6 +157,7 @@ public class MobileBrowseActivity extends MobileActivity
     private ImageButton mCastButton;
     /** NEWTUBE(playlist-sort): top-bar Sort, only while the account's Watch later is on screen. */
     private ImageButton mSortButton;
+    private ImageButton mRemoveWatchedButton;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -305,6 +306,9 @@ public class MobileBrowseActivity extends MobileActivity
         mCastButton = findViewById(R.id.mobile_cast_button);
         mSortButton = findViewById(R.id.mobile_sort_button);
         mSortButton.setOnClickListener(v -> sortWatchLater());
+        mRemoveWatchedButton = findViewById(R.id.mobile_remove_watched_button);
+        mRemoveWatchedButton.setOnClickListener(v -> removeWatchedFromWatchLater());
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(mRemoveWatchedButton, mRemoveWatchedButton.getContentDescription());
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         mMiniPlayerBar = findViewById(R.id.mobile_mini_player);
@@ -1481,6 +1485,21 @@ public class MobileBrowseActivity extends MobileActivity
         if (mSortButton != null) {
             mSortButton.setVisibility(sortablePlaylistId() != null ? View.VISIBLE : View.GONE);
         }
+        if (mRemoveWatchedButton != null) {
+            mRemoveWatchedButton.setVisibility(!mYouShowing && isWatchLaterShowing() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** NEWTUBE(watched-watch-later): clears the watched videos, then the tab reloads. */
+    private void removeWatchedFromWatchLater() {
+        int sectionId = mCurrentSectionId;
+        com.newtube.mobile.ui.common.WatchedWatchLaterCleanup.start(this, null, () -> {
+            if (isDestroyed() || mPresenter == null || mCurrentSectionId != sectionId) {
+                return;
+            }
+            mContentSwipe.setRefreshing(true);
+            mPresenter.refresh(false);
+        });
     }
 
     private void sortWatchLater() {
