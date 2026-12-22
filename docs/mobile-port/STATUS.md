@@ -9,6 +9,24 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
+## Downloads: delete watched videos (2026-12-22, branch claude/festive-lovelace-9zkqo9, not yet on a device)
+
+Settings › Downloads › Watched videos: **Delete watched videos** (off by default, since a file can't be
+brought back) and **When to delete**: 90 %, 95 % (default), to the end (≥ 99 %).
+
+- **Marked, then deleted** (`WatchedDownloads`). `VideoStateController.syncWithPlaylists` reports every
+  progress save through `VideoDownloads.onProgressSaved`; past the percentage the download's id goes into
+  `DownloadPrefs` (on disk). The file is deleted only when its video isn't open in the player, mini player
+  or PiP (`PlayingReturn.isOpen`), 8 s after a snackbar with Undo. Seeking back below the percentage, or
+  changing the setting, takes the mark off.
+- **App closed at the credits:** the mark survives, and `MobileBrowseActivity.onResume` looks again.
+- **Unknown length is not "watched".** `savePosition` marks a video fully viewed while the length is still
+  -1 (the start of every open), so the report is skipped until the length is known.
+- **Which copies:** playing a file counts for that file; streaming the video counts for its video copies.
+  Audio downloads are never deleted. Playlist sync doesn't fetch a deleted video again (`Entry.known`),
+  and the play queue streams it if Previous returns to it.
+- Turning it on doesn't delete what was already watched before.
+
 ## Playlist ⋮ menu: save, download and more (2026-12-21, branch claude/fervent-albattani-scq2ld, Trello "Playlist ⋮ menu: save, download and more", tested on a phone 2026-12-22)
 
 One menu for a playlist everywhere it is shown (`ui/playlist/PlaylistMenu`; `rows(kind, place, …)` is

@@ -33,6 +33,9 @@ public final class VideoDownloads {
         /** A finished, playable local copy of this video (content:// or file://), or null. */
         @Nullable
         String localUriFor(String videoId);
+
+        /** The player saved how far this video is watched ({@link Video#percentWatched}). */
+        void onProgressSaved(Video video);
     }
 
     @Nullable
@@ -64,6 +67,13 @@ public final class VideoDownloads {
     public static String localUriFor(@Nullable String videoId) {
         Handler handler = sHandler;
         return handler != null && videoId != null ? handler.localUriFor(videoId) : null;
+    }
+
+    public static void onProgressSaved(@Nullable Video video) {
+        Handler handler = sHandler;
+        if (handler != null && video != null) {
+            handler.onProgressSaved(video);
+        }
     }
 
     public static void request(Context context, @Nullable Video video) {

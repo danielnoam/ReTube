@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
 import com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
@@ -752,6 +753,12 @@ public class VideoStateController extends BasePlayerController {
 
         // NEWTUBE(watched-watch-later): past the chosen threshold, off the account's or the phone's Watch later
         WatchedWatchLater.instance(getContext()).onProgressSaved(video);
+
+        // A download watched past the chosen threshold is deleted once the player leaves it. Not
+        // before the length is known: savePosition() takes an unknown one for "fully viewed".
+        if (getPlayer() != null && getPlayer().containsMedia() && getPlayer().getDurationMs() > 0) {
+            VideoDownloads.onProgressSaved(video);
+        }
 
         if (getGeneralData().isHideWatchedFromNotificationsEnabled()) { // remove any watched length
             MediaServiceManager.instance().hideNotification(video);

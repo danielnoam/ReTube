@@ -662,4 +662,8 @@
         <item quantity="other">Removed %d videos</item>
     </plurals>
     <string name="mobile_watched_watch_later_partial">Removed %1$d of %2$d videos. YouTube refused the rest; try again later.</string>
+    <plurals name="mobile_download_deleting_watched">
+        <item quantity="one">Deleting %1$d watched download</item>
+        <item quantity="other">Deleting %1$d watched downloads</item>
+    </plurals>
 </resources>

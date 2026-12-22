@@ -404,4 +404,9 @@
         <item quantity="one">%1$d lista</item>
         <item quantity="other">%1$d listas</item>
     </plurals>
+    <!-- Settings > Downloads > Watched videos -->
+    <string name="mobile_settings_download_watched">Vídeos vistos</string>
+    <string name="mobile_settings_download_delete_watched">Eliminar los vídeos vistos</string>
+    <string name="mobile_settings_download_delete_watched_summary">Elimina de este teléfono un vídeo descargado después de verlo y salir de él. Tienes unos segundos para deshacerlo. Las descargas de audio se quedan.</string>
+    <string name="mobile_settings_download_delete_watched_when">Cuándo eliminarlos</string>
 </resources>
