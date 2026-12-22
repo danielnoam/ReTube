@@ -5,8 +5,13 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
+import com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater;
+
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Download behaviour switches (Settings > Downloads). */
 public final class DownloadPrefs {
@@ -24,6 +29,14 @@ public final class DownloadPrefs {
     private static final String KEY_SUBTITLE_AUTO = "subtitle_auto";
     private static final String KEY_SUBTITLE_TRANSLATE = "subtitle_translate";
     private static final String KEY_PLAYLIST_ASK_ABOVE_GB = "playlist_ask_above_gb";
+
+    private static final String KEY_DELETE_WATCHED = "delete_watched";
+    private static final String KEY_DELETE_WATCHED_PERCENT = "delete_watched_percent";
+    private static final String KEY_WATCHED_PENDING = "delete_watched_pending";
+
+    /** Settings > Downloads > "Delete watched videos": how far watched, in percent. */
+    public static final int[] DELETE_WATCHED_PERCENTS = {90, 95, WatchedWatchLater.TO_THE_END};
+    public static final int DELETE_WATCHED_DEFAULT_PERCENT = 95;
 
     /** Settings > Downloads > "Ask before playlists over": the sizes offered, in GB; 0 = never ask. */
     public static final int[] PLAYLIST_ASK_ABOVE_GB = {1, 2, 5, 10, 20, 50, 0};
@@ -53,6 +66,40 @@ public final class DownloadPrefs {
 
     public static void setCutSponsorsEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_CUT_SPONSORS, enabled).apply();
+    }
+
+    /** Delete a downloaded video once it is watched ({@link WatchedDownloads}). Off by default. */
+    public static boolean isDeleteWatchedEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_DELETE_WATCHED, false);
+    }
+
+    /** Either change forgets the downloads already marked: they were marked under the old choice. */
+    public static void setDeleteWatchedEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_DELETE_WATCHED, enabled).remove(KEY_WATCHED_PENDING).apply();
+    }
+
+    /** One of {@link #DELETE_WATCHED_PERCENTS}; 95 by default. */
+    public static int getDeleteWatchedPercent(Context context) {
+        int stored = prefs(context).getInt(KEY_DELETE_WATCHED_PERCENT, DELETE_WATCHED_DEFAULT_PERCENT);
+        for (int percent : DELETE_WATCHED_PERCENTS) {
+            if (percent == stored) {
+                return stored;
+            }
+        }
+        return DELETE_WATCHED_DEFAULT_PERCENT;
+    }
+
+    public static void setDeleteWatchedPercent(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_DELETE_WATCHED_PERCENT, percent).remove(KEY_WATCHED_PENDING).apply();
+    }
+
+    /** The ids of watched downloads waiting to be deleted (a copy). */
+    static Set<String> getWatchedPending(Context context) {
+        return new HashSet<>(prefs(context).getStringSet(KEY_WATCHED_PENDING, Collections.emptySet()));
+    }
+
+    static void setWatchedPending(Context context, Set<String> ids) {
+        prefs(context).edit().putStringSet(KEY_WATCHED_PENDING, new HashSet<>(ids)).apply();
     }
 
     /** A playlist download estimated above this many GB asks first; 0 = never. 5 GB by default. */

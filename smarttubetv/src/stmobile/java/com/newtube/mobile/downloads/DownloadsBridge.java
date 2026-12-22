@@ -80,6 +80,11 @@ public final class DownloadsBridge implements VideoDownloads.Handler {
         return new DownloadStorage(mContext).exists(item.outputUri) ? item.outputUri : null;
     }
 
+    @Override
+    public void onProgressSaved(Video video) {
+        WatchedDownloads.instance(mContext).onProgressSaved(video);
+    }
+
     /** The registry entry behind a Downloads card, or null for any other card. */
     @Nullable
     public DownloadItem itemFor(@Nullable Video video) {

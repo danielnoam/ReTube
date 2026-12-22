@@ -59,6 +59,13 @@ public final class PlayingReturn {
         return true;
     }
 
+    /** This video is open in the player: full screen, mini player or PiP, playing or not. */
+    public static boolean isOpen(@Nullable String videoId) {
+        MobilePlaybackActivity player = SystemPipBridge.player();
+        Video open = player != null && !player.isFinishing() && !player.isDestroyed() ? player.getVideo() : null;
+        return open != null && videoId != null && videoId.equals(open.videoId);
+    }
+
     static Route route(@Nullable Video tapped, @Nullable Video playing, boolean pinned, boolean miniActive) {
         if (!isSameVideo(tapped, playing)) {
             return Route.OPEN;

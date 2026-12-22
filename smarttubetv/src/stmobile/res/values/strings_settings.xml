@@ -446,4 +446,9 @@
         <item quantity="one">%1$d playlist</item>
         <item quantity="other">%1$d playlists</item>
     </plurals>
+    <!-- Settings > Downloads > Watched videos -->
+    <string name="mobile_settings_download_watched">Watched videos</string>
+    <string name="mobile_settings_download_delete_watched">Delete watched videos</string>
+    <string name="mobile_settings_download_delete_watched_summary">Deletes a downloaded video from this phone after you watch it and leave it. You get a few seconds to undo. Audio downloads stay.</string>
+    <string name="mobile_settings_download_delete_watched_when">When to delete</string>
 </resources>

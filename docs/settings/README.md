@@ -47,6 +47,7 @@ Settings
   Features
     Downloads                   Default quality › (Download instantly · one quality) · Cut SponsorBlock segments ·
                                 Subtitles › (… · Generate subtitles on the phone · Generated language) ·
+                                Watched videos (Delete watched videos · When to delete) ·
                                 Playlists (Ask before playlists over · Playlists kept in sync ›) · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
     DeArrow                     Better titles · Better thumbnails
