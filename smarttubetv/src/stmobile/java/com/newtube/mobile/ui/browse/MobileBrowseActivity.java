@@ -160,6 +160,7 @@ public class MobileBrowseActivity extends MobileActivity
     private ImageButton mSortButton;
     private ImageButton mPlaylistDownloadButton;
     private ImageButton mPlaylistMoreButton;
+    private ImageButton mRemoveWatchedButton;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -317,6 +318,9 @@ public class MobileBrowseActivity extends MobileActivity
         });
         mPlaylistMoreButton = findViewById(R.id.mobile_playlist_more_button);
         mPlaylistMoreButton.setOnClickListener(v -> showPlaylistMenu());
+        mRemoveWatchedButton = findViewById(R.id.mobile_remove_watched_button);
+        mRemoveWatchedButton.setOnClickListener(v -> removeWatchedFromWatchLater());
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(mRemoveWatchedButton, mRemoveWatchedButton.getContentDescription());
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         mMiniPlayerBar = findViewById(R.id.mobile_mini_player);
@@ -1493,6 +1497,9 @@ public class MobileBrowseActivity extends MobileActivity
         if (mSortButton != null) {
             mSortButton.setVisibility(sortablePlaylistId() != null ? View.VISIBLE : View.GONE);
         }
+        if (mRemoveWatchedButton != null) {
+            mRemoveWatchedButton.setVisibility(!mYouShowing && isWatchLaterShowing() ? View.VISIBLE : View.GONE);
+        }
         syncPlaylistButtons();
     }
 
@@ -1558,6 +1565,12 @@ public class MobileBrowseActivity extends MobileActivity
         }
         mContentSwipe.setRefreshing(true);
         mPresenter.refresh(false);
+    }
+
+    /** NEWTUBE(watched-watch-later): clears the watched videos, then the tab reloads. */
+    private void removeWatchedFromWatchLater() {
+        int sectionId = mCurrentSectionId;
+        com.newtube.mobile.ui.common.WatchedWatchLaterCleanup.start(this, null, () -> refreshSorted(sectionId));
     }
 
     private void sortWatchLater() {

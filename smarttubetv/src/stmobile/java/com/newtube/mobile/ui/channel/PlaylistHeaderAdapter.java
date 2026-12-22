@@ -8,6 +8,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -30,6 +31,8 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
         void onShuffle();
         void onSort();
 
+        void onRemoveWatched();
+
         void onDownload();
     }
 
@@ -37,6 +40,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
     private Video mPlaylist;
     private boolean mActionsEnabled;
     private boolean mSortable;
+    private boolean mWatchLater;
     private boolean mSynced;
 
     PlaylistHeaderAdapter(Callbacks callbacks) {
@@ -83,6 +87,19 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
         }
     }
 
+    /** NEWTUBE(watched-watch-later): Watch later's page gets "Remove watched videos". */
+    void setWatchLater(boolean watchLater) {
+        if (mWatchLater == watchLater) {
+            return;
+        }
+
+        mWatchLater = watchLater;
+
+        if (mPlaylist != null) {
+            notifyItemChanged(0);
+        }
+    }
+
     /** NEWTUBE(playlist-download): the Download button shows a check while the playlist is kept in sync. */
     void setSynced(boolean synced) {
         if (mSynced == synced) {
@@ -116,7 +133,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
 
     @Override
     public void onBindViewHolder(@NonNull HeaderHolder holder, int position) {
-        holder.bind(mPlaylist, mActionsEnabled, mSortable, mSynced);
+        holder.bind(mPlaylist, mActionsEnabled, mSortable, mWatchLater, mSynced);
     }
 
     static class HeaderHolder extends RecyclerView.ViewHolder {
@@ -128,6 +145,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
         private final MaterialButton mPlayAll;
         private final MaterialButton mShuffle;
         private final MaterialButton mSort;
+        private final MaterialButton mRemoveWatched;
         private final MaterialButton mDownload;
 
         HeaderHolder(@NonNull View itemView, Callbacks callbacks) {
@@ -141,15 +159,18 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
             mPlayAll = itemView.findViewById(R.id.mobile_channel_uploads_header_play_all);
             mShuffle = itemView.findViewById(R.id.mobile_channel_uploads_shuffle);
             mSort = itemView.findViewById(R.id.mobile_channel_uploads_sort);
+            mRemoveWatched = itemView.findViewById(R.id.mobile_channel_uploads_remove_watched);
             mDownload = itemView.findViewById(R.id.mobile_channel_uploads_download);
 
             mPlayAll.setOnClickListener(v -> callbacks.onPlayAll());
             mShuffle.setOnClickListener(v -> callbacks.onShuffle());
             mSort.setOnClickListener(v -> callbacks.onSort());
+            mRemoveWatched.setOnClickListener(v -> callbacks.onRemoveWatched());
+            TooltipCompat.setTooltipText(mRemoveWatched, mRemoveWatched.getContentDescription());
             mDownload.setOnClickListener(v -> callbacks.onDownload());
         }
 
-        void bind(Video playlist, boolean actionsEnabled, boolean sortable, boolean synced) {
+        void bind(Video playlist, boolean actionsEnabled, boolean sortable, boolean watchLater, boolean synced) {
             if (playlist == null) {
                 return;
             }
@@ -171,6 +192,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
             mShuffle.setEnabled(actionsEnabled);
             mSort.setVisibility(sortable ? View.VISIBLE : View.GONE);
             mDownload.setVisibility(PlaylistMenu.canDownload(playlist) ? View.VISIBLE : View.GONE);
+            mRemoveWatched.setVisibility(watchLater ? View.VISIBLE : View.GONE);
             mDownload.setIconResource(synced ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_download);
             mDownload.setContentDescription(itemView.getContext().getString(synced
                     ? R.string.mobile_download_playlist_synced : R.string.mobile_download_playlist_button));

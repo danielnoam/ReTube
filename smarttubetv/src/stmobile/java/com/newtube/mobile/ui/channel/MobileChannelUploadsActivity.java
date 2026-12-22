@@ -30,6 +30,7 @@ import com.newtube.mobile.downloads.PlaylistSync;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.VideoCardAdapter;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
+import com.newtube.mobile.ui.common.WatchedWatchLaterCleanup;
 import com.newtube.mobile.ui.common.FilteredPageTopUp;
 import com.newtube.mobile.ui.common.MobileActivity;
 import com.newtube.mobile.ui.common.ShortsFilter;
@@ -178,6 +179,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
         mHeaderAdapter.setPlaylist(isPlaylist ? opener : null);
         mHeaderAdapter.setSortable(isPlaylist && PlaylistSort.canSort(opener));
+        mHeaderAdapter.setWatchLater(isPlaylist && WatchLaterTab.isWatchLaterPlaylist(opener.getPlaylistId()));
         applySyncState(isPlaylist ? opener : null);
         applyToolbarTitleAlpha();
         mMoreButton.setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
@@ -270,6 +272,11 @@ public class MobileChannelUploadsActivity extends MobileActivity
             @Override
             public void onSort() {
                 sort();
+            }
+
+            @Override
+            public void onRemoveWatched() {
+                removeWatched();
             }
 
             @Override
@@ -466,6 +473,19 @@ public class MobileChannelUploadsActivity extends MobileActivity
             mGrid.scrollToPosition(0);
             mPresenter.reload(!mVideos.isEmpty());
         }
+    }
+
+    /** NEWTUBE(watched-watch-later): clears the watched videos, then the list reloads. */
+    private void removeWatched() {
+        Video opener = mPresenter != null ? mPresenter.getChannel() : null;
+        String playlistId = opener != null ? opener.getPlaylistId() : null;
+        WatchedWatchLaterCleanup.start(this, null, () -> {
+            Video current = mPresenter != null ? mPresenter.getChannel() : null;
+            if (isDestroyed() || current == null || playlistId == null || !playlistId.equals(current.getPlaylistId())) {
+                return;
+            }
+            mPresenter.reload(!mVideos.isEmpty());
+        });
     }
 
     /** Start from the first playable item, carrying this destination's playlist context. */
