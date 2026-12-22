@@ -68,10 +68,12 @@
     <string name="mobile_settings_24_hour_summary">For the start times of premieres and live streams</string>
     <string name="mobile_settings_downloads_header">Downloads</string>
     <string name="mobile_settings_download_quality">Default quality</string>
-    <string name="mobile_settings_download_quality_ask">Ask every time</string>
-    <string name="mobile_settings_download_quality_note">Turn on the qualities Download should start without asking, and drag them into order. It starts the first one the video has; with none on, Download always asks.</string>
-    <string name="mobile_settings_download_quality_order">Order of preference</string>
-    <string name="mobile_settings_download_quality_hold">Hold the Download button on a video to pick another quality.</string>
+    <string name="mobile_settings_download_quality_ask">%1$s · ask every time</string>
+    <string name="mobile_settings_download_quality_instant">%1$s · download instantly</string>
+    <string name="mobile_settings_download_quality_note">When a video doesn\'t have this quality, the next one down is used (or, when it has nothing lower, the lowest it has). Playlist downloads start on this quality too.</string>
+    <string name="mobile_settings_download_quality_header">Quality</string>
+    <string name="mobile_settings_download_instant">Download instantly</string>
+    <string name="mobile_settings_download_instant_summary">Tapping Download starts this quality without asking. Hold Download to pick another.</string>
     <string name="mobile_settings_download_cut_sponsors">Cut SponsorBlock segments</string>
     <string name="mobile_settings_download_cut_sponsors_summary">Leaves out the parts SponsorBlock skips in the player, such as sponsors and intros. In videos the cut lands on the nearest keyframe inside the segment, so a second or two of it can remain.</string>
     <string name="mobile_settings_download_folder_video">Video folder</string>
@@ -95,6 +97,13 @@
     <string name="mobile_settings_download_subtitles_translate">Use an auto-translation</string>
     <string name="mobile_settings_download_subtitles_translate_summary">YouTube\'s machine translation from another language</string>
     <string name="mobile_settings_download_subtitles_note">\"Same as the player\" is the language of the captions you last turned on, or your phone\'s language. Hold Download on a video to pick other subtitles for one download. Audio-only downloads never get subtitles, and with SponsorBlock cuts on, the subtitle times follow the shorter file.</string>
+    <string name="mobile_settings_download_subtitles_summary_generate">%1$s · generate if none</string>
+    <string name="mobile_settings_download_subtitles_generate">Generate subtitles on the phone</string>
+    <string name="mobile_settings_download_subtitles_generate_summary">When YouTube has none at all. Runs after the download, one video at a time.</string>
+    <string name="mobile_settings_download_subtitles_generate_language">Generated language</string>
+    <string name="mobile_settings_download_subtitles_generate_auto">Automatic</string>
+    <string name="mobile_settings_download_subtitles_generate_auto_summary">The language the video seems to be spoken in, else your phone\'s</string>
+    <string name="mobile_settings_download_subtitles_generate_note">Generated subtitles are for single-video downloads, not playlists. The first time, the speech model is downloaded once (English 160 MB, Hebrew 72 MB), after asking; Settings › Captions › Generated subtitles can keep that to Wi-Fi.</string>
 
     <!-- Tabs and feeds -->
     <string name="mobile_settings_tabs">Bottom bar</string>
@@ -119,8 +128,14 @@
     <string name="mobile_settings_hidden_watched">Watched videos</string>
     <string name="mobile_settings_hidden_watched_home">Hide watched videos on Home</string>
     <string name="mobile_settings_hidden_watched_subscriptions">Hide watched videos in Subscriptions</string>
+    <string name="mobile_settings_hidden_watch_later">Watch later</string>
     <string name="mobile_settings_hidden_watched_later">Remove watched videos from Watch later</string>
-    <string name="mobile_settings_hidden_watched_later_summary">Takes a video off your Watch later playlist once you finish it</string>
+    <string name="mobile_settings_hidden_watched_later_off">Off</string>
+    <string name="mobile_settings_hidden_watched_later_at">When watched %1$d%% or more</string>
+    <string name="mobile_settings_hidden_watched_later_end">When watched to the end</string>
+    <string name="mobile_settings_hidden_watched_later_now">Remove watched videos now</string>
+    <string name="mobile_settings_hidden_watched_later_now_summary">Clears the ones already in your Watch later</string>
+    <string name="mobile_settings_hidden_watched_later_note">Changes your Watch later playlist, or the one on this phone when you\'re signed out. Each removal can be undone.</string>
     <string name="mobile_settings_hidden_watched_note">Uses your YouTube watch history, so it needs you signed in.</string>
     <string name="mobile_settings_hidden_upcoming">Upcoming premieres and streams</string>
     <string name="mobile_settings_hidden_upcoming_home">Hide on Home</string>

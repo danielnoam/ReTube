@@ -36,7 +36,7 @@ For everything ReTube inherits (features, how sign-in works, the FAQ), see
 
 ## Download
 
-APKs are on this repository's [Releases](https://github.com/danielnoam/newtube/releases) page.
+APKs are on this repository's [Releases](https://github.com/danielnoam/ReTube/releases) page.
 Pick the `arm64-v8a` APK for a modern phone, or `universal` if unsure.
 
 Releases signed with the fork's key install over each other, and ReTube offers them as updates

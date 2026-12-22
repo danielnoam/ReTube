@@ -40,6 +40,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalPlaylists;
+import com.liskovsoft.smartyoutubetv2.common.misc.SavedPlaylistLinks;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
@@ -938,9 +939,14 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        // NEWTUBE(playlists): signed out, Playlists lists the phone's own (LocalPlaylists).
+        // NEWTUBE(playlists): signed out, Playlists lists the phone's own (LocalPlaylists), then the
+        // YouTube playlists saved on it (SavedPlaylistLinks).
         if (section.getId() == MediaGroup.TYPE_USER_PLAYLISTS && LocalPlaylistSheet.applies()) {
-            updateLocalGrid(section, () -> LocalPlaylists.instance(getContext()).cards(getContext()));
+            updateLocalGrid(section, () -> {
+                List<Video> cards = LocalPlaylists.instance(getContext()).cards(getContext());
+                cards.addAll(SavedPlaylistLinks.instance(getContext()).cards());
+                return cards;
+            });
             return;
         }
 

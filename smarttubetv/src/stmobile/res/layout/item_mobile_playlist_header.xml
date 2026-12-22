@@ -199,6 +199,28 @@
                 app:iconTint="@color/mobile_color_on_surface"
                 tools:visibility="visible" />
 
+            <!-- NEWTUBE(watched-watch-later): Watch later only. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mobile_channel_uploads_remove_watched"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="@color/mobile_color_subscribed_button"
+                android:contentDescription="@string/mobile_watched_watch_later_button"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:visibility="gone"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_menu_remove_from_playlist"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="22dp"
+                app:iconTint="@color/mobile_color_on_surface"
+                tools:visibility="visible" />
+
         </LinearLayout>
 
     </LinearLayout>

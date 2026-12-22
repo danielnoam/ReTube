@@ -18,6 +18,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.BackupAndRestoreManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
+import com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
@@ -32,11 +33,15 @@ import com.newtube.mobile.downloads.DownloadPrefs;
 import com.newtube.mobile.downloads.DownloadSubtitles;
 import com.newtube.mobile.downloads.PlaylistDownload;
 import com.newtube.mobile.downloads.PlaylistSync;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SttCatalog;
+import com.newtube.mobile.subgen.SubgenText;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.TabOrder;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.ThemeMode;
+import com.newtube.mobile.ui.common.WatchedWatchLaterCleanup;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -210,21 +215,22 @@ final class AppPages {
     }
 
     /**
-     * The default download quality: an ordered list like the bottom bar's tabs. Download starts
-     * the first quality that is on and that the video offers; with none on it asks every time.
+     * The default download quality: one quality, shared with the playlist sheet, and whether a
+     * tap on Download starts it without the sheet. A video without it gets the next one down.
      */
     static SettingsPages.Page downloadQuality(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
-        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_quality_note)));
-        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_quality_order)));
-        java.util.function.Consumer<List<Integer>> onReorder = order -> DownloadPrefs.setQualityOrder(context, order);
-        for (int quality : DownloadPrefs.getQualityOrder(context)) {
-            rows.add(SettingsRow.toggle(downloadQualityLabel(context, quality), null,
-                    () -> DownloadPrefs.isQualityOn(context, quality),
-                    on -> DownloadPrefs.setQualityOn(context, quality, on))
-                    .reorderable(quality, onReorder));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_instant),
+                context.getString(R.string.mobile_settings_download_instant_summary),
+                () -> DownloadPrefs.isInstantDownload(context),
+                on -> DownloadPrefs.setInstantDownload(context, on)));
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_quality_header)));
+        for (int quality : DownloadPrefs.QUALITIES) {
+            rows.add(SettingsRow.check(downloadQualityLabel(context, quality), null,
+                    () -> DownloadPrefs.getDefaultQuality(context) == quality,
+                    on -> DownloadPrefs.setDefaultQuality(context, quality)));
         }
-        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_quality_hold)));
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_quality_note)));
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_download_quality), rows);
     }
 
@@ -267,7 +273,29 @@ final class AppPages {
                 on -> DownloadPrefs.setSubtitleTranslateEnabled(context, on))
                 .enabledWhen(() -> DownloadPrefs.isSubtitlesEnabled(context)
                         && !DownloadPrefs.SUBTITLES_ALL.equals(DownloadPrefs.getSubtitleLanguage(context))));
+        if (GeneratedCaptionsUi.isEnabled()) {
+            rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_subtitles_generate),
+                    context.getString(R.string.mobile_settings_download_subtitles_generate_summary),
+                    () -> DownloadPrefs.isSubtitleGenerateEnabled(context),
+                    on -> DownloadPrefs.setSubtitleGenerateEnabled(context, on))
+                    .enabledWhen(() -> DownloadPrefs.isSubtitlesEnabled(context)));
+            SettingsRow.Choice<String> generated = SettingsRow.<String>choice(
+                    context.getString(R.string.mobile_settings_download_subtitles_generate_language))
+                    .option(context.getString(R.string.mobile_settings_download_subtitles_generate_auto),
+                            context.getString(R.string.mobile_settings_download_subtitles_generate_auto_summary),
+                            DownloadPrefs.GENERATE_AUTO);
+            for (SttCatalog.Model model : SttCatalog.MODELS) {
+                generated.option(SubgenText.language(model.language), model.language);
+            }
+            rows.add(generated.bind(() -> DownloadPrefs.getSubtitleGenerateLanguage(context),
+                    value -> DownloadPrefs.setSubtitleGenerateLanguage(context, value))
+                    .enabledWhen(() -> DownloadPrefs.isSubtitlesEnabled(context)
+                            && DownloadPrefs.isSubtitleGenerateEnabled(context)));
+        }
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_subtitles_note)));
+        if (GeneratedCaptionsUi.isEnabled()) {
+            rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_download_subtitles_generate_note)));
+        }
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_download_subtitles), rows);
     }
 
@@ -280,9 +308,13 @@ final class AppPages {
         if (DownloadPrefs.SUBTITLES_ALL.equals(DownloadPrefs.getSubtitleLanguage(context))) {
             return language;
         }
-        return DownloadPrefs.isSubtitleAutoEnabled(context)
+        CharSequence summary = DownloadPrefs.isSubtitleAutoEnabled(context)
                 ? context.getString(R.string.mobile_settings_download_subtitles_summary_auto, language)
                 : language;
+        if (GeneratedCaptionsUi.isEnabled() && DownloadPrefs.isSubtitleGenerateEnabled(context)) {
+            summary = context.getString(R.string.mobile_settings_download_subtitles_summary_generate, summary);
+        }
+        return summary;
     }
 
     private static String subtitleLanguageLabel(Context context) {
@@ -310,20 +342,12 @@ final class AppPages {
         return codes;
     }
 
-    /** "1080p, 720p, Audio only", or "Ask every time" when none is on. */
+    /** "720p · download instantly" or "720p · ask every time". */
     static CharSequence downloadQualitySummary(Context context) {
-        List<Integer> preferred = DownloadPrefs.getPreferredQualities(context);
-        if (preferred.isEmpty()) {
-            return context.getString(R.string.mobile_settings_download_quality_ask);
-        }
-        StringBuilder summary = new StringBuilder();
-        for (int quality : preferred) {
-            if (summary.length() > 0) {
-                summary.append(", ");
-            }
-            summary.append(downloadQualityLabel(context, quality));
-        }
-        return summary;
+        return context.getString(DownloadPrefs.isInstantDownload(context)
+                        ? R.string.mobile_settings_download_quality_instant
+                        : R.string.mobile_settings_download_quality_ask,
+                downloadQualityLabel(context, DownloadPrefs.getDefaultQuality(context)));
     }
 
     private static String downloadQualityLabel(Context context, int quality) {
@@ -558,6 +582,9 @@ final class AppPages {
                 count++;
             }
         }
+        if (WatchedWatchLater.instance(context).getThreshold() > WatchedWatchLater.OFF) {
+            count++;
+        }
         return count == 0 ? context.getString(R.string.mobile_settings_hidden_none)
                 : context.getResources().getQuantityString(R.plurals.mobile_settings_hidden_count, count, count);
     }
@@ -569,7 +596,6 @@ final class AppPages {
             MediaServiceData.CONTENT_UPCOMING_SUBSCRIPTIONS,
             MediaServiceData.CONTENT_UPCOMING_CHANNEL,
             MediaServiceData.CONTENT_STREAMS_SUBSCRIPTIONS,
-            MediaServiceData.CONTENT_WATCHED_WATCH_LATER,
     };
 
     static SettingsPages.Page hidden(Context context) {
@@ -579,9 +605,20 @@ final class AppPages {
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_watched)));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_watched_home, 0, MediaServiceData.CONTENT_WATCHED_HOME));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_watched_subscriptions, 0, MediaServiceData.CONTENT_WATCHED_SUBSCRIPTIONS));
-        rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_watched_later,
-                R.string.mobile_settings_hidden_watched_later_summary, MediaServiceData.CONTENT_WATCHED_WATCH_LATER));
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_hidden_watched_note)));
+
+        // NEWTUBE(watched-watch-later): signed in or out, so after the note about watch history.
+        WatchedWatchLater watchedWatchLater = WatchedWatchLater.instance(context);
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_watch_later)));
+        SettingsRow.Choice<Integer> threshold = SettingsRow.choice(context.getString(R.string.mobile_settings_hidden_watched_later));
+        for (int percent : WatchedWatchLater.THRESHOLDS) {
+            threshold.option(watchedWatchLaterLabel(context, percent), percent);
+        }
+        rows.add(threshold.bind(watchedWatchLater::getThreshold, watchedWatchLater::setThreshold));
+        rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_hidden_watched_later_now),
+                context.getString(R.string.mobile_settings_hidden_watched_later_now_summary),
+                page -> WatchedWatchLaterCleanup.start(page.requireActivity(), page::showDialog, null)));
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_hidden_watched_later_note)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_hidden_upcoming)));
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_upcoming_home, 0, MediaServiceData.CONTENT_UPCOMING_HOME));
@@ -592,6 +629,15 @@ final class AppPages {
         rows.add(hiddenToggle(context, data, R.string.mobile_settings_hidden_live_subscriptions, 0, MediaServiceData.CONTENT_STREAMS_SUBSCRIPTIONS));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_hidden), rows);
+    }
+
+    private static String watchedWatchLaterLabel(Context context, int percent) {
+        if (percent <= WatchedWatchLater.OFF) {
+            return context.getString(R.string.mobile_settings_hidden_watched_later_off);
+        }
+        return percent >= WatchedWatchLater.TO_THE_END
+                ? context.getString(R.string.mobile_settings_hidden_watched_later_end)
+                : context.getString(R.string.mobile_settings_hidden_watched_later_at, percent);
     }
 
     private static SettingsRow hiddenToggle(Context context, MediaServiceData data, int titleRes, int summaryRes, int flag) {

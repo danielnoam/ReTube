@@ -73,6 +73,12 @@ one exact version and checked against a fingerprint before use. The F-Droid
 build doesn't include this feature. Settings › Captions › Generated subtitles
 removes everything it downloaded.
 
+If you turn on Settings › Downloads › Subtitles › **Generate subtitles on the
+phone**, the same happens after a single-video download of a video that has no
+subtitles on YouTube: the audio is read from the downloaded file itself (nothing
+more is fetched), and the subtitles are saved next to it. The app asks before the
+first model download.
+
 ## 4b. AI summaries (optional, off by default)
 
 Settings › Features › AI summary can summarize a video from its captions. It

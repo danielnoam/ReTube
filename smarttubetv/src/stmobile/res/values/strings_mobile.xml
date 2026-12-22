@@ -37,6 +37,16 @@
     <string name="mobile_player_next">Next</string>
     <string name="mobile_playlist_play_all">Play all</string>
     <string name="mobile_playlist_shuffle">Shuffle</string>
+    <!-- NEWTUBE(playlist-menu): the menu of a playlist (PlaylistMenu). Saved: tapping it takes the playlist off -->
+    <string name="mobile_playlist_menu_save">Save playlist</string>
+    <string name="mobile_playlist_menu_saved">Saved</string>
+    <string name="mobile_playlist_saved">Saved to Playlists</string>
+    <string name="mobile_playlist_unsaved">Removed from Playlists</string>
+    <string name="mobile_playlist_save_failed">Couldn\'t save the playlist. Try again.</string>
+    <string name="mobile_playlist_unsave_failed">Couldn\'t remove the playlist. Try again.</string>
+    <string name="mobile_playlist_rename_failed">Couldn\'t rename the playlist. Try again.</string>
+    <string name="mobile_playlist_delete_failed">Couldn\'t delete the playlist. Try again.</string>
+    <string name="mobile_playlist_nothing_to_play">Nothing to play in this playlist</string>
     <!-- NEWTUBE(playlist-sort): YouTube's own playlist orders, set on the account (PlaylistSort) -->
     <string name="mobile_playlist_sort">Sort</string>
     <string name="mobile_playlist_sort_title">Sort playlist</string>
@@ -89,6 +99,7 @@
     <!-- Queue card. "%1$s" is the playlist/queue name; the position line is "3 / 48". -->
     <string name="mobile_watch_queue_from">Playing from %1$s</string>
     <string name="mobile_watch_queue_position" translatable="false">%1$d / %2$d</string>
+    <string name="mobile_watch_queue_from_playlist">Playing from playlist</string>
     <string name="mobile_watch_queue_fallback">queue</string>
     <string name="mobile_watch_queue_now_playing">Now playing</string>
     <!-- NEWTUBE(queue): the queue sheet (QueueSheet). -->
@@ -212,6 +223,13 @@
     <string name="mobile_captions_off">Turn off subtitles</string>
     <string name="mobile_captions_empty">No subtitles available for this video</string>
     <string name="mobile_captions_style">Caption style &amp; size</string>
+    <!-- Caption style sheet (CaptionStyleSheet). "System": Android's own caption style, in a very
+         small box. "Position": how far the captions sit from the bottom, a slider's short label. -->
+    <string name="mobile_captions_style_sample" translatable="false">Aa</string>
+    <string name="mobile_captions_style_system">System</string>
+    <string name="mobile_captions_position">Position</string>
+    <!-- Screen readers only: puts a slider back on its default. -->
+    <string name="mobile_captions_reset">Reset to default</string>
     <string name="mobile_captions_on_toast">Subtitles on (%1$s)</string>
     <string name="mobile_captions_off_toast">Subtitles off</string>
 
@@ -425,6 +443,15 @@
     <string name="mobile_rating_not_saved">Couldn\'t save your rating. Check your connection and try again.</string>
     <string name="mobile_download_started">Download started</string>
     <string name="mobile_download_started_size">Download started • %1$s</string>
+    <string name="mobile_download_started_fallback">Download started • %1$s (%2$s isn\'t available)</string>
+    <string name="mobile_download_change">Change</string>
+    <string name="mobile_download_default">default</string>
+    <string name="mobile_download_generate_title">This video has no subtitles. Generate them on the phone after the download?</string>
+    <string name="mobile_download_generate_yes">Download and generate subtitles</string>
+    <string name="mobile_download_generate_yes_desc">%1$s • first downloads the speech model once (%2$s)</string>
+    <string name="mobile_download_generate_no">Download without subtitles</string>
+    <string name="mobile_download_playlist_default">Default quality: %1$s</string>
+    <string name="mobile_download_playlist_default_desc">Opens Settings › Downloads</string>
     <string name="mobile_download_done">Downloaded</string>
     <string name="mobile_download_done_size">Downloaded • %1$s</string>
     <string name="mobile_download_already_here">Already downloaded</string>
@@ -647,4 +674,21 @@
         <item quantity="one">%1$d video is waiting. Open ReTube to download it.</item>
         <item quantity="other">%1$d videos are waiting. Open ReTube to download them.</item>
     </plurals>
+
+    <!-- NEWTUBE(watched-watch-later): "Remove watched videos now" (Settings and Watch later's page). -->
+    <string name="mobile_watched_watch_later_button">Remove watched videos</string>
+    <string name="mobile_watched_watch_later_checking">Checking Watch later…</string>
+    <string name="mobile_watched_watch_later_none">No watched videos in Watch later</string>
+    <plurals name="mobile_watched_watch_later_confirm">
+        <item quantity="one">Remove %d watched video from Watch later?</item>
+        <item quantity="other">Remove %d watched videos from Watch later?</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_confirm_body">Videos you watched %1$d%% or more.</string>
+    <string name="mobile_watched_watch_later_confirm_body_end">Videos you watched to the end.</string>
+    <string name="mobile_watched_watch_later_remove">Remove</string>
+    <plurals name="mobile_watched_watch_later_removed">
+        <item quantity="one">Removed %d video</item>
+        <item quantity="other">Removed %d videos</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_partial">Removed %1$d of %2$d videos. YouTube refused the rest; try again later.</string>
 </resources>
