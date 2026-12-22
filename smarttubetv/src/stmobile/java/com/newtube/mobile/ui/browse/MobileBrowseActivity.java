@@ -1936,6 +1936,8 @@ public class MobileBrowseActivity extends MobileActivity
         // NEWTUBE(watch-later-marks): which feed videos are already in the account's Watch later;
         // a no-op while the last read is under 15 minutes old.
         MediaServiceManager.instance().refreshAccountWatchLater();
+        // Watched downloads whose player closed with the app, before they could be deleted.
+        com.newtube.mobile.downloads.WatchedDownloads.instance(this).sweepSoon();
 
         updateAccountRow();
         if (mWatchLaterTabOn != WatchLaterTab.isOn(this) || !mTabOrder.equals(TabOrder.signature(this))) {

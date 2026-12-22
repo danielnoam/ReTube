@@ -582,4 +582,9 @@
         <item quantity="other">%d vídeos quitados</item>
     </plurals>
     <string name="mobile_watched_watch_later_partial">Se han quitado %1$d de %2$d vídeos. YouTube rechazó el resto; inténtalo más tarde.</string>
+    <plurals name="mobile_download_deleting_watched">
+        <item quantity="one">Eliminando %1$d descarga vista</item>
+        <item quantity="many">Eliminando %1$d descargas vistas</item>
+        <item quantity="other">Eliminando %1$d descargas vistas</item>
+    </plurals>
 </resources>
