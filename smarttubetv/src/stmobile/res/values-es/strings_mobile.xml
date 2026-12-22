@@ -79,6 +79,15 @@
     <!-- Playlist page header -->
     <string name="mobile_playlist_play_all">Reproducir todo</string>
     <string name="mobile_playlist_shuffle">Aleatorio</string>
+    <string name="mobile_playlist_menu_save">Guardar lista</string>
+    <string name="mobile_playlist_menu_saved">Guardada</string>
+    <string name="mobile_playlist_saved">Guardada en Listas</string>
+    <string name="mobile_playlist_unsaved">Eliminada de Listas</string>
+    <string name="mobile_playlist_save_failed">No se pudo guardar la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_unsave_failed">No se pudo quitar la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_rename_failed">No se pudo cambiar el nombre de la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_delete_failed">No se pudo eliminar la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_nothing_to_play">No hay nada que reproducir en esta lista</string>
 
     <!-- Watch-page Save action -->
     <string name="mobile_watch_save">Guardar</string>
@@ -96,6 +105,7 @@
     <string name="mobile_watch_offline">Sin conexión</string>
     <string name="mobile_watch_description">Descripción</string>
     <string name="mobile_watch_queue_from">Reproduciendo de %1$s</string>
+    <string name="mobile_watch_queue_from_playlist">Reproduciendo de una lista</string>
     <string name="mobile_watch_queue_fallback">la cola</string>
     <string name="mobile_watch_queue_now_playing">Reproduciendo ahora</string>
     <!-- NEWTUBE(queue): la hoja de la cola. -->

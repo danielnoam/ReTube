@@ -50,6 +50,9 @@ final class MenuIcons {
         ICONS.put("pin_sidebar", R.drawable.ic_menu_pin_sidebar);
         ICONS.put("save_playlist", R.drawable.ic_menu_save_playlist);
         ICONS.put("remove_playlist", R.drawable.ic_menu_remove_playlist);
+        ICONS.put("saved_playlist", R.drawable.ic_menu_saved_playlist);
+        ICONS.put("delete_playlist", R.drawable.ic_comment_delete);
+        ICONS.put("shuffle", R.drawable.ic_menu_shuffle);
         ICONS.put("open_description", R.drawable.ic_menu_open_description);
         ICONS.put("share", R.drawable.ic_menu_share);
         ICONS.put("share_qr", R.drawable.ic_menu_share_qr);
