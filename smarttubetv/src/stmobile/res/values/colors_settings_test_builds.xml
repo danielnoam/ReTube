@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Downloading… 42%" on Test builds: a dark orange, readable on white. -->
+    <color name="mobile_settings_test_build_downloading">#C25100</color>
+</resources>

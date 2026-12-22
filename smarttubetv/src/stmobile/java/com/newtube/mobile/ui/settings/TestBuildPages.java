@@ -1,7 +1,13 @@
 package com.newtube.mobile.ui.settings;
 
 import android.content.Context;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.format.DateUtils;
+import android.text.style.ForegroundColorSpan;
+
+import androidx.core.content.ContextCompat;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.MobileSnackbar;
@@ -53,7 +59,7 @@ final class TestBuildPages {
     }
 
     /** Line 1: what it is (PR, branch, commit, or the version). Line 2: when it was built, and what a tap does. */
-    private static String rowSummary(Context context, TestBuilds.Build build, boolean release) {
+    static CharSequence rowSummary(Context context, TestBuilds.Build build, boolean release) {
         if (build.apkUrl == null) {
             return context.getString(R.string.mobile_settings_test_build_no_apk);
         }
@@ -63,17 +69,17 @@ final class TestBuildPages {
                 ? context.getString(R.string.mobile_settings_test_build_built, DateUtils.formatDateTime(context, build.createdAt,
                         DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH))
                 : null;
-        return meta + "\n" + (built != null ? built + " · " : "") + action(context, build, release);
+        return TextUtils.concat(meta + "\n" + (built != null ? built + " · " : ""), action(context, build, release));
     }
 
-    private static String action(Context context, TestBuilds.Build build, boolean release) {
+    private static CharSequence action(Context context, TestBuilds.Build build, boolean release) {
         if (build.tag.equals(TestBuilds.dlTag())) {
             switch (TestBuilds.dlState()) {
                 case DOWNLOADING:
-                    return TestBuilds.dlTotal() > 0
+                    return downloading(context, TestBuilds.dlTotal() > 0
                             ? context.getString(R.string.mobile_settings_test_build_downloading_pct,
                                     TestBuilds.percent(TestBuilds.dlBytes(), TestBuilds.dlTotal()))
-                            : context.getString(R.string.mobile_settings_test_build_downloading, TestBuilds.dlBytes() / (1024 * 1024));
+                            : context.getString(R.string.mobile_settings_test_build_downloading, TestBuilds.dlBytes() / (1024 * 1024)));
                 case READY:
                     return context.getString(R.string.mobile_settings_test_build_ready);
                 case FAILED:
@@ -86,6 +92,14 @@ final class TestBuildPages {
             return context.getString(R.string.mobile_settings_test_build_installed);
         }
         return context.getString(R.string.mobile_settings_test_build_download);
+    }
+
+    /** Orange, so the build being downloaded stands out in the list. */
+    private static CharSequence downloading(Context context, String text) {
+        SpannableString colored = new SpannableString(text);
+        colored.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.mobile_settings_test_build_downloading)),
+                0, colored.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return colored;
     }
 
     private static void tap(SettingsPageFragment page, TestBuilds.Build build) {

@@ -7,7 +7,8 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
    are the same), or put "manual testing" in the PR title.
 2. About 10-15 minutes later the pre-release `test-<branch>` appears on the Releases page, with the
    signed APKs. Every push to the branch remakes it.
-3. On the phone: **Settings > About > Test builds**, tap the build, tap again to install. It installs over
+3. On the phone: **Settings > About > Test builds**, tap the build (its progress shows in orange), tap
+   again to install. It installs over
    ReTube and keeps your data and sign-in.
 4. **Back to the release**, on the same screen, installs the latest `dn-*` release again.
 5. Removing the label, closing the PR or deleting the branch deletes the pre-release and its tag.
