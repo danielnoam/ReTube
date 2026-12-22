@@ -143,10 +143,15 @@ public abstract class BaseMenuPresenter extends BasePresenter<Void> {
     }
 
     protected void confirm(String message, String action, Runnable onAction) {
+        showConfirmation(getContext(), message, action, onAction);
+    }
+
+    /** The same confirmation from outside a menu (NEWTUBE(watched-watch-later): the player's removal). */
+    public static void showConfirmation(Context context, String message, String action, Runnable onAction) {
         if (sConfirmationSink != null) {
-            sConfirmationSink.show(getContext(), message, action, onAction);
+            sConfirmationSink.show(context, message, action, onAction);
         } else {
-            MessageHelpers.showMessage(getContext(), message);
+            MessageHelpers.showMessage(context, message);
         }
     }
 

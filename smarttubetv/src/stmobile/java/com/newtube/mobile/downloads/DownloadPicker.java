@@ -1,5 +1,6 @@
 package com.newtube.mobile.downloads;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -16,12 +17,20 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.subgen.GeneratedCaptionsUi;
+import com.newtube.mobile.subgen.SttCatalog;
+import com.newtube.mobile.subgen.SttStorage;
+import com.newtube.mobile.subgen.SubgenOffer;
+import com.newtube.mobile.subgen.SubgenText;
 import com.newtube.mobile.ui.browse.MobileBrowseActivity;
 import com.newtube.mobile.ui.common.MetaSeparator;
 import com.newtube.mobile.ui.common.MobileSnackbar;
+import com.newtube.mobile.ui.settings.MobileSettingsActivity;
+import com.newtube.mobile.ui.settings.SettingsPages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -69,14 +78,84 @@ public final class DownloadPicker {
                 MobileSnackbar.show(context, reason != null ? reason : context.getString(R.string.mobile_download_unavailable), null, null);
                 return;
             }
-            DownloadOption preferred = choose ? null
-                    : DownloadOptions.pickPreferred(choice.options, DownloadPrefs.getPreferredQualities(context));
-            if (preferred != null) {
-                start(context, choice, preferred);
+            int quality = DownloadPrefs.getDefaultQuality(context);
+            DownloadOption instant = choose || !DownloadPrefs.isInstantDownload(context) ? null
+                    : DownloadOptions.pickAtOrBelow(choice.options, quality);
+            if (instant != null) {
+                withGenerateConsent(context, choice, instant, () -> startInstant(context, video, choice, instant, quality));
             } else {
-                present(context, choice);
+                present(context, choice, quality);
             }
         });
+    }
+
+    /**
+     * Download, tapped with "Download instantly" on: the default quality (or the next one down)
+     * starts at once. The message names the quality that started, says when the default wasn't
+     * there, and Change takes the download back and opens the sheet.
+     */
+    private static void startInstant(Context context, Video video, Choice choice, DownloadOption option, int quality) {
+        if (choice.alreadyHere(option)) {
+            MobileSnackbar.show(context, context.getString(R.string.mobile_download_already_here),
+                    context.getString(R.string.mobile_download_change), () -> show(context, video, true));
+            return;
+        }
+        DownloadItem item = choice.enqueue(option);
+        String label = choice.label(option);
+        String size = DownloadOptions.formatBytes(option.totalBytes);
+        String what = size.isEmpty() ? label : label + MetaSeparator.DOT + size;
+        String started = DownloadOptions.isFallback(option, quality)
+                ? context.getString(R.string.mobile_download_started_fallback, what, PlaylistDownload.qualityLabel(context, quality))
+                : context.getString(R.string.mobile_download_started_size, what);
+        MobileSnackbar.show(context, started, context.getString(R.string.mobile_download_change), () -> {
+            MobileDownloadService.cancel(context, item);
+            show(context, video, true);
+        });
+        rewordWhenDone(context, item, started, what);
+    }
+
+    /**
+     * When this download will need subtitles made on the phone and the speech model isn't there
+     * yet, say what it downloads (once) before starting; "without" starts the download alone.
+     * Otherwise starts at once.
+     */
+    private static void withGenerateConsent(Context context, Choice choice, DownloadOption option, Runnable proceed) {
+        String language = choice.generateLanguage(option);
+        if (language == null) {
+            proceed.run();
+            return;
+        }
+        SttCatalog.Model model = SttCatalog.forLanguage(language);
+        long missing = model != null ? SttStorage.missingBytes(context, model) : 0;
+        if (missing <= 0) {
+            proceed.run();
+            return;
+        }
+        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.mobile_download_generate_yes),
+                context.getString(R.string.mobile_download_generate_yes_desc,
+                        SubgenText.language(language), SubgenText.size(context, missing)),
+                item -> {
+                    dialog.closeDialog();
+                    choice.generateAgreed = true;
+                    proceed.run();
+                }));
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.mobile_download_generate_no),
+                item -> {
+                    dialog.closeDialog();
+                    choice.skipGenerate = true;
+                    proceed.run();
+                }));
+        dialog.showDialog(context.getString(R.string.mobile_download_generate_title));
+    }
+
+    /** Settings > Downloads, from the playlist sheet's Default quality row. */
+    static void openDownloadSettings(Context context) {
+        Intent intent = MobileSettingsActivity.intent(context, SettingsPages.DOWNLOADS);
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        context.startActivity(intent);
     }
 
     /** The picker's rows for a video, or null (with a reason when there is one) when it can't be downloaded. */
@@ -100,13 +179,18 @@ public final class DownloadPicker {
                 }, error -> callback.onChoice(null, null));
     }
 
-    private static void present(Context context, Choice choice) {
+    private static void present(Context context, Choice choice, int quality) {
         AppDialogPresenter dialog = AppDialogPresenter.instance(context);
 
+        DownloadOption suggested = DownloadOptions.pickAtOrBelow(choice.options, quality);
         for (DownloadOption option : choice.options) {
-            dialog.appendSingleButton(UiOptionItem.from(choice.label(option), choice.description(option), optionItem -> {
+            String description = choice.description(option);
+            if (option == suggested) {
+                description += MetaSeparator.DOT + context.getString(R.string.mobile_download_default);
+            }
+            dialog.appendSingleButton(UiOptionItem.from(choice.label(option), description, optionItem -> {
                 dialog.closeDialog();
-                start(context, choice, option);
+                withGenerateConsent(context, choice, option, () -> start(context, choice, option));
             }));
         }
 
@@ -187,10 +271,16 @@ public final class DownloadPicker {
         /** The video's caption tracks, and the ones a video download saves (settings, or the sheet). */
         final List<SubtitleTrack> tracks;
         @Nullable String subtitleSpec;
+        /** The user started this one without the generated subtitles the settings ask for. */
+        boolean skipGenerate;
+        /** The user agreed to the speech model's one-time download for this one. */
+        boolean generateAgreed;
+        @Nullable private final String mSpokenLanguage;
 
         Choice(Context context, Video video, MediaItemFormatInfo info, List<DownloadOption> options) {
             mContext = context;
             tracks = DownloadSubtitles.tracksOf(info);
+            mSpokenLanguage = SubgenOffer.spokenLanguage(TranscriptionAudio.spokenLanguage(info), info.getTitle());
             subtitleSpec = DownloadSubtitles.defaultSpec(context);
             mVideoId = video.videoId;
             // The format info carries the canonical title/author; the card may only have a partial one.
@@ -229,11 +319,49 @@ public final class DownloadPicker {
                     || (existing.qualityLabel != null && existing.qualityLabel.equals(option.qualityLabel)));
         }
 
+        /**
+         * The language to make subtitles in on the phone after this download, or null: a video
+         * download, with subtitles and "Generate subtitles on the phone" on in Settings, of a
+         * video with no captions of its own on YouTube (translations don't count), in a build
+         * that has generated subtitles.
+         */
+        @Nullable
+        String generateLanguage(DownloadOption option) {
+            if (skipGenerate || option.isAudioOnly() || !GeneratedCaptionsUi.isEnabled()
+                    || !DownloadPrefs.isSubtitlesEnabled(mContext) || !DownloadPrefs.isSubtitleGenerateEnabled(mContext)) {
+                return null;
+            }
+            for (SubtitleTrack track : tracks) {
+                if (track.kind != SubtitleTrack.KIND_TRANSLATED) {
+                    return null;
+                }
+            }
+            String language = DownloadPrefs.getSubtitleGenerateLanguage(mContext);
+            return SttCatalog.forLanguage(language) != null ? SttCatalog.normalizeLanguage(language)
+                    : SubgenOffer.defaultLanguage(mSpokenLanguage, Locale.getDefault().getLanguage());
+        }
+
+        /**
+         * {@link #generateLanguage}, as queued: only once the model is on the phone or the user
+         * agreed to its download, so nothing large is fetched unasked (the share-sheet screen
+         * never asks, so it only generates with a model already there).
+         */
+        @Nullable
+        String queuedGenerateLanguage(DownloadOption option) {
+            String language = generateLanguage(option);
+            SttCatalog.Model model = language != null ? SttCatalog.forLanguage(language) : null;
+            if (model == null || (!generateAgreed && SttStorage.missingBytes(mContext, model) > 0)) {
+                return null;
+            }
+            return language;
+        }
+
         DownloadItem enqueue(DownloadOption option) {
             DownloadItem item = DownloadItem.create(mVideoId, mTitle, mAuthor, mThumb, option);
             if (!option.isAudioOnly() && !SubtitlePicker.pick(tracks, subtitleSpec).isEmpty()) {
                 item.subtitleSpec = subtitleSpec;
             }
+            item.generateLanguage = queuedGenerateLanguage(option);
             MobileDownloadService.enqueue(mContext, item);
             return item;
         }

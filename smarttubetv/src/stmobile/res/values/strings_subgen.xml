@@ -4,6 +4,7 @@
     <string name="subgen_channel_name">Generated subtitles</string>
     <string name="subgen_notification_title">Generating subtitles</string>
     <string name="subgen_notification_done">Subtitles ready</string>
+    <string name="subgen_notification_failed">Couldn\'t generate subtitles</string>
 
     <string name="subgen_phase_starting">Starting…</string>
     <string name="subgen_phase_downloading">Downloading the %1$s model</string>

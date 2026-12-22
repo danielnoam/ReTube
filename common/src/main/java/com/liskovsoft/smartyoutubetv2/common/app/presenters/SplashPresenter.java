@@ -23,6 +23,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.GDriveBackupWorker;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalDriveBackupWorker;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.misc.StreamReminderService;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
@@ -90,6 +91,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             sRunOnce = true;
             RxHelper.setupGlobalErrorHandler();
             initGlobalPrefs();
+            initWatchedWatchLater();
             initProxy();
             prefetchLinkedVideo();
             initVideoStateService();
@@ -203,6 +205,17 @@ public class SplashPresenter extends BasePresenter<SplashView> {
             // 1) Auth token storage init
             // 2) Media service language setup (I assume that context has proper language)
             GlobalPreferences.instance(getContext());
+        }
+    }
+
+    /**
+     * NEWTUBE(watched-watch-later): turns the core's old "remove watched" switch into the threshold
+     * as soon as the core's prefs exist (just above), before Watch later is first read. Not from
+     * Application.onCreate: GlobalPreferences doesn't exist yet there, and MediaServiceData throws.
+     */
+    private void initWatchedWatchLater() {
+        if (getContext() != null) {
+            WatchedWatchLater.instance(getContext());
         }
     }
 
