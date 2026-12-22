@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > About > Changelog: one change. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/mobile_settings_row_inset"
+    android:paddingTop="3dp"
+    android:paddingEnd="@dimen/mobile_settings_row_inset"
+    android:paddingBottom="3dp"
+    android:lineSpacingMultiplier="1.15"
+    android:textColor="@color/mobile_color_on_surface_secondary"
+    android:textSize="14sp"
+    android:textAlignment="textStart"
+    tools:text="Each test build shows its size, and its progress in orange." />

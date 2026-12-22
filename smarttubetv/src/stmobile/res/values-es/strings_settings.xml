@@ -409,4 +409,11 @@
     <string name="mobile_settings_download_delete_watched">Eliminar los vídeos vistos</string>
     <string name="mobile_settings_download_delete_watched_summary">Elimina de este teléfono un vídeo descargado después de verlo y salir de él. Tienes unos segundos para deshacerlo. Las descargas de audio se quedan.</string>
     <string name="mobile_settings_download_delete_watched_when">Cuándo eliminarlos</string>
+
+    <!-- NEWTUBE(changelog): Settings > About > Changelog. -->
+    <string name="mobile_settings_changelog">Registro de cambios</string>
+    <string name="mobile_settings_changelog_summary">Qué ha cambiado en cada versión</string>
+    <string name="mobile_settings_changelog_installed">Tienes esta</string>
+    <string name="mobile_settings_changelog_unreleased">Aún sin publicar</string>
+    <string name="mobile_settings_changelog_failed">No se ha podido cargar la lista de cambios.</string>
 </resources>

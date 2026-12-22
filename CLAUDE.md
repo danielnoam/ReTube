@@ -48,6 +48,11 @@ signed with the fork key. Give the PR a `## What to test` section: numbered step
 expected result a `- [ ]` item, which the app shows as a checkbox for that build. Don't raise the base version in `smarttubetv/build.gradle` on a feature
 branch. See `docs/releases/TEST-BUILDS.md`.
 
+**Changelog:** a change a person can notice adds its lines in its own file, `changes/<branch>.md`
+(`changes/README.md`), never in `CHANGELOG.md`: only a release PR touches that, with
+`tools/release_notes.py <version>`. The app bundles both (Settings › About › Changelog), and test builds show
+the notes as "Not released yet".
+
 ## Hard-won rules (violating these has already cost debugging days)
 - **logcat dumps contain NUL bytes** — plain grep silently returns nothing;
   ALWAYS `grep -a`.

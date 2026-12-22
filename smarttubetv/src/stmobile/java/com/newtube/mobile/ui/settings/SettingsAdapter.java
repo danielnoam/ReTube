@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -158,11 +159,23 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 return new TextHolder(inflater.inflate(R.layout.item_mobile_settings_header, parent, false));
             case SettingsRow.KIND_NOTE:
                 return new TextHolder(inflater.inflate(R.layout.item_mobile_settings_note, parent, false));
+            case SettingsRow.KIND_CHANGELOG_VERSION:
+                return heading(new TextHolder(inflater.inflate(R.layout.item_mobile_settings_changelog_version, parent, false)));
+            case SettingsRow.KIND_CHANGELOG_SECTION:
+                return heading(new TextHolder(inflater.inflate(R.layout.item_mobile_settings_changelog_section, parent, false)));
+            case SettingsRow.KIND_CHANGELOG_ITEM:
+                return new TextHolder(inflater.inflate(R.layout.item_mobile_settings_changelog_item, parent, false));
             case SettingsRow.KIND_DIVIDER:
                 return new RecyclerView.ViewHolder(inflater.inflate(R.layout.item_mobile_settings_divider, parent, false)) {};
             default:
                 return new RowHolder(inflater.inflate(R.layout.item_mobile_settings_row, parent, false));
         }
+    }
+
+    /** TalkBack can jump from version to version, and from list to list. */
+    private static TextHolder heading(TextHolder holder) {
+        ViewCompat.setAccessibilityHeading(holder.text, true);
+        return holder;
     }
 
     @Override

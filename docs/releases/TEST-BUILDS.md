@@ -43,6 +43,9 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
 - `update/TestBuildDownloadService.java` is the foreground service that keeps the download going in the
   background, as `UpdateDownloadService` does for a release.
 
+- Settings › About › Changelog in a test build starts with "Not released yet": the notes in `changes/`
+  (`changes/README.md`).
+
 ## Rules
 - **Give the pull request a `## What to test` section**: short numbered steps for the phone, in plain words.
   Each step has what to do as bullets and what should happen as `- [ ]`, which the app shows as a checkbox:

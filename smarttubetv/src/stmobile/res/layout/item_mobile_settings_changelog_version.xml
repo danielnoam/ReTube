@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > About > Changelog: a version, with its date under it. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/mobile_settings_row_inset"
+    android:paddingTop="8dp"
+    android:paddingEnd="@dimen/mobile_settings_row_inset"
+    android:paddingBottom="0dp"
+    android:lineSpacingMultiplier="1.05"
+    android:textColor="@color/mobile_color_on_surface"
+    android:textSize="22sp"
+    android:textAlignment="textStart"
+    tools:text="1.20.0" />

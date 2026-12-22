@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > About > Changelog: New, Changed, Fixed. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/mobile_settings_row_inset"
+    android:paddingTop="16dp"
+    android:paddingEnd="@dimen/mobile_settings_row_inset"
+    android:paddingBottom="2dp"
+    android:fontFamily="sans-serif-medium"
+    android:textColor="@color/mobile_color_on_surface_secondary"
+    android:textSize="14sp"
+    android:textAlignment="textStart"
+    tools:text="New" />

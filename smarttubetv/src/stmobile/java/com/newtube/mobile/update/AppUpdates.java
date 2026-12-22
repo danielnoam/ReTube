@@ -495,8 +495,9 @@ public final class AppUpdates implements AppUpdateCheckerListener {
         return fromJson(mPrefs.getString(KEY_WHATS_NEW_NOTES, null));
     }
 
+    /** The fork's releases are tagged dn-<version>-<N> (fork-release.yml), and versionName is "<version>-<N>". */
     public String getReleasePageUrl(String versionName) {
-        return mContext.getString(R.string.about_source_code_url) + "/releases/tag/v" + versionName;
+        return mContext.getString(R.string.about_source_code_url) + "/releases/tag/dn-" + versionName;
     }
 
     public boolean isOnMeteredNetwork() {
