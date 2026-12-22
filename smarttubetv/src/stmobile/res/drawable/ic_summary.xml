@@ -1,0 +1,11 @@
+<!-- AI summary: two sparkles (the card menu's Summarize, the watch page's Summary pill, the sheet). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="@color/mobile_color_on_surface">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M10,4Q11,12 18,13Q11,14 10,22Q9,14 2,13Q9,12 10,4Z M18.5,2Q19,5 22,5.5Q19,6 18.5,9Q18,6 15,5.5Q18,5 18.5,2Z" />
+</vector>

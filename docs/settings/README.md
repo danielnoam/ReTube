@@ -50,6 +50,8 @@ Settings
                                 Playlists (Ask before playlists over · Playlists kept in sync ›) · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
     DeArrow                     Better titles · Better thumbnails
+    AI summary                  Summaries on/off · API key · Service · Server address · Model ·
+                                Check that it works · Language · Clear saved summaries
     Stats                       its own screen (StatsFragment), opt-in, kept on the phone
   Other
     Backup and restore          Back up now · Restore · Automatic backup · Import subscriptions
@@ -109,7 +111,7 @@ without touching the rest.
 - `SettingsPages` (ids, the root page, About), `AppPages` (Appearance, General, Downloads, Bottom bar,
   You tab, Hidden videos, Video menu, History and privacy, Backup), `PlayerPages` (Playback, Player
   screen, Quality and sound, Captions,
-  SponsorBlock and its marks page, DeArrow, Advanced). Each page is a static method that reads the
+  SponsorBlock and its marks page, DeArrow, Advanced), `SummaryPage` (AI summary). Each page is a static method that reads the
   prefs and returns rows. Page ids are strings, so a recreated activity (the theme switch recreates
   it) rebuilds the same stack.
 - `SettingsRow`: HEADER, LINK (opens a page or runs an action), SWITCH, CHOICE, NOTE, DIVIDER.

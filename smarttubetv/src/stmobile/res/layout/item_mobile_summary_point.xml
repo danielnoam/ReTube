@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One key point of the full AI summary: its time (tap: the player seeks there) and the point. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="8dp">
+
+    <TextView
+        android:id="@+id/summary_point_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="48dp"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/mobile_color_link"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/summary_point_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:lineSpacingMultiplier="1.1"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="14sp" />
+</LinearLayout>

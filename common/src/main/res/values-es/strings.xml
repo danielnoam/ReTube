@@ -62,6 +62,7 @@
   <string name="section_is_empty">¡Ups! No hay nada aquí.</string>
   <string name="dialog_add_to_playlist">Guardar en una lista</string>
   <string name="dialog_download">Descargar</string>
+  <string name="dialog_summarize">Resumir</string>
   <string name="dialog_download_playlist">Descargar lista</string>
   <string name="msg_signed_users_only">Inicia sesión para usar esto</string>
   <string name="msg_sign_in_to_save">Inicia sesión para guardar vídeos en listas</string>

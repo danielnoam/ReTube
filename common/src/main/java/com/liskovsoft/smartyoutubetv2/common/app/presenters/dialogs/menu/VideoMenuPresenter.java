@@ -37,6 +37,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.PhoneUi;
 import com.liskovsoft.smartyoutubetv2.common.misc.PlaylistMenus;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
+import com.liskovsoft.smartyoutubetv2.common.misc.VideoSummaries;
 import com.liskovsoft.smartyoutubetv2.common.misc.StreamReminderService;
 import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
@@ -72,6 +73,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     private boolean mIsSubscribeButtonEnabled;
     private boolean mIsShareLinkButtonEnabled;
     private boolean mIsDownloadButtonEnabled;
+    private boolean mIsSummarizeButtonEnabled;
     private boolean mIsShareQRLinkButtonEnabled;
     private boolean mIsShareEmbedLinkButtonEnabled;
     private boolean mIsAddToWatchLaterButtonEnabled;
@@ -287,6 +289,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         MENU_ICONS.put(MainUIData.MENU_ITEM_ADD_TO_WATCH_LATER, "watch_later");
         MENU_ICONS.put(MainUIData.MENU_ITEM_ADD_TO_PLAYLIST, "add_to_playlist");
         MENU_ICONS.put(MainUIData.MENU_ITEM_DOWNLOAD, "download");
+        MENU_ICONS.put(MainUIData.MENU_ITEM_SUMMARIZE, "summarize");
         MENU_ICONS.put(MainUIData.MENU_ITEM_CREATE_PLAYLIST, "create_playlist");
         MENU_ICONS.put(MainUIData.MENU_ITEM_RENAME_PLAYLIST, "rename_playlist");
         MENU_ICONS.put(MainUIData.MENU_ITEM_ADD_TO_NEW_PLAYLIST, "new_playlist");
@@ -489,6 +492,24 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                 UiOptionItem.from(
                         getContext().getString(R.string.dialog_download),
                         optionItem -> VideoDownloads.request(getContext(), mVideo)
+                ));
+    }
+
+    /** NEWTUBE(summary): an AI summary of the video, made from its captions (VideoSummaries). */
+    private void appendSummarizeButton() {
+        if (!mIsSummarizeButtonEnabled || !VideoSummaries.canSummarize(mVideo) || mVideo.isPlaylistAsChannel()) {
+            return;
+        }
+
+        mDialogPresenter.appendSingleButton(
+                UiOptionItem.from(
+                        getContext().getString(R.string.dialog_summarize),
+                        optionItem -> {
+                            Video video = mVideo; // closing the menu may reset the presenter's state
+                            Context context = getContext();
+                            mDialogPresenter.closeDialog();
+                            VideoSummaries.request(context, video);
+                        }
                 ));
     }
 
@@ -1430,6 +1451,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         mIsAddToPlaylistButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_ADD_TO_PLAYLIST);
         mIsShareLinkButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SHARE_LINK);
         mIsDownloadButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_DOWNLOAD);
+        mIsSummarizeButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SUMMARIZE);
         mIsShareQRLinkButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SHARE_QR_LINK);
         mIsShareEmbedLinkButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_SHARE_EMBED_LINK);
         mIsNotInterestedButtonEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_NOT_INTERESTED);
@@ -1462,6 +1484,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         mMenuMapping.put(MainUIData.MENU_ITEM_ADD_TO_WATCH_LATER, new MenuAction(this::appendAddToWatchLaterButton, !PhoneUi.isEnabled()));
         mMenuMapping.put(MainUIData.MENU_ITEM_ADD_TO_PLAYLIST, new MenuAction(() -> { appendRemoveFromOwnPlaylistButton(); appendAddToPlaylistButton(); }, false));
         mMenuMapping.put(MainUIData.MENU_ITEM_DOWNLOAD, new MenuAction(this::appendDownloadButton, false));
+        mMenuMapping.put(MainUIData.MENU_ITEM_SUMMARIZE, new MenuAction(this::appendSummarizeButton, false));
         mMenuMapping.put(MainUIData.MENU_ITEM_CREATE_PLAYLIST, new MenuAction(this::appendCreatePlaylistButton, false));
         mMenuMapping.put(MainUIData.MENU_ITEM_RENAME_PLAYLIST, new MenuAction(this::appendRenamePlaylistButton, false));
         mMenuMapping.put(MainUIData.MENU_ITEM_ADD_TO_NEW_PLAYLIST, new MenuAction(this::appendAddToNewPlaylistButton, false));

@@ -579,6 +579,35 @@
     <string name="mobile_card_saved_badge">Saved</string>
     <string name="mobile_card_saved_badge_description">In Watch later</string>
     <string name="mobile_settings_quality_fixed_intro">Auto adapts to your connection. A selected resolution stays fixed when available, otherwise the best lower resolution is used. Picking a resolution in the player changes this too.</string>
+
+    <!-- AI summary (summary/, SummarySheet) -->
+    <string name="mobile_watch_summary">Summary</string>
+    <string name="mobile_summary_title">Summary</string>
+    <string name="mobile_summary_close">Close</string>
+    <string name="mobile_summary_watch">Watch</string>
+    <string name="mobile_summary_loading">Reading the captions…</string>
+    <string name="mobile_summary_worth">Worth watching if</string>
+    <string name="mobile_summary_key_points">Key points</string>
+    <string name="mobile_summary_bottom_line">Bottom line</string>
+    <string name="mobile_summary_footer">Made by %1$s from the video\'s captions · may contain mistakes</string>
+    <string name="mobile_summary_footer_full">Tap a time to jump there · Made by %1$s from the captions · may contain mistakes</string>
+    <string name="mobile_summary_point_description">%1$s: %2$s. Double-tap to jump there.</string>
+    <string name="mobile_summary_retry">Try again</string>
+    <string name="mobile_summary_open_settings">Open settings</string>
+    <string name="mobile_summary_service_custom">OpenAI-compatible (custom address)</string>
+    <string name="mobile_summary_error_no_key">Add your own AI key in Settings to summarize videos.</string>
+    <string name="mobile_summary_error_unknown_service">ReTube can\'t tell which service this key is for. Pick the service in Settings.</string>
+    <string name="mobile_summary_error_needs_setup">Set the server address and the model in Settings.</string>
+    <string name="mobile_summary_error_bad_key">%1$s didn\'t accept the key. Check it in Settings.</string>
+    <string name="mobile_summary_error_bad_model">%1$s doesn\'t know the model “%2$s”. Check it in Settings.</string>
+    <string name="mobile_summary_error_quota">%1$s says the key has reached its limit. Try again in a minute.</string>
+    <string name="mobile_summary_error_no_captions">This video has no captions, so there\'s nothing to summarize.</string>
+    <string name="mobile_summary_error_not_available">YouTube didn\'t give this video\'s details. Try again later.</string>
+    <string name="mobile_summary_error_network">Couldn\'t connect. Check your connection and try again.</string>
+    <string name="mobile_summary_error_declined">%1$s declined to summarize this video.</string>
+    <string name="mobile_summary_error_bad_answer">The answer couldn\'t be read. Try again.</string>
+    <string name="mobile_summary_error_service">%1$s couldn\'t make a summary. Try again.</string>
+    <string name="mobile_summary_error_service_detail">%1$s couldn\'t make a summary: %2$s</string>
     <!-- NEWTUBE(channel-header): the channel page's header, sort chips, search and About sheet. -->
     <string name="mobile_channel_search">Search in channel</string>
     <string name="mobile_channel_search_hint">Search this channel</string>

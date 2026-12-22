@@ -29,6 +29,7 @@ final class MenuIcons {
         ICONS.put("add_to_playlist", R.drawable.ic_menu_add_to_playlist);
         ICONS.put("remove_from_playlist", R.drawable.ic_menu_remove_from_playlist);
         ICONS.put("download", R.drawable.ic_menu_download);
+        ICONS.put("summarize", R.drawable.ic_summary);
         ICONS.put("create_playlist", R.drawable.ic_menu_create_playlist);
         ICONS.put("rename_playlist", R.drawable.ic_menu_rename_playlist);
         ICONS.put("new_playlist", R.drawable.ic_menu_new_playlist);
