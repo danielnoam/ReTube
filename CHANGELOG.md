@@ -2,6 +2,33 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.20.0 — 2026-12-22
+
+New since dn-1.19.0-1.
+
+### New
+
+- **Delete downloaded videos after you watch them** (Settings › Downloads ›
+  Watched videos, off by default): at 90%, 95% or the end, once you leave the
+  video, with a few seconds to undo. Audio downloads stay.
+- **Test builds: see what to test.** In Settings › About › Test builds, where you
+  can try a change before it's released, the arrow on a build opens a sheet with its version and
+  the steps to try. Tick each expected result once you've seen it: your ticks
+  stay on your phone, for that build only.
+- **Test builds: cancel a download**, with the X on the build, in its sheet or in the
+  notification.
+
+### Changed
+
+- **Test builds keep downloading when you leave the app**, with a notification that shows
+  the progress and says when the build is ready to install.
+- Each test build shows its size, and its progress in orange.
+
+### Fixed
+
+- The list of test builds no longer disappears while one downloads.
+- A downloaded test build is still ready to install after Android closes the app.
+
 ## 1.19.0 — 2026-12-22
 
 New since dn-1.18.0-1.

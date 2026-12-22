@@ -4,6 +4,35 @@ Cambios visibles para el usuario, en español. El historial completo de
 versiones anteriores está en [CHANGELOG.md](CHANGELOG.md) (en inglés).
 
 
+## 1.20.0 — 22-12-2026
+
+Lo nuevo desde dn-1.19.0-1.
+
+### Novedades
+
+- **Elimina los vídeos descargados después de verlos** (Ajustes › Descargas ›
+  Vídeos vistos, desactivado de forma predeterminada): al 90 %, 95 % o al final,
+  cuando sales del vídeo, con unos segundos para deshacerlo. Las descargas de
+  audio se quedan.
+- **Test builds: mira qué hay que probar.** En Ajustes › Acerca de › Test builds,
+  donde puedes probar un cambio antes de que se publique, la flecha de cada compilación abre una hoja con su
+  versión y los pasos que probar. Marca cada resultado esperado cuando lo hayas
+  visto: las marcas se quedan en tu teléfono, solo para esa compilación.
+- **Test builds: cancela una descarga** con la X de la compilación, en su hoja o en la
+  notificación.
+
+### Cambios
+
+- **Las compilaciones de prueba se siguen descargando al salir de la aplicación**, con una notificación que
+  muestra el progreso y avisa cuando se puede instalar.
+- Cada compilación de prueba muestra su tamaño, y su progreso en naranja.
+
+### Corregido
+
+- La lista de compilaciones de prueba ya no desaparece mientras se descarga una.
+- Una compilación descargada sigue lista para instalar aunque Android cierre la
+  aplicación.
+
 ## 1.19.0 — 22-12-2026
 
 Lo nuevo desde dn-1.18.0-1.
