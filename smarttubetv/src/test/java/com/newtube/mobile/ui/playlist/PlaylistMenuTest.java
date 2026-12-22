@@ -85,6 +85,13 @@ public class PlaylistMenuTest {
     public void watchLaterCannotBeUnpinnedFromItsOwnTab() {
         assertEquals(Arrays.asList(Row.PLAY_ALL, Row.SHUFFLE), PlaylistMenu.rows(Kind.BUILT_IN, Place.PAGE, true));
         assertTrue(PlaylistMenu.rows(Kind.BUILT_IN, Place.PAGE, false).contains(Row.PIN)); // Liked videos
+        // Browse's top bar has no room for Sort and Remove watched: they are in the menu there.
+        assertEquals(Arrays.asList(Row.PLAY_ALL, Row.SHUFFLE, Row.SORT, Row.REMOVE_WATCHED),
+                PlaylistMenu.rows(Kind.BUILT_IN, Place.TAB, true));
+        assertEquals(Arrays.asList(Row.PLAY_ALL, Row.SHUFFLE, Row.REMOVE_WATCHED),
+                PlaylistMenu.rows(Kind.LOCAL_WATCH_LATER, Place.TAB, false));
+        assertFalse(PlaylistMenu.rows(Kind.BUILT_IN, Place.TAB, false).contains(Row.SORT)); // Liked videos
+        assertEquals(rows(Kind.OWN, Place.PAGE), rows(Kind.OWN, Place.TAB));
     }
 
     @Test

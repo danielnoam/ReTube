@@ -22,6 +22,9 @@ the whole decision table and is unit-tested). Cards reach it by long press, thro
   Play next and Add to queue are gone from playlist menus on purpose.
 - **Download is a button next to ⋮**, not a row, except on cards, which have no room for one. Mixes
   have none: there is no fixed list to download.
+- **Watch later's top bar has only Download and ⋮.** Sort and "Remove watched videos" are rows of that
+  menu (`Place.TAB`): as buttons they left the title 16dp on a 360dp phone. Watch later's own page
+  keeps both as header buttons.
 - **Save is not a download.** Signed in it is YouTube's own "save playlist" (`AccountPlaylists`).
   Signed out, the link is kept on the phone (`SavedPlaylistLinks`), shows in Playlists, and is part of
   the "copy to your account" offer after signing in (`LocalPlaylistsCopy`).
@@ -37,7 +40,7 @@ the whole decision table and is unit-tested). Cards reach it by long press, thro
 - **Player card** shows the playlist's name on top and "Playing from playlist • 1 / 17" under it.
 
 Checked: unit tests (`PlaylistMenuTest`, `SavedPlaylistLinksTest` new), and on a phone with the test
-build of PR #55 (before #54's "Remove watched videos" button joined the same top bar). On a 320dp-wide
+build of PR #55 (before Watch later's Sort and "Remove watched videos" moved into ⋮). On a 320dp-wide
 phone the player card's "1 / 17" is cut off.
 
 ## Watch later: choose when watched videos leave it, Undo, and a clean-up (2026-12-21, branch claude/wonderful-bohr-xdybe6, not yet on a device)
@@ -60,7 +63,7 @@ before it was removed.
   the phone's `MobileSnackbar`). Each video is handled once a session, so the next progress save after an
   Undo doesn't remove it again. Undo puts the account's video back at YouTube's end of the list, the
   phone's at the top.
-- **Clean-up:** "Remove watched videos now" (Settings) and a button on Watch later's own page and tab
+- **Clean-up:** "Remove watched videos now" (Settings), a button on Watch later's own page and a ⋮ row on its tab
   (`WatchedWatchLaterCleanup`, stmobile). It reads the account's list up to 1,000 videos (like
   `AccountWatchLater`), counts those watched at the threshold (95 % while it's Off) by YouTube's progress
   or the phone's own (`VideoStateService`), whichever is further, asks, and removes them one at a time

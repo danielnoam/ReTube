@@ -63,7 +63,7 @@ public class MenuIconsTest {
             rows++;
             assertTrue(matcher.group(1), MenuIcons.forKey(matcher.group(1)) != 0);
         }
-        assertEquals(11, rows);
+        assertEquals(12, rows);
     }
 
     @Test

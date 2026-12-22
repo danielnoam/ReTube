@@ -49,7 +49,14 @@ import io.reactivex.rxjava3.disposables.Disposable;
  */
 public final class PlaylistMenu {
     /** Where the menu was opened. */
-    public enum Place { CARD, PAGE, PLAYER }
+    public enum Place {
+        CARD,
+        /** The playlist's own page, whose header has buttons for sorting and for removing watched videos. */
+        PAGE,
+        /** Browse's top bar, over Watch later or a playlist pinned to You: only this menu has those. */
+        TAB,
+        PLAYER
+    }
 
     /** What the playlist is to whoever is using the phone. */
     @VisibleForTesting
@@ -73,7 +80,7 @@ public final class PlaylistMenu {
     }
 
     @VisibleForTesting
-    enum Row { PLAY_ALL, SHUFFLE, DOWNLOAD, SAVE, SAVED, OPEN, SHARE, PIN, SORT, RENAME, DELETE }
+    enum Row { PLAY_ALL, SHUFFLE, DOWNLOAD, SAVE, SAVED, OPEN, SHARE, PIN, SORT, REMOVE_WATCHED, RENAME, DELETE }
 
     /** What the screen that opened the menu does itself. Every method is optional. */
     public static class Host {
@@ -88,6 +95,10 @@ public final class PlaylistMenu {
 
         /** Sorted on YouTube: the list has a new order. */
         public void onSorted() {
+        }
+
+        /** Watch later on Browse: clear the watched videos (it counts them and asks first). */
+        public void onRemoveWatched() {
         }
 
         public void onRenamed(String title) {
@@ -200,8 +211,12 @@ public final class PlaylistMenu {
         if (onYouTube || (kind == Kind.BUILT_IN && !isWatchLater)) {
             rows.add(Row.PIN);
         }
-        if (kind == Kind.OWN) {
+        // The phone's own Watch later has no YouTube order to set.
+        if (kind == Kind.OWN || (place == Place.TAB && isWatchLater && kind == Kind.BUILT_IN)) {
             rows.add(Row.SORT);
+        }
+        if (place == Place.TAB && (isWatchLater || kind == Kind.LOCAL_WATCH_LATER)) {
+            rows.add(Row.REMOVE_WATCHED);
         }
         if (kind == Kind.OWN || kind == Kind.LOCAL) {
             rows.add(Row.RENAME);
@@ -271,6 +286,10 @@ public final class PlaylistMenu {
                     // Opens over this menu, so Back returns to it; it closes both when an order is picked.
                     add(dialog, "playlist_order", context.getString(R.string.mobile_playlist_sort),
                             false, () -> PlaylistSort.show(context, id, host::onSorted));
+                    break;
+                case REMOVE_WATCHED:
+                    add(dialog, "remove_from_playlist", context.getString(R.string.mobile_watched_watch_later_button),
+                            true, host::onRemoveWatched);
                     break;
                 case RENAME:
                     add(dialog, "rename_playlist", context.getString(R.string.rename_playlist),
