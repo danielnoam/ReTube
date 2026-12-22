@@ -201,6 +201,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- The same for a test build's APK (Settings > About > Test builds). -->
+        <service
+            android:name="com.newtube.mobile.update.TestBuildDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!--
           Touch AppDialog renderer (Wave 3). configChanges/launchMode mirror the other
           registered View Activities: ViewManager.startActivity() always launches with

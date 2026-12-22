@@ -30,7 +30,7 @@ import com.newtube.mobile.ui.update.MobileUpdateActivity;
  */
 public class UpdateDownloadService extends Service implements AppUpdates.Listener {
     private static final String TAG = "UpdateDownloadService";
-    private static final String CHANNEL_ID = "newtube_updates";
+    static final String CHANNEL_ID = "newtube_updates";
     private static final int PROGRESS_NOTIFICATION_ID = 0x4E5501;
     private static final int READY_NOTIFICATION_ID = 0x4E5502;
     private static final String ACTION_CANCEL = "com.newtube.mobile.update.CANCEL";
@@ -202,7 +202,7 @@ public class UpdateDownloadService extends Service implements AppUpdates.Listene
                 .build();
     }
 
-    private static void createChannel(Context context, @Nullable NotificationManager notifications) {
+    static void createChannel(Context context, @Nullable NotificationManager notifications) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notifications != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
                     context.getString(R.string.mobile_update_channel_name), NotificationManager.IMPORTANCE_LOW);

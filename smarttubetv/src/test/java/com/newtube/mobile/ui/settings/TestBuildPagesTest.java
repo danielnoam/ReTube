@@ -1,7 +1,6 @@
 package com.newtube.mobile.ui.settings;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
@@ -10,6 +9,10 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 
 import com.newtube.mobile.update.TestBuilds;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
@@ -22,7 +25,7 @@ import org.robolectric.annotation.ConscryptMode;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
-/** Settings > About > Test builds: the progress of the build being downloaded is orange, nothing else is. */
+/** Settings > About > Test builds: each state's colour, the buttons at the row's end, the list while it refreshes. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, manifest = Config.NONE, application = Application.class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
@@ -38,6 +41,8 @@ public class TestBuildPagesTest {
     public void tearDown() {
         download(TestBuilds.Dl.NONE, 0, 0);
         ReflectionHelpers.setStaticField(TestBuilds.class, "sDlTag", null);
+        ReflectionHelpers.setStaticField(TestBuilds.class, "sBuilds", new ArrayList<>());
+        ReflectionHelpers.setStaticField(TestBuilds.class, "sLoad", TestBuilds.Load.IDLE);
     }
 
     @Test
@@ -61,11 +66,51 @@ public class TestBuildPagesTest {
 
     @Test
     public void otherBuildsAndStatesKeepTheSummaryColour() {
-        assertFalse(summary("test-other") instanceof Spanned && spans(summary("test-other")).length > 0);
-        for (TestBuilds.Dl state : new TestBuilds.Dl[] {TestBuilds.Dl.READY, TestBuilds.Dl.FAILED}) {
-            download(state, 100, 100);
-            assertEquals(0, spans(summary("test-fix-x")).length);
+        assertEquals(0, spans(summary("test-other")).length);
+        assertTrue(summary("test-other").toString().endsWith("\nTap to download · 49 MB"));
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    public void downloadedIsGreenAndFailedIsRed() {
+        download(TestBuilds.Dl.READY, 100, 100);
+        assertOnlyProgressIs(0xFF66BB6A, "Downloaded, tap to install");
+        download(TestBuilds.Dl.FAILED, 50, 100);
+        assertOnlyProgressIs(0xFFFF7B72, "Download failed, tap to try again");
+    }
+
+    @Test
+    public void anOlderCommitsDownloadIsNotThisBuild() {
+        download(TestBuilds.Dl.READY, 100, 100);
+        ReflectionHelpers.setStaticField(TestBuilds.class, "sDlCommit", "0000000");
+        assertTrue(summary("test-fix-x").toString().endsWith("Tap to download · 49 MB"));
+    }
+
+    @Test
+    public void onlyTheDownloadingRowHasCancelAndEveryBuildHasDetails() {
+        list(TestBuilds.Load.READY);
+        List<SettingsRow> rows = TestBuildPages.testBuilds(mContext).rows;
+        assertEquals(2, rows.get(1).endButtons.size());
+        assertEquals("Cancel the download", rows.get(1).endButtons.get(0).description);
+        assertEquals(1, rows.get(2).endButtons.size());
+        rows.get(1).endButtons.get(0).action.run(new android.view.View(mContext));
+    }
+
+    @Test
+    public void theListStaysWhileItRefreshesOrCantBeReached() {
+        for (TestBuilds.Load load : TestBuilds.Load.values()) {
+            list(load);
+            int builds = 0;
+            for (SettingsRow row : TestBuildPages.testBuilds(mContext).rows) {
+                builds += "Fix the thing".contentEquals(row.title) ? 1 : 0;
+            }
+            assertEquals(load.name(), 2, builds);
         }
+    }
+
+    private static void list(TestBuilds.Load load) {
+        ReflectionHelpers.setStaticField(TestBuilds.class, "sBuilds", new ArrayList<>(Arrays.asList(build("test-fix-x"), build("test-other"))));
+        ReflectionHelpers.setStaticField(TestBuilds.class, "sLoad", load);
     }
 
     private void assertOnlyProgressIs(int color, String progress) {
@@ -93,12 +138,13 @@ public class TestBuildPagesTest {
                 ClassParameter.from(String.class, "fix/x"), ClassParameter.from(String.class, "abc1234def"),
                 ClassParameter.from(String.class, "31"), ClassParameter.from(String.class, "1.18.0-1-test.abc1234"),
                 ClassParameter.from(int.class, 1180001), ClassParameter.from(String.class, "https://example.com/a.apk"),
-                ClassParameter.from(long.class, 100L), ClassParameter.from(long.class, 1_790_000_000_000L));
+                ClassParameter.from(long.class, 48_722_071L), ClassParameter.from(long.class, 1_790_000_000_000L));
     }
 
     private static void download(TestBuilds.Dl state, long bytes, long total) {
         ReflectionHelpers.setStaticField(TestBuilds.class, "sDl", state);
         ReflectionHelpers.setStaticField(TestBuilds.class, "sDlTag", "test-fix-x");
+        ReflectionHelpers.setStaticField(TestBuilds.class, "sDlCommit", "abc1234def");
         ReflectionHelpers.setStaticField(TestBuilds.class, "sBytes", bytes);
         ReflectionHelpers.setStaticField(TestBuilds.class, "sTotal", total);
     }

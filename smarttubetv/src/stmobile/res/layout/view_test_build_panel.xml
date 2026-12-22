@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A test build's details (TestBuildPanel): slides in from the right over the Test builds page, with
+     the arrow that opened it on its left edge. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_marginStart="@dimen/mobile_test_build_panel_margin"
+    android:orientation="horizontal">
+
+    <!-- The arrow is its own view: it turns, the tab around it doesn't. -->
+    <FrameLayout
+        android:id="@+id/test_build_panel_handle"
+        android:layout_width="48dp"
+        android:layout_height="64dp"
+        android:background="@drawable/mobile_test_build_handle"
+        android:clickable="true"
+        android:contentDescription="@string/mobile_settings_test_build_details_close"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/test_build_panel_arrow"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_mobile_stats_chevron_left"
+            android:tint="@color/mobile_color_on_surface" />
+
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/test_build_panel_body"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?attr/newtubeColorCard"
+        android:clickable="true"
+        android:focusable="true"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/test_build_panel_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="@dimen/mobile_settings_title_size"
+                tools:targetApi="p" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/mobile_settings_test_build_version"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="@dimen/mobile_settings_row_summary_size"
+                tools:targetApi="p" />
+
+            <TextView
+                android:id="@+id/test_build_panel_version"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textIsSelectable="true"
+                android:textSize="@dimen/mobile_settings_row_title_size" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/mobile_settings_test_build_what"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="@dimen/mobile_settings_row_summary_size"
+                tools:targetApi="p" />
+
+            <TextView
+                android:id="@+id/test_build_panel_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="@dimen/mobile_settings_row_summary_size" />
+
+            <TextView
+                android:id="@+id/test_build_panel_what"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textIsSelectable="true"
+                android:textSize="@dimen/mobile_settings_row_title_size" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

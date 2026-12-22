@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- "Downloading… 42%" on Test builds: a dark orange, readable on white. -->
+    <!-- The states of a build on Settings > About > Test builds: darker than the night ones, to read on white. -->
+    <!-- "Downloading… 42%" on Test builds. -->
     <color name="mobile_settings_test_build_downloading">#C25100</color>
+    <!-- "Downloaded, tap to install" and "Installed now". -->
+    <color name="mobile_settings_test_build_ready">#1B7A33</color>
+    <!-- "Download failed". -->
+    <color name="mobile_settings_test_build_failed">#C62828</color>
 </resources>

@@ -10,6 +10,9 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
 3. On the phone: **Settings > About > Test builds**, tap the build (its progress shows in orange), tap
    again to install. It installs over
    ReTube and keeps your data and sign-in.
+   The X beside it cancels the download. It carries on when you leave the app, with a notification that has
+   its own Cancel, and says when the build is ready to install.
+   The arrow at the right opens the build's version and what to test in it.
 4. **Back to the release**, on the same screen, installs the latest `dn-*` release again.
 5. Removing the label, closing the PR or deleting the branch deletes the pre-release and its tag.
 
@@ -27,7 +30,15 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
 - The notes begin with `version:`, `code:`, `branch:`, `commit:`, `pr:`; the app reads them
   (`update/TestBuilds.java`).
 
+- What to test comes from the pull request's description on GitHub, read when the arrow is tapped
+  (`update/TestNotes.java`), so editing the description is enough, with no new build. It takes the
+  "What to test" section, else the steps after "To try:", else the "Not tested" section, else it shows
+  the opening and says that nothing is listed.
+- `update/TestBuildDownloadService.java` is the foreground service that keeps the download going in the
+  background, as `UpdateDownloadService` does for a release.
+
 ## Rules
+- **Give the pull request a `## What to test` section**: short numbered steps for the phone, in plain words.
 - **Don't change the base version in `smarttubetv/build.gradle` on a feature branch.** A raised version
   can't go back to the release without an uninstall (the page warns). The release PR does the bump.
 - Needs the `SIGNING_KEY`, `KEY_STORE_PASSWORD`, `ALIAS`, `KEY_PASSWORD` secrets (as `fork-release.yml`);

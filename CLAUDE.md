@@ -44,7 +44,8 @@ without auditing `LiveDashManifestParser` + `Helpers.setField` call sites).
 
 **Test builds:** label a PR `test` (or `test-android`, or put "manual testing" in its title) and CI
 publishes the pre-release `test-<branch>`, installable from Settings › About › Test builds and
-signed with the fork key. Don't raise the base version in `smarttubetv/build.gradle` on a feature
+signed with the fork key. Give the PR a `## What to test` section (short numbered steps): the app shows it
+for that build. Don't raise the base version in `smarttubetv/build.gradle` on a feature
 branch. See `docs/releases/TEST-BUILDS.md`.
 
 ## Hard-won rules (violating these has already cost debugging days)

@@ -54,6 +54,8 @@
     <dimen name="mobile_settings_row_padding_vertical">14dp</dimen>
     <dimen name="mobile_settings_row_title_size">16sp</dimen>
     <dimen name="mobile_settings_row_summary_size">14sp</dimen>
+    <!-- What stays visible of the Test builds page left of a build's details. -->
+    <dimen name="mobile_test_build_panel_margin">24dp</dimen>
     <dimen name="mobile_settings_header_size">16sp</dimen>
     <!-- Generated subtitles dialog: language rows reach the 48dp touch target. -->
     <dimen name="subgen_row_min_height">48dp</dimen>

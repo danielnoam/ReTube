@@ -33,12 +33,22 @@ public class MobileSettingsActivity extends MobileActivity {
     /** Open straight on this page (e.g. Captions from the player), with the top level behind it. */
     public static final String EXTRA_PAGE = "newtube:settings_page";
 
+    private static final String EXTRA_INSTALL_TEST_BUILD = "newtube:install_test_build";
+
+    private boolean mInstallTestBuild;
+
     public static Intent intent(@NonNull Context context, @Nullable String pageId) {
         Intent intent = new Intent(context, MobileSettingsActivity.class);
         if (pageId != null) {
             intent.putExtra(EXTRA_PAGE, pageId);
         }
         return intent;
+    }
+
+    /** For a test build's notifications. {@code install}: go on to Android's installer. */
+    public static Intent testBuildsIntent(@NonNull Context context, boolean install) {
+        return intent(context, SettingsPages.TEST_BUILDS).putExtra(EXTRA_INSTALL_TEST_BUILD, install)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     @Override
@@ -57,6 +67,29 @@ public class MobileSettingsActivity extends MobileActivity {
             if (page != null && !SettingsPages.ROOT.equals(page)) {
                 openPage(null, page, false, null);
             }
+            mInstallTestBuild = getIntent().getBooleanExtra(EXTRA_INSTALL_TEST_BUILD, false);
+        }
+    }
+
+    /** Settings is already open and a test build's notification was tapped. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String page = intent.getStringExtra(EXTRA_PAGE);
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.settings_container);
+        if (page != null && !(current instanceof SettingsPageFragment && page.equals(((SettingsPageFragment) current).getPageId()))) {
+            openPage(null, page, false, null);
+        }
+        mInstallTestBuild = intent.getBooleanExtra(EXTRA_INSTALL_TEST_BUILD, false);
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        if (mInstallTestBuild) {
+            mInstallTestBuild = false;
+            TestBuildPages.install(this);
         }
     }
 
