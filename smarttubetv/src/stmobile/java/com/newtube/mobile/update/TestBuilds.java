@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.sharedutils.helpers.FileHelpers;
 import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -25,8 +27,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -37,12 +41,15 @@ import java.util.concurrent.Executors;
  * does for a release. A test build has the same versionCode as the latest {@code dn-*} release, so it
  * installs over it and the release installs back over it ("Back to the release").
  *
- * <p>Main thread only; the network and the download run on one worker thread.</p>
+ * <p>Main thread only. The list and each download have a thread of their own, so the list can refresh
+ * while a build downloads.</p>
  */
 public final class TestBuilds {
     private static final String TAG = "TestBuilds";
     private static final String API = "https://api.github.com/repos/danielnoam/ReTube/releases?per_page=60";
+    private static final String PULLS = "https://api.github.com/repos/danielnoam/ReTube/pulls/";
     private static final String DIR = "test-builds";
+    private static final String APK = "build.apk";
 
     public enum Load { IDLE, LOADING, READY, FAILED }
     public enum Dl { NONE, DOWNLOADING, READY, FAILED }
@@ -78,15 +85,23 @@ public final class TestBuilds {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
+    private static final Map<String, TestNotes> NOTES = new HashMap<>();
+
     private static Load sLoad = Load.IDLE;
     private static List<Build> sBuilds = new ArrayList<>();
     @Nullable private static Build sStable;
     private static Dl sDl = Dl.NONE;
+    @Nullable private static Job sJob;
     @Nullable private static String sDlTag;
+    private static String sDlCommit = "";
+    private static String sDlTitle = "";
     private static long sBytes;
     private static long sTotal;
     @Nullable private static File sFile;
+    /** The Test builds page while it is on screen. */
     @Nullable private static Runnable sListener;
+    /** The notification, while a download runs. */
+    @Nullable private static Runnable sServiceListener;
 
     private TestBuilds() {
     }
@@ -113,7 +128,7 @@ public final class TestBuilds {
     public static List<Build> builds() { return sBuilds; }
     @Nullable public static Build stable() { return sStable; }
     public static Dl dlState() { return sDl; }
-    @Nullable public static String dlTag() { return sDlTag; }
+    public static String dlTitle() { return sDlTitle; }
     public static long dlBytes() { return sBytes; }
     public static long dlTotal() { return sTotal; }
 
@@ -125,12 +140,25 @@ public final class TestBuilds {
         return (int) Math.min(100, bytes * 100 / total);
     }
 
+    /** "Downloading… 42%", or the MB so far when the size isn't known. */
+    public static String downloadingText(Context context) {
+        return sTotal > 0 ? context.getString(R.string.mobile_settings_test_build_downloading_pct, percent(sBytes, sTotal))
+                : context.getString(R.string.mobile_settings_test_build_downloading, sBytes / (1024 * 1024));
+    }
+
     /** The Test builds page asks to be rebuilt when something here changes (null to stop). */
     public static void setListener(@Nullable Runnable listener) {
         sListener = listener;
     }
 
+    static void setServiceListener(@Nullable Runnable listener) {
+        sServiceListener = listener;
+    }
+
     private static void changed() {
+        if (sServiceListener != null) {
+            sServiceListener.run();
+        }
         if (sListener != null) {
             sListener.run();
         }
@@ -291,22 +319,40 @@ public final class TestBuilds {
     }
 
     // ---------------------------------------------------------------------------------
-    // Download and install
+    // Download
     // ---------------------------------------------------------------------------------
 
-    /** Downloads {@code build}'s APK (a test build, or the stable release for Back to the release). */
+    /** One running download; {@link #cancelDownload} marks it, and its late results are then ignored. */
+    private static final class Job {
+        volatile boolean cancelled;
+        @Nullable volatile HttpURLConnection connection;
+    }
+
+    /**
+     * Downloads {@code build}'s APK (a test build, or the stable release for Back to the release).
+     * TestBuildDownloadService keeps the app in the foreground meanwhile, so leaving it (Home, another
+     * app, the screen off) doesn't cut the transfer.
+     */
     public static void download(Context context, Build build) {
         if (sDl == Dl.DOWNLOADING || build.apkUrl == null) {
             return;
         }
         Context app = context.getApplicationContext();
+        Job job = new Job();
+        sJob = job;
         sDl = Dl.DOWNLOADING;
         sDlTag = build.tag;
+        sDlCommit = build.commit;
+        sDlTitle = build.title;
         sBytes = 0;
         sTotal = build.apkSize;
         sFile = null;
+        saved(app).edit().clear().apply();
         changed();
-        WORKER.execute(() -> {
+        TestBuildDownloadService.start(app);
+        // A thread and a file of its own: a cancelled download that is stuck in a read holds up neither
+        // the next one nor the list.
+        new Thread(() -> {
             File dir = new File(app.getCacheDir(), DIR);
             File[] old = dir.listFiles();
             if (old != null) {
@@ -315,41 +361,172 @@ public final class TestBuilds {
                 }
             }
             dir.mkdirs();
-            File part = new File(dir, "build.apk.part");
-            File done = new File(dir, "build.apk");
+            File part = new File(dir, "build-" + System.nanoTime() + ".part");
+            File done = new File(dir, APK);
             boolean ok = false;
             try {
-                HttpURLConnection c = open(build.apkUrl);
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
-                    byte[] buf = new byte[64 * 1024];
-                    long total = 0;
-                    long lastPost = 0;
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        total += n;
-                        if (total - lastPost > 256 * 1024) {
-                            lastPost = total;
-                            long soFar = total;
-                            MAIN.post(() -> {
-                                sBytes = soFar;
-                                changed();
-                            });
-                        }
-                    }
+                if (!job.cancelled) {
+                    fetch(job, build.apkUrl, part);
+                    ok = !job.cancelled && part.length() > 0 && (build.apkSize <= 0 || part.length() == build.apkSize)
+                            && part.renameTo(done);
                 }
-                ok = part.length() > 0 && (build.apkSize <= 0 || part.length() == build.apkSize) && part.renameTo(done);
             } catch (Exception e) {
-                Log.e(TAG, "downloading " + build.tag + " failed: " + e);
+                if (!job.cancelled) {
+                    Log.e(TAG, "downloading " + build.tag + " failed: " + e);
+                }
+            }
+            if (!ok) {
+                part.delete();
             }
             boolean success = ok;
             MAIN.post(() -> {
+                if (sJob != job) {
+                    return; // cancelled
+                }
+                sJob = null;
                 sDl = success ? Dl.READY : Dl.FAILED;
                 sFile = success ? done : null;
+                if (success) {
+                    saved(app).edit().putString("tag", build.tag).putString("commit", build.commit)
+                            .putString("title", build.title).apply();
+                }
+                if (sListener == null) {
+                    // The page isn't on screen to say so
+                    TestBuildDownloadService.postFinished(app, build.title, success);
+                }
                 changed();
+            });
+        }, "TestBuildDownload").start();
+    }
+
+    private static void fetch(Job job, String url, File to) throws Exception {
+        HttpURLConnection c = open(url);
+        job.connection = c;
+        try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(to)) {
+            byte[] buf = new byte[64 * 1024];
+            long total = 0;
+            long lastPost = 0;
+            int n;
+            while (!job.cancelled && (n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                total += n;
+                if (total - lastPost > 256 * 1024) {
+                    lastPost = total;
+                    long soFar = total;
+                    MAIN.post(() -> {
+                        if (sJob == job) {
+                            sBytes = soFar;
+                            changed();
+                        }
+                    });
+                }
+            }
+        } finally {
+            job.connection = null;
+        }
+    }
+
+    /** Stops the running download and drops what it had; the build can be downloaded again at once. */
+    public static void cancelDownload() {
+        Job job = sJob;
+        if (job == null) {
+            return;
+        }
+        job.cancelled = true;
+        sJob = null;
+        clearDownload();
+        // Ends a stalled read now instead of at its 30 s timeout. Closing a socket is network work, so
+        // not on the main thread.
+        HttpURLConnection c = job.connection;
+        if (c != null) {
+            new Thread(c::disconnect, "TestBuildCancel").start();
+        }
+        changed();
+    }
+
+    private static void clearDownload() {
+        sDl = Dl.NONE;
+        sDlTag = null;
+        sDlCommit = "";
+        sDlTitle = "";
+        sBytes = 0;
+        sTotal = 0;
+        sFile = null;
+    }
+
+    /**
+     * Where {@code build}'s download is. A finished one counts only for the commit it was made from:
+     * a push remakes the pre-release under the same tag, and the older APK isn't that build.
+     */
+    public static Dl dlStateOf(Build build) {
+        if (!build.tag.equals(sDlTag)) {
+            return Dl.NONE;
+        }
+        return sDl == Dl.DOWNLOADING || build.commit.equals(sDlCommit) ? sDl : Dl.NONE;
+    }
+
+    /** A build downloaded before Android closed the app is still ready to install. */
+    public static void restoreDownload(Context context) {
+        if (sDl != Dl.NONE) {
+            return;
+        }
+        SharedPreferences saved = saved(context);
+        String tag = saved.getString("tag", null);
+        File file = new File(new File(context.getCacheDir(), DIR), APK);
+        if (tag != null && file.isFile()) {
+            sDl = Dl.READY;
+            sDlTag = tag;
+            sDlCommit = saved.getString("commit", "");
+            sDlTitle = saved.getString("title", "");
+            sFile = file;
+        }
+    }
+
+    private static SharedPreferences saved(Context context) {
+        return context.getSharedPreferences("retube_test_build", Context.MODE_PRIVATE);
+    }
+
+    // ---------------------------------------------------------------------------------
+    // What to test
+    // ---------------------------------------------------------------------------------
+
+    public interface NotesCallback {
+        /** {@code notes}: null when GitHub couldn't be reached. */
+        void onNotes(@Nullable TestNotes notes);
+    }
+
+    /** What the build's pull request says to test, from its description on GitHub. */
+    public static void loadNotes(Build build, NotesCallback callback) {
+        String key = build.tag + "@" + build.commit;
+        TestNotes known = NOTES.get(key);
+        if (known != null) {
+            callback.onNotes(known);
+            return;
+        }
+        WORKER.execute(() -> {
+            TestNotes notes = null;
+            try {
+                if (build.pr.matches("\\d+")) {
+                    notes = TestNotes.parse(new JSONObject(httpString(PULLS + build.pr)).optString("body"));
+                } else {
+                    notes = TestNotes.parse(""); // a build started by hand, with no pull request
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "reading pull request " + build.pr + " failed: " + e);
+            }
+            TestNotes result = notes;
+            MAIN.post(() -> {
+                if (result != null) {
+                    NOTES.put(key, result);
+                }
+                callback.onNotes(result);
             });
         });
     }
+
+    // ---------------------------------------------------------------------------------
+    // Install
+    // ---------------------------------------------------------------------------------
 
     public static boolean canInstallPackages(Context context) {
         return android.os.Build.VERSION.SDK_INT < 26 || context.getPackageManager().canRequestPackageInstalls();

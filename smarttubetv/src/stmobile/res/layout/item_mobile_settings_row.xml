@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A settings row: optional leading icon (top-level pages) or checkbox, title, optional summary
-     (what it does, or the current value of a choice), optional trailing switch, optional drag handle. -->
+     (what it does, or the current value of a choice), optional trailing switch, optional buttons, optional drag handle. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -73,6 +73,25 @@
         android:clickable="false"
         android:focusable="false"
         android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <!-- Up to two icon buttons (SettingsRow.endButton). End to end with the row's edge, so the last button's icon sits near the screen's. -->
+    <ImageButton
+        android:id="@+id/settings_row_button_1"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:scaleType="center"
+        android:tint="@color/mobile_color_on_surface_secondary"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/settings_row_button_2"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:scaleType="center"
+        android:tint="@color/mobile_color_on_surface_secondary"
         android:visibility="gone" />
 
     <ImageView

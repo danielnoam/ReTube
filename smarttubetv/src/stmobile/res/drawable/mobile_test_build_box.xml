@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An expected result's checkbox. CompoundButton puts its button at the very top of a multi-line
+     text, so the inset lines the box up with the first line. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="12dp"
+    android:insetTop="13dp"
+    android:insetRight="12dp">
+    <selector>
+        <item android:drawable="@drawable/mobile_test_build_box_on" android:state_checked="true" />
+        <item android:drawable="@drawable/mobile_test_build_box_off" />
+    </selector>
+</inset>

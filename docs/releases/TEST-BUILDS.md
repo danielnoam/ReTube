@@ -7,8 +7,13 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
    are the same), or put "manual testing" in the PR title.
 2. About 10-15 minutes later the pre-release `test-<branch>` appears on the Releases page, with the
    signed APKs. Every push to the branch remakes it, and so does every new release.
-3. On the phone: **Settings > About > Test builds**, tap the build, tap again to install. It installs over
+3. On the phone: **Settings > About > Test builds**, tap the build (its progress shows in orange), tap
+   again to install. It installs over
    ReTube and keeps your data and sign-in.
+   The X beside it cancels the download. It carries on when you leave the app, with a notification that has
+   its own Cancel, and says when the build is ready to install.
+   The arrow at the right pulls up the build's version, what to test in it and its download. Tick each
+   expected result once you have seen it: the ticks stay on the phone, for that build only.
 4. **Back to the release**, on the same screen, installs the latest `dn-*` release again.
 5. Removing the label, closing the PR or deleting the branch deletes the pre-release and its tag.
 
@@ -31,7 +36,29 @@ Try a pull request on the phone before it is released. Copied from Waypage's tes
 - The notes begin with `version:`, `code:`, `branch:`, `commit:`, `pr:`; the app reads them
   (`update/TestBuilds.java`).
 
+- What to test comes from the pull request's description on GitHub, read when the arrow is tapped
+  (`update/TestNotes.java`), so editing the description is enough, with no new build. It takes the
+  "What to test" section, else the steps after "To try:", else the "Not tested" section, else it shows
+  the opening and says that nothing is listed.
+- `update/TestBuildDownloadService.java` is the foreground service that keeps the download going in the
+  background, as `UpdateDownloadService` does for a release.
+
 ## Rules
+- **Give the pull request a `## What to test` section**: short numbered steps for the phone, in plain words.
+  Each step has what to do as bullets and what should happen as `- [ ]`, which the app shows as a checkbox:
+
+  ```
+  ## What to test
+  Install this build first.
+
+  1. **Cancel a download**
+     - Tap a build to download it
+     - Tap the X
+     - [ ] It stops, and tapping the build starts it again
+  ```
+
+  What stands before step 1 goes in a box at the top. A section in any other shape (text after the steps,
+  headings inside it, no `- [ ]`) is shown as plain text.
 - **Don't change the base version in `smarttubetv/build.gradle` on a feature branch.** The release PR does
   the bump. Test builds ignore it and use the latest release's version, so they can always go back.
 - Needs the `SIGNING_KEY`, `KEY_STORE_PASSWORD`, `ALIAS`, `KEY_PASSWORD` secrets (as `fork-release.yml`);

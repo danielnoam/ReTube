@@ -6,6 +6,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -196,6 +197,8 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private final SwitchMaterial toggle;
         private final CompoundButton check;
         private final ImageView drag;
+        private final ImageButton[] buttons;
+        private final int inset;
 
         RowHolder(@NonNull View itemView) {
             super(itemView);
@@ -205,6 +208,9 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             toggle = itemView.findViewById(R.id.settings_row_switch);
             check = itemView.findViewById(R.id.settings_row_check);
             drag = itemView.findViewById(R.id.settings_row_drag);
+            buttons = new ImageButton[] {itemView.findViewById(R.id.settings_row_button_1),
+                    itemView.findViewById(R.id.settings_row_button_2)};
+            inset = itemView.getPaddingEnd();
         }
 
         @SuppressLint("ClickableViewAccessibility")
@@ -251,6 +257,20 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             check.setEnabled(enabled);
             itemView.setOnClickListener(enabled ? v -> listener.onRowClicked(row) : null);
             itemView.setClickable(enabled);
+
+            for (int i = 0; i < buttons.length; i++) {
+                // Filled from the end: the last button keeps its place when another comes before it.
+                int index = row.endButtons.size() - buttons.length + i;
+                SettingsRow.EndButton button = index >= 0 ? row.endButtons.get(index) : null;
+                buttons[i].setVisibility(button != null ? View.VISIBLE : View.GONE);
+                if (button != null) {
+                    buttons[i].setImageResource(button.icon);
+                    buttons[i].setContentDescription(button.description);
+                    buttons[i].setOnClickListener(v -> button.action.run(v));
+                }
+            }
+            itemView.setPaddingRelative(itemView.getPaddingStart(), itemView.getPaddingTop(),
+                    row.endButtons.isEmpty() ? inset : 0, itemView.getPaddingBottom());
 
             boolean draggable = row.reorder != null && dragger != null;
             drag.setVisibility(draggable ? View.VISIBLE : View.GONE);

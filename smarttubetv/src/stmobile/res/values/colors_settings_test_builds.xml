@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The states of a build on Settings > About > Test builds: darker than the night ones, to read on white. -->
+    <!-- "Downloading… 42%" on Test builds. -->
+    <color name="mobile_settings_test_build_downloading">#C25100</color>
+    <!-- "Downloaded, tap to install" and "Installed now". -->
+    <color name="mobile_settings_test_build_ready">#1B7A33</color>
+    <!-- "Download failed". -->
+    <color name="mobile_settings_test_build_failed">#C62828</color>
+    <!-- A build's sheet: the box over the steps, the steps' numbers, the expected results. -->
+    <color name="mobile_test_build_intro_bg">#FFF0E2</color>
+    <color name="mobile_test_build_intro_text">#7A3600</color>
+    <color name="mobile_test_build_number_bg">#FFE4CC</color>
+    <color name="mobile_test_build_number_text">#9A4000</color>
+    <color name="mobile_test_build_check_bg">#E9F4EB</color>
+    <!-- The sheet's button, the same on both themes. -->
+    <color name="mobile_test_build_button">#FF9B45</color>
+    <color name="mobile_test_build_on_button">#231200</color>
+</resources>

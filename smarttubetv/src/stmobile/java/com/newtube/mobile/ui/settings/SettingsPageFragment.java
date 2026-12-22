@@ -32,6 +32,7 @@ import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.downloads.DownloadFolders;
 import com.newtube.mobile.ui.common.MobileSnackbar;
+import com.newtube.mobile.update.TestBuildDownloadService;
 import com.newtube.mobile.update.TestBuilds;
 
 import java.util.List;
@@ -55,6 +56,8 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
     private RecyclerView mList;
     private TextView mTitle;
     @Nullable private AlertDialog mDialog;
+    /** Settings > About > Test builds only: a build's version and what to test. */
+    @Nullable private TestBuildSheet mTestBuildSheet;
     @Nullable private String mHighlight;
     /**
      * NEWTUBE(import): Android's file picker, for rows that read a file (Backup > Import). The
@@ -236,6 +239,7 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
         if (SettingsPages.TEST_BUILDS.equals(mPageId)) {
             // The list comes from GitHub: fetch it when the page opens, and repaint as it (and a download) moves.
             TestBuilds.setListener(this::rebuild);
+            TestBuildDownloadService.clearFinished(requireContext());
             if (TestBuilds.loadState() != TestBuilds.Load.LOADING) {
                 TestBuilds.load();
             }
@@ -294,6 +298,10 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
             mDialog.dismiss();
             mDialog = null;
         }
+        if (mTestBuildSheet != null) {
+            mTestBuildSheet.dismiss();
+            mTestBuildSheet = null;
+        }
         super.onDestroyView();
     }
 
@@ -302,9 +310,22 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
         if (getContext() == null || mAdapter == null) {
             return;
         }
-        SettingsPages.Page page = SettingsPages.build(requireContext(), mPageId);
+        SettingsPages.Page page = SettingsPages.TEST_BUILDS.equals(mPageId)
+                ? TestBuildPages.testBuilds(requireContext(), this::showTestBuild)
+                : SettingsPages.build(requireContext(), mPageId);
         mTitle.setText(page.title);
         mAdapter.submit(page.rows);
+        if (mTestBuildSheet != null) {
+            mTestBuildSheet.refresh();
+        }
+    }
+
+    private void showTestBuild(TestBuilds.Build build) {
+        if (mTestBuildSheet != null) {
+            mTestBuildSheet.dismiss();
+        }
+        mTestBuildSheet = new TestBuildSheet(requireContext(), build, () -> TestBuildPages.tap(this, build));
+        mTestBuildSheet.show();
     }
 
     /** Opens another page of the tree on top of this one. */

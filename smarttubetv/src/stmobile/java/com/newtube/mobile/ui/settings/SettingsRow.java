@@ -55,6 +55,23 @@ public final class SettingsRow {
         void run(@NonNull SettingsPageFragment page);
     }
 
+    /** An icon button at a row's end. {@code anchor}: the button itself. */
+    public interface EndAction {
+        void run(@NonNull android.view.View anchor);
+    }
+
+    static final class EndButton {
+        @DrawableRes final int icon;
+        final CharSequence description;
+        final EndAction action;
+
+        EndButton(@DrawableRes int icon, CharSequence description, EndAction action) {
+            this.icon = icon;
+            this.description = description;
+            this.action = action;
+        }
+    }
+
     public static final class Option {
         final CharSequence label;
         @Nullable final CharSequence description;
@@ -85,6 +102,8 @@ public final class SettingsRow {
     boolean destructive;
     /** A switch row drawn as a leading checkbox: one of several things to include. */
     boolean checkbox;
+    /** Buttons at the row's end, apart from a tap on the row itself (Test builds: cancel, details). */
+    final List<EndButton> endButtons = new ArrayList<>();
     /** Set: the row has a drag handle and moves among the rows sharing this same callback. */
     @Nullable Consumer<List<Integer>> reorder;
     int reorderId;
@@ -211,6 +230,12 @@ public final class SettingsRow {
     public SettingsRow reorderable(int id, @NonNull Consumer<List<Integer>> onReorder) {
         this.reorderId = id;
         this.reorder = onReorder;
+        return this;
+    }
+
+    /** Adds an icon button at the row's end; the layout has room for two. */
+    public SettingsRow endButton(@DrawableRes int icon, CharSequence description, @NonNull EndAction action) {
+        endButtons.add(new EndButton(icon, description, action));
         return this;
     }
 
