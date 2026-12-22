@@ -104,7 +104,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegme
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SubtitleSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
@@ -7083,7 +7082,7 @@ public class MobilePlaybackActivity extends MobileActivity
     /**
      * Build the {@link Media3SubtitleManager} over the PlayerView's built-in {@link
      * androidx.media3.ui.SubtitleView} and register it as a player listener (media3's cue path),
-     * so the user's stored {@code SubtitleStyle} (from SubtitleSettingsPresenter) actually takes
+     * so the user's stored {@code SubtitleStyle} (picked in CaptionStyleSheet or Settings) actually takes
      * effect. Mirrors PlaybackFragment.createSubtitleManager(). Idempotent.
      */
     private void createSubtitleManager() {
@@ -7906,16 +7905,24 @@ public class MobilePlaybackActivity extends MobileActivity
             content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
         }
 
-        // Caption appearance (style/size/position + the per-channel memory switch): the existing
-        // settings dialog, rendered by MobileAppDialogActivity like the rest of settings.
+        // Caption appearance: style, size, position and the per-channel memory switch.
         content.findViewById(R.id.captions_sheet_style).setOnClickListener(v -> {
             if (mSheetHandingOff != dialog) {
-                SubtitleSettingsPresenter.instance(this).show();
+                showCaptionStyleSheet();
                 handOffSheet(dialog);
             }
         });
 
         showPlayerSheet(dialog);
+    }
+
+    private void showCaptionStyleSheet() {
+        // Out of the way first (they stay put under an open sheet): every change shows live on the
+        // video's own captions.
+        hideControls();
+        showPlayerSheet(CaptionStyleSheet.create(this,
+                mPlayerView != null ? mPlayerView.getSubtitleView() : null,
+                layoutOrientation() == Configuration.ORIENTATION_LANDSCAPE));
     }
 
     /**
