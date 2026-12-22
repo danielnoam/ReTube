@@ -71,6 +71,19 @@
         android:padding="12dp"
         android:src="@drawable/ic_mobile_more_vert"
         android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/mobile_productivity_button"
+        app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
+
+    <!-- Productivity mode switch, left of Cast (MobileBrowseActivity.updateProductivityButton). -->
+    <ImageButton
+        android:id="@+id/mobile_productivity_button"
+        android:layout_width="48dp"
+        android:layout_height="@dimen/mobile_title_bar_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/mobile_productivity_button"
+        android:padding="12dp"
+        android:src="@drawable/ic_settings_productivity"
+        app:tint="@color/mobile_color_on_surface"
         app:layout_constraintEnd_toStartOf="@id/mobile_cast_button"
         app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
 
