@@ -40,6 +40,10 @@ public final class SettingsRow {
     public static final int KIND_CHOICE = 3;
     public static final int KIND_NOTE = 4;
     public static final int KIND_DIVIDER = 5;
+    /** The Changelog page's text ({@link ChangelogPage}): nothing to tap, and not in the settings search. */
+    public static final int KIND_CHANGELOG_VERSION = 6;
+    public static final int KIND_CHANGELOG_SECTION = 7;
+    public static final int KIND_CHANGELOG_ITEM = 8;
 
     /** What a toggle or a choice does after it has been applied. */
     public interface Toggle {
@@ -124,6 +128,12 @@ public final class SettingsRow {
 
     public static SettingsRow note(CharSequence text) {
         SettingsRow row = new SettingsRow(KIND_NOTE);
+        row.title = text;
+        return row;
+    }
+
+    static SettingsRow changelog(int kind, CharSequence text) {
+        SettingsRow row = new SettingsRow(kind);
         row.title = text;
         return row;
     }

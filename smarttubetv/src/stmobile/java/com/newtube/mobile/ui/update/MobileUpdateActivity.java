@@ -35,6 +35,8 @@ import com.liskovsoft.appupdatechecker2.UpdateInfo;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.MobileActivity;
+import com.newtube.mobile.ui.settings.MobileSettingsActivity;
+import com.newtube.mobile.ui.settings.SettingsPages;
 import com.newtube.mobile.update.AppUpdates;
 import com.newtube.mobile.update.UpdateDownloadService;
 
@@ -507,7 +509,15 @@ public class MobileUpdateActivity extends MobileActivity implements AppUpdates.L
         if (!notes.isEmpty()) {
             String version = notes.get(0).versionName;
             mReleaseNotesLink.setVisibility(View.VISIBLE);
-            mReleaseNotesLink.setOnClickListener(v -> openReleasePage(version));
+            // Once installed, the app has the notes itself; before, only the release page does.
+            mReleaseNotesLink.setOnClickListener(v -> {
+                if (mMode == MODE_WHATS_NEW) {
+                    startActivity(MobileSettingsActivity.intent(this, SettingsPages.CHANGELOG));
+                    dismiss();
+                } else {
+                    openReleasePage(version);
+                }
+            });
         } else {
             mReleaseNotesLink.setVisibility(View.GONE);
         }

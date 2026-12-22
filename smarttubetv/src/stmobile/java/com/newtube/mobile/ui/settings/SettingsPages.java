@@ -68,6 +68,7 @@ public final class SettingsPages {
     public static final String DEVELOPER = "developer";
     public static final String ABOUT = "about";
     public static final String TEST_BUILDS = "test_builds";
+    public static final String CHANGELOG = "changelog";
 
     /** A built page: its title and rows. */
     public static final class Page {
@@ -134,6 +135,8 @@ public final class SettingsPages {
                 return about(context);
             case TEST_BUILDS:
                 return TestBuildPages.testBuilds(context);
+            case CHANGELOG:
+                return ChangelogPage.build(context);
             case ROOT:
             default:
                 return root(context);
@@ -291,6 +294,8 @@ public final class SettingsPages {
         rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_test_builds),
                 () -> context.getString(TestBuilds.isTestBuild() ? R.string.mobile_settings_test_builds_back_here
                         : R.string.mobile_settings_test_builds_summary), TEST_BUILDS));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_changelog),
+                () -> context.getString(R.string.mobile_settings_changelog_summary), CHANGELOG));
 
         rows.add(SettingsRow.divider());
         rows.add(SettingsRow.action(context.getString(R.string.diagnostic_log_send),

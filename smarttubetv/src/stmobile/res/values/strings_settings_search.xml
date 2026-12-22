@@ -38,6 +38,7 @@
     <string name="mobile_settings_search_kw_conscrypt">ssl tls certificates security censorship blocked byebyedpi</string>
     <string name="mobile_settings_search_kw_multi_profiles">profiles per account own different</string>
     <string name="mobile_settings_search_kw_updates">update version new release</string>
+    <string name="mobile_settings_search_kw_changelog">what\'s new release notes changes history</string>
     <string name="mobile_settings_search_kw_diagnostic_log">bug report logs debug</string>
     <string name="mobile_settings_search_kw_developer">logs logging logcat debug bug report diagnostics</string>
     <string name="mobile_settings_search_kw_gesture_brightness">gestures brightness</string>

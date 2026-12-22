@@ -19,6 +19,33 @@ import org.gradle.api.tasks.TaskAction
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
+/**
+ * Settings > About > Changelog (ChangelogPage): CHANGELOG.md and CHANGELOG.es.md as they are, and
+ * the notes in changes/ that no release has yet, one after the other, as UNRELEASED.md.
+ */
+abstract class BundleChangelogTask extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getChangelogs()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getNotes()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void bundle() {
+        def folder = new File(outputDir.get().asFile, 'changelog')
+        folder.deleteDir()
+        folder.mkdirs()
+        changelogs.files.each { Files.copy(it.toPath(), new File(folder, it.name).toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        new File(folder, 'UNRELEASED.md').setText(
+                notes.files.sort { it.name }.collect { it.getText('UTF-8') }.join('\n'), 'UTF-8')
+    }
+}
+
 abstract class CopyRenamedApks extends DefaultTask {
     @InputDirectory
     @PathSensitive(PathSensitivity.RELATIVE)
@@ -349,6 +376,14 @@ androidComponents {
             nameTag.set(project.hasProperty('fdroid') ? 'fdroid_' : '')
         }
         variant.artifacts.use(copyTask).wiredWith { it.input }.toListenTo(SingleArtifact.APK.INSTANCE)
+    }
+
+    onVariants(selector().all()) { variant ->
+        def changelogTask = tasks.register("bundle${variant.name.capitalize()}Changelog", BundleChangelogTask) {
+            changelogs.from(rootProject.file('CHANGELOG.md'), rootProject.file('CHANGELOG.es.md'))
+            notes.from(rootProject.fileTree('changes') { include '*.md'; exclude 'README.md' })
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(changelogTask, { it.outputDir })
     }
 
     // Install-time ART profile (see EmbeddedArtProfileTask) for the non-debuggable builds that get

@@ -451,4 +451,11 @@
     <string name="mobile_settings_download_delete_watched">Delete watched videos</string>
     <string name="mobile_settings_download_delete_watched_summary">Deletes a downloaded video from this phone after you watch it and leave it. You get a few seconds to undo. Audio downloads stay.</string>
     <string name="mobile_settings_download_delete_watched_when">When to delete</string>
+
+    <!-- NEWTUBE(changelog): Settings > About > Changelog. -->
+    <string name="mobile_settings_changelog">Changelog</string>
+    <string name="mobile_settings_changelog_summary">What changed in each version</string>
+    <string name="mobile_settings_changelog_installed">You have this</string>
+    <string name="mobile_settings_changelog_unreleased">Not released yet</string>
+    <string name="mobile_settings_changelog_failed">The list of changes didn\'t load.</string>
 </resources>

@@ -108,6 +108,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_conscrypt, R.string.mobile_settings_search_kw_conscrypt},
             {R.string.mobile_settings_multi_profiles, R.string.mobile_settings_search_kw_multi_profiles},
             {R.string.check_for_updates, R.string.mobile_settings_search_kw_updates},
+            {R.string.mobile_settings_changelog, R.string.mobile_settings_search_kw_changelog},
             {R.string.diagnostic_log_send, R.string.mobile_settings_search_kw_diagnostic_log},
             {R.string.mobile_settings_developer, R.string.mobile_settings_search_kw_developer},
             {R.string.mobile_settings_developer_record, R.string.mobile_settings_search_kw_developer},
