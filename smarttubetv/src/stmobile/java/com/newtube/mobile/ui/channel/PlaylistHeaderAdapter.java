@@ -15,6 +15,7 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.ui.playlist.PlaylistMenu;
 
 /**
  * The playlist page header, as a one-item adapter concatenated in front of the video grid.
@@ -190,6 +191,7 @@ class PlaylistHeaderAdapter extends RecyclerView.Adapter<PlaylistHeaderAdapter.H
             mPlayAll.setEnabled(actionsEnabled);
             mShuffle.setEnabled(actionsEnabled);
             mSort.setVisibility(sortable ? View.VISIBLE : View.GONE);
+            mDownload.setVisibility(PlaylistMenu.canDownload(playlist) ? View.VISIBLE : View.GONE);
             mRemoveWatched.setVisibility(watchLater ? View.VISIBLE : View.GONE);
             mDownload.setIconResource(synced ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_download);
             mDownload.setContentDescription(itemView.getContext().getString(synced

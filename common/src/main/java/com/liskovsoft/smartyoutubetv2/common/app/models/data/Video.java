@@ -341,6 +341,25 @@ public final class Video {
         return isRemote && remotePlaylistId != null ? remotePlaylistId : playlistId;
     }
 
+    /**
+     * NEWTUBE(playlist-menu): the id of the playlist this card stands for: its playlist id, or the
+     * one inside the browse id ("VL" + playlist id) - all that search results carry. Null when it
+     * stands for no playlist.
+     */
+    public String getCardPlaylistId() {
+        String id = getPlaylistId();
+        if (id != null && !id.isEmpty()) {
+            return id;
+        }
+        return videoId == null && channelId != null && channelId.startsWith("VL") && channelId.length() > 2
+                ? channelId.substring(2) : null;
+    }
+
+    /** NEWTUBE(playlist-menu): a mix or radio: YouTube makes it up on the spot, so it can't be saved. */
+    public static boolean isMixId(String playlistId) {
+        return playlistId != null && playlistId.startsWith("RD");
+    }
+
     public String getCardImageUrl() {
         return altCardImageUrl != null ? altCardImageUrl : cardImageUrl;
     }
