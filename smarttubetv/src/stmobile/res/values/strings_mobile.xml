@@ -223,6 +223,13 @@
     <string name="mobile_captions_off">Turn off subtitles</string>
     <string name="mobile_captions_empty">No subtitles available for this video</string>
     <string name="mobile_captions_style">Caption style &amp; size</string>
+    <!-- Caption style sheet (CaptionStyleSheet). "System": Android's own caption style, in a very
+         small box. "Position": how far the captions sit from the bottom, a slider's short label. -->
+    <string name="mobile_captions_style_sample" translatable="false">Aa</string>
+    <string name="mobile_captions_style_system">System</string>
+    <string name="mobile_captions_position">Position</string>
+    <!-- Screen readers only: puts a slider back on its default. -->
+    <string name="mobile_captions_reset">Reset to default</string>
     <string name="mobile_captions_on_toast">Subtitles on (%1$s)</string>
     <string name="mobile_captions_off_toast">Subtitles off</string>
 

@@ -79,4 +79,7 @@
     <color name="mobile_player_on_video">#FFFFFF</color>
     <color name="mobile_player_pill">#26FFFFFF</color>
     <color name="mobile_player_cast_active">#4FC3F7</color>
+
+    <!-- Caption style swatches: a stand-in for the video behind the sample, the same in both themes. -->
+    <color name="mobile_caption_swatch">#4F7F96</color>
 </resources>
