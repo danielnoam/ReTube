@@ -33,8 +33,31 @@ jobs:
       - name: Install the NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
 
+      # The Android jars Robolectric runs the tests on: it downloads them itself, outside the Gradle
+      # cache above, and Maven Central sometimes answers 429. See tools/robolectric_jars.sh.
+      - name: Restore the Robolectric jars
+        id: robolectric
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-jars-${{ hashFiles('tools/robolectric_jars.sh') }}
+
+      - name: Check the Robolectric jars, download missing ones
+        run: tools/robolectric_jars.sh
+
+      # Saved before the tests, so a failing test doesn't throw the download away.
+      - name: Save the Robolectric jars
+        if: steps.robolectric.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: ${{ steps.robolectric.outputs.cache-primary-key }}
+
       - name: Unit tests
         run: ./gradlew --no-daemon :common:testDebugUnitTest :smarttubetv:testStmobileDebugUnitTest
+
+      - name: Look for Robolectric jars that aren't cached
+        run: tools/robolectric_jars.sh --check
 
       - name: Upload test reports
         if: failure()
