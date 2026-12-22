@@ -149,6 +149,20 @@ final class AppPages {
         rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_download_subtitles),
                 () -> downloadSubtitlesSummary(context), SettingsPages.DOWNLOAD_SUBTITLES));
 
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_watched)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_download_delete_watched),
+                context.getString(R.string.mobile_settings_download_delete_watched_summary),
+                () -> DownloadPrefs.isDeleteWatchedEnabled(context),
+                on -> DownloadPrefs.setDeleteWatchedEnabled(context, on)));
+        SettingsRow.Choice<Integer> deleteAt = SettingsRow.choice(
+                context.getString(R.string.mobile_settings_download_delete_watched_when));
+        for (int percent : DownloadPrefs.DELETE_WATCHED_PERCENTS) {
+            deleteAt.option(watchedWatchLaterLabel(context, percent), percent);
+        }
+        rows.add(deleteAt.bind(() -> DownloadPrefs.getDeleteWatchedPercent(context),
+                percent -> DownloadPrefs.setDeleteWatchedPercent(context, percent))
+                .enabledWhen(() -> DownloadPrefs.isDeleteWatchedEnabled(context)));
+
         // NEWTUBE(playlist-download): the size above which "Download playlist" asks first, and the
         // playlists kept in sync.
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_download_playlists)));
