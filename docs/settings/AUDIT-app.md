@@ -139,7 +139,7 @@ None of these rows has a side effect beyond the write; each applies on the next 
 | Row | Getter/Setter | Default | Phone reader (file:line) | Verdict | What it does | Notes |
 |---|---|---|---|---|---|---|
 | Hide Mixes | `CONTENT_MIXES` | off | only `YouTubeHelper.filterIfNeeded` (YouTubeHelper.java:114), which only legacy `YouTubeMediaGroup.create` calls (YouTubeMediaGroup.java:300) | DEAD (likely) | (would hide Mix cards) | The phone's feeds are all v2 (BrowseService2, SearchService2, WatchNext v2 `MediaItemMetadataImpl`). Their filter, BMG:11-17, has no mix clause. `YouTubeMediaGroup` is created only on v1 continuations and in `YouTubeMediaItemMetadata`, which nothing constructs. |
-| Remove watched videos from Watch later playlist | `CONTENT_WATCHED_WATCH_LATER` | off | VSC.syncWithPlaylists VSC:702 (after >95 % watched: `removeFromWatchLaterPlaylist`, **a server-side account write**); MGO:33 -> BMG:16 (hides >80 %-watched items when listing WL) | LIVE | Removes a Watch later video from that playlist once you finish it. | It edits the account, not just the view. |
+| Remove watched videos from Watch later (2026-12-21: a choice, not a switch) | `WatchedWatchLater#getThreshold` (own prefs file; the old `CONTENT_WATCHED_WATCH_LATER` became 95 % once and is kept off) | Off | VSC.syncWithPlaylists -> `WatchedWatchLater.onProgressSaved` (past the threshold: account `removeFromWatchLaterPlaylist`, **a server-side account write**, or `LocalWatchLater.remove` signed out; snackbar with Undo) | LIVE | Takes a video off Watch later once you've watched that much of it. | It edits the account. The core's >80 % hide in WL no longer applies, since the flag stays off. "Remove watched videos now" below it clears the ones already there. |
 | Hide watched videos from Home | `CONTENT_WATCHED_HOME` | off | MGO:32 -> BMG:16 | LIVE | Leaves out Home videos you have watched (over 80 %). | Uses YouTube's own watch progress, so it only works signed in. |
 | Hide watched videos from Subscriptions | `CONTENT_WATCHED_SUBSCRIPTIONS` | off | MGO:31 -> BMG:16 | LIVE | Same, for Subscriptions. | Same caveat. |
 | Hide streams from Subscriptions | `CONTENT_STREAMS_SUBSCRIPTIONS` | off | MGO:26 -> BMG:14 | LIVE | Leaves live streams out of Subscriptions. | |
@@ -407,5 +407,5 @@ account-password lock appearing as a section named "Notifications".
 * Enabling "Use separate settings per each account" starts the new profile from empty prefs (no copy), so the
   phone migrations (Share in the card menu, Watch later, caption default) are lost for that profile.
 * "Disable search history" clears the account's YouTube search history server-side on every exit from Search.
-* "Remove watched videos from Watch later playlist" edits the account's Watch later list.
+* "Remove watched videos from Watch later" and "Remove watched videos now" edit the account's Watch later list (the phone's own list when signed out).
 * Settings > Accounts' radio always marks "None" as checked (AccountSettingsPresenter:108).

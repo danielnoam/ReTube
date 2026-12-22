@@ -634,4 +634,21 @@
         <item quantity="one">%1$d video is waiting. Open ReTube to download it.</item>
         <item quantity="other">%1$d videos are waiting. Open ReTube to download them.</item>
     </plurals>
+
+    <!-- NEWTUBE(watched-watch-later): "Remove watched videos now" (Settings and Watch later's page). -->
+    <string name="mobile_watched_watch_later_button">Remove watched videos</string>
+    <string name="mobile_watched_watch_later_checking">Checking Watch later…</string>
+    <string name="mobile_watched_watch_later_none">No watched videos in Watch later</string>
+    <plurals name="mobile_watched_watch_later_confirm">
+        <item quantity="one">Remove %d watched video from Watch later?</item>
+        <item quantity="other">Remove %d watched videos from Watch later?</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_confirm_body">Videos you watched %1$d%% or more.</string>
+    <string name="mobile_watched_watch_later_confirm_body_end">Videos you watched to the end.</string>
+    <string name="mobile_watched_watch_later_remove">Remove</string>
+    <plurals name="mobile_watched_watch_later_removed">
+        <item quantity="one">Removed %d video</item>
+        <item quantity="other">Removed %d videos</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_partial">Removed %1$d of %2$d videos. YouTube refused the rest; try again later.</string>
 </resources>

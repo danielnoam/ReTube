@@ -30,6 +30,40 @@ Checked here: 12 unit tests (`CaptionStyleSheetTest`), the full unit suite, a de
 Robolectric renders (dark, light, 360 dp wide, sideways). **Not checked (no device):** dragging the
 sliders inside the sheet, the double tap by hand, TalkBack, the lift over a real fullscreen video.
 
+## Watch later: choose when watched videos leave it, Undo, and a clean-up (2026-12-21, branch claude/wonderful-bohr-xdybe6, not yet on a device)
+
+Settings › App › Hidden videos had an on/off "Remove watched videos from Watch later" (the core's
+`CONTENT_WATCHED_WATCH_LATER`): past 95 % watched, `VideoStateController.syncWithPlaylists` took the video
+off the account's list, signed in only, with no message, and while it was on the core also hid videos
+watched past 80 % whenever it listed Watch later (`MediaGroupOptions`), so a video vanished from the list
+before it was removed.
+
+- **`WatchedWatchLater` (common/misc)** owns the setting now: a threshold in its own prefs file
+  (`newtube_watched_watch_later`): Off (default), 80 %, 90 %, 95 %, to the end (≥ 99 %). Created in
+  `MobileMainApplication.onCreate`, it turns the old switch into 95 % once and **keeps the core flag off**
+  (also after an old backup brings it back), so the list never hides a watched video. The TV row in
+  `GeneralSettingsPresenter` still writes the flag, but nothing on the phone opens it.
+- **As you watch:** `syncWithPlaylists` calls `onProgressSaved` on every progress save. Signed in it goes
+  through `MediaServiceManager.removeFromWatchLaterPlaylist(video, onRemoved)`, whose callback fires only
+  when the video was in Watch later and YouTube took it out; signed out it removes from `LocalWatchLater`.
+  Either way the snackbar "Removed from Watch later · Undo" (through `BaseMenuPresenter.showConfirmation`,
+  the phone's `MobileSnackbar`). Each video is handled once a session, so the next progress save after an
+  Undo doesn't remove it again. Undo puts the account's video back at YouTube's end of the list, the
+  phone's at the top.
+- **Clean-up:** "Remove watched videos now" (Settings) and a button on Watch later's own page and tab
+  (`WatchedWatchLaterCleanup`, stmobile). It reads the account's list up to 1,000 videos (like
+  `AccountWatchLater`), counts those watched at the threshold (95 % while it's Off) by YouTube's progress
+  or the phone's own (`VideoStateService`), whichever is further, asks, and removes them one at a time
+  250 ms apart, stopping at the first refusal ("Removed N of M").
+- **First test build crashed on every start.** The migration ran from `MobileMainApplication.onCreate`,
+  where `MediaServiceData.instance()` throws: `GlobalPreferences` is created only later, by
+  `SplashPresenter.initGlobalPrefs()`. Unit tests missed it because `MediaServiceData` skips that check
+  under JUnit (`Helpers.isJUnitTest()`). Now it runs from `SplashPresenter.runOnceTasks()` right after
+  `initGlobalPrefs()`, and a read that is still too early writes nothing and retries on the next use
+  (`coreNotReadyYetDoesNotCrashAndMigratesLater`, whose fake throws as the phone does).
+- **Checked:** `WatchedWatchLaterTest` (9) plus the existing Watch later suites; full unit suite green;
+  debug APK builds. Not yet on a phone (no emulator in the session).
+
 ## Default download quality, instant download, generated subtitles for downloads (2026-12-20, branch claude/awesome-darwin-krhviu, not yet on a device)
 
 Settings › Downloads › Default quality was an ordered list of switches: Download started the first
