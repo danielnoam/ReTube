@@ -69,6 +69,12 @@ public final class DownloadItem {
     @Nullable public volatile String subtitleSpec;
     /** The caption tracks saved with the finished file. */
     public volatile List<DownloadSubtitles.Saved> subtitles = Collections.emptyList();
+    /** Make subtitles in this language on the phone when the download saved none; null = don't. */
+    @Nullable public volatile String generateLanguage;
+    /** Where the finished file went, for subtitles written next to it later (MediaStore folder). */
+    @Nullable public volatile String relativePath;
+    /** Same, for a chosen folder: its directory document. */
+    @Nullable public volatile String dirDocument;
     /** Short, user-facing failure reason (already localized) or null. */
     @Nullable public volatile String error;
 
@@ -188,6 +194,9 @@ public final class DownloadItem {
         json.putOpt("playlistId", playlistId);
         json.putOpt("playlistTitle", playlistTitle);
         json.putOpt("batchId", batchId);
+        json.putOpt("generateLanguage", generateLanguage);
+        json.putOpt("relativePath", relativePath);
+        json.putOpt("dirDocument", dirDocument);
         if (!subtitles.isEmpty()) {
             json.put("subtitles", new JSONArray(DownloadSubtitles.toJson(subtitles)));
         }
@@ -215,6 +224,9 @@ public final class DownloadItem {
         item.playlistId = optString(json, "playlistId");
         item.playlistTitle = optString(json, "playlistTitle");
         item.batchId = optString(json, "batchId");
+        item.generateLanguage = optString(json, "generateLanguage");
+        item.relativePath = optString(json, "relativePath");
+        item.dirDocument = optString(json, "dirDocument");
         item.subtitles = DownloadSubtitles.fromJson(json.optJSONArray("subtitles"));
         return item;
     }

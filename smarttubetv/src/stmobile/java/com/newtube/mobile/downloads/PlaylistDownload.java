@@ -41,16 +41,10 @@ public final class PlaylistDownload {
     /** On mobile data, a batch this big (videos or bytes) asks first. */
     private static final int METERED_ASK_VIDEOS = 10;
     private static final long METERED_ASK_BYTES = 1024L * 1024L * 1024L;
-    private static final int DEFAULT_QUALITY = 1080;
 
     @Nullable private static Disposable sFetch;
 
     private PlaylistDownload() {
-    }
-
-    /** True when a card stands for a playlist this can download. */
-    public static boolean canDownload(@Nullable Video card) {
-        return card != null && !card.hasVideo() && PlaylistSource.from(card) != null;
     }
 
     public static void show(Context context, @Nullable Video card) {
@@ -80,7 +74,7 @@ public final class PlaylistDownload {
     /** The playlist id a card stands for (what sync is keyed by), or null. */
     @Nullable
     public static String playlistIdOf(@Nullable Video card) {
-        return card != null ? PlaylistSource.idOf(card) : null;
+        return card != null ? card.getCardPlaylistId() : null;
     }
 
     /**
@@ -170,10 +164,20 @@ public final class PlaylistDownload {
         }
 
         Sheet sheet = new Sheet();
-        sheet.quality = defaultQuality(context);
+        sheet.quality = DownloadPrefs.getDefaultQuality(context);
         sheet.sync = source.canSync() && PlaylistSync.isSynced(context, source.playlistId);
 
         AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+
+        // The default quality is shared with single downloads: its row leads to where it is set.
+        dialog.appendSingleButton(UiOptionItem.from(
+                context.getString(R.string.mobile_download_playlist_default,
+                        qualityLabel(context, DownloadPrefs.getDefaultQuality(context))),
+                context.getString(R.string.mobile_download_playlist_default_desc),
+                option -> {
+                    dialog.closeDialog();
+                    DownloadPicker.openDownloadSettings(context);
+                }));
 
         List<OptionItem> qualities = new ArrayList<>();
         for (int quality : DownloadPrefs.QUALITIES) {
@@ -335,12 +339,6 @@ public final class PlaylistDownload {
         String image = video.getCardImageUrl();
         return image != null && image.startsWith("http") ? image
                 : "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg";
-    }
-
-    /** The first quality of Settings › Downloads › Default quality, else 1080p. */
-    private static int defaultQuality(Context context) {
-        List<Integer> preferred = DownloadPrefs.getPreferredQualities(context);
-        return preferred.isEmpty() ? DEFAULT_QUALITY : preferred.get(0);
     }
 
     static String qualityLabel(Context context, int quality) {

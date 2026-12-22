@@ -2,6 +2,8 @@ package com.newtube.mobile.downloads;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,8 +12,13 @@ import java.util.List;
 public final class DownloadPrefs {
     private static final String PREFS_NAME = "retube_download_prefs";
     private static final String KEY_CUT_SPONSORS = "cut_sponsor_segments";
-    private static final String KEY_QUALITY_ORDER = "quality_order";
-    private static final String KEY_QUALITY_ON = "quality_on";
+    /** The old ordered Default quality list; only read to carry its first pick over. */
+    private static final String KEY_LEGACY_QUALITY_ORDER = "quality_order";
+    private static final String KEY_LEGACY_QUALITY_ON = "quality_on";
+    private static final String KEY_DEFAULT_QUALITY = "default_quality";
+    private static final String KEY_INSTANT = "instant_download";
+    private static final String KEY_SUBTITLE_GENERATE = "subtitle_generate";
+    private static final String KEY_SUBTITLE_GENERATE_LANGUAGE = "subtitle_generate_language";
     private static final String KEY_SUBTITLES = "subtitles";
     private static final String KEY_SUBTITLE_LANGUAGE = "subtitle_language";
     private static final String KEY_SUBTITLE_AUTO = "subtitle_auto";
@@ -26,6 +33,12 @@ public final class DownloadPrefs {
     public static final String SUBTITLES_LIKE_PLAYER = "player";
     /** {@link #getSubtitleLanguage}: every language the creator uploaded. */
     public static final String SUBTITLES_ALL = "all";
+
+    /** {@link #getSubtitleGenerateLanguage}: the language the video seems to be spoken in. */
+    public static final String GENERATE_AUTO = "auto";
+
+    /** {@link #getDefaultQuality} before anything is chosen. */
+    public static final int DEFAULT_QUALITY = 1080;
 
     /** The rows of the default-quality list: video heights, tallest first, then audio only. */
     public static final int[] QUALITIES = {2160, 1440, 1080, 720, 480, 360, 240, 144, DownloadOptions.QUALITY_AUDIO};
@@ -57,7 +70,7 @@ public final class DownloadPrefs {
         return gb <= 0 ? Long.MAX_VALUE : gb * 1024L * 1024L * 1024L;
     }
 
-    /** Save subtitles next to downloaded videos. Off by default. */
+    /** Save subtitles next to downloaded videos. On for fresh installs ({@link #initDefaults}). */
     public static boolean isSubtitlesEnabled(Context context) {
         return prefs(context).getBoolean(KEY_SUBTITLES, false);
     }
@@ -93,10 +106,90 @@ public final class DownloadPrefs {
         prefs(context).edit().putBoolean(KEY_SUBTITLE_TRANSLATE, enabled).apply();
     }
 
-    /** Every quality, in the order the user arranged them (on or off). */
-    public static List<Integer> getQualityOrder(Context context) {
+    /**
+     * The quality Download starts on (Settings > Downloads > Default quality), and the one the
+     * playlist sheet starts on. A video without it gets the next one down ({@link
+     * DownloadOptions#pickAtOrBelow}). Until it is set, the first quality switched on in the old
+     * ordered list, else 1080p.
+     */
+    public static int getDefaultQuality(Context context) {
+        SharedPreferences prefs = prefs(context);
+        int quality = prefs.getInt(KEY_DEFAULT_QUALITY, -1);
+        if (isKnown(quality)) {
+            return quality;
+        }
+        List<Integer> legacy = legacyPreferred(prefs);
+        return legacy.isEmpty() ? DEFAULT_QUALITY : legacy.get(0);
+    }
+
+    public static void setDefaultQuality(Context context, int quality) {
+        prefs(context).edit().putInt(KEY_DEFAULT_QUALITY, quality).apply();
+    }
+
+    /**
+     * Tapping Download starts {@link #getDefaultQuality} without the sheet; holding it still asks.
+     * Until it is set: on when the old ordered list had any quality switched on.
+     */
+    public static boolean isInstantDownload(Context context) {
+        SharedPreferences prefs = prefs(context);
+        if (prefs.contains(KEY_INSTANT)) {
+            return prefs.getBoolean(KEY_INSTANT, false);
+        }
+        return !legacyPreferred(prefs).isEmpty();
+    }
+
+    public static void setInstantDownload(Context context, boolean instant) {
+        prefs(context).edit().putBoolean(KEY_INSTANT, instant).apply();
+    }
+
+    /**
+     * Make subtitles on the phone when a downloaded video has none on YouTube (single downloads,
+     * builds with generated subtitles). Off by default.
+     */
+    public static boolean isSubtitleGenerateEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_SUBTITLE_GENERATE, false);
+    }
+
+    public static void setSubtitleGenerateEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SUBTITLE_GENERATE, enabled).apply();
+    }
+
+    /** {@link #GENERATE_AUTO} or a generated-subtitles language ("en", "he"). */
+    public static String getSubtitleGenerateLanguage(Context context) {
+        return prefs(context).getString(KEY_SUBTITLE_GENERATE_LANGUAGE, GENERATE_AUTO);
+    }
+
+    public static void setSubtitleGenerateLanguage(Context context, String language) {
+        prefs(context).edit().putString(KEY_SUBTITLE_GENERATE_LANGUAGE, language).apply();
+    }
+
+    /**
+     * Called once at startup: a fresh install saves subtitles with downloads by default; an
+     * update keeps what the user had (off unless they turned it on). Stored, so later updates
+     * don't change it.
+     */
+    public static void initDefaults(Context context) {
+        SharedPreferences prefs = prefs(context);
+        if (prefs.contains(KEY_SUBTITLES)) {
+            return;
+        }
+        prefs.edit().putBoolean(KEY_SUBTITLES, isFreshInstall(context)).apply();
+    }
+
+    private static boolean isFreshInstall(Context context) {
+        try {
+            PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            return info.firstInstallTime == info.lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The old Default quality screen's switched-on qualities, in its order (read for migration only). */
+    static List<Integer> legacyPreferred(SharedPreferences prefs) {
+        List<Integer> enabled = parse(prefs.getString(KEY_LEGACY_QUALITY_ON, null));
         List<Integer> order = new ArrayList<>();
-        for (int quality : parse(prefs(context).getString(KEY_QUALITY_ORDER, null))) {
+        for (int quality : parse(prefs.getString(KEY_LEGACY_QUALITY_ORDER, null))) {
             if (isKnown(quality) && !order.contains(quality)) {
                 order.add(quality);
             }
@@ -106,34 +199,8 @@ public final class DownloadPrefs {
                 order.add(quality);
             }
         }
-        return order;
-    }
-
-    public static void setQualityOrder(Context context, List<Integer> order) {
-        prefs(context).edit().putString(KEY_QUALITY_ORDER, join(order)).apply();
-    }
-
-    public static boolean isQualityOn(Context context, int quality) {
-        return parse(prefs(context).getString(KEY_QUALITY_ON, null)).contains(quality);
-    }
-
-    public static void setQualityOn(Context context, int quality, boolean on) {
-        List<Integer> enabled = parse(prefs(context).getString(KEY_QUALITY_ON, null));
-        enabled.remove(Integer.valueOf(quality));
-        if (on) {
-            enabled.add(quality);
-        }
-        prefs(context).edit().putString(KEY_QUALITY_ON, join(enabled)).apply();
-    }
-
-    /**
-     * The qualities Download starts on its own, in order of preference. Empty (the default) means
-     * Download asks every time.
-     */
-    public static List<Integer> getPreferredQualities(Context context) {
-        List<Integer> enabled = parse(prefs(context).getString(KEY_QUALITY_ON, null));
         List<Integer> result = new ArrayList<>();
-        for (int quality : getQualityOrder(context)) {
+        for (int quality : order) {
             if (enabled.contains(quality)) {
                 result.add(quality);
             }
@@ -141,7 +208,7 @@ public final class DownloadPrefs {
         return result;
     }
 
-    private static boolean isKnown(int quality) {
+    static boolean isKnown(int quality) {
         for (int known : QUALITIES) {
             if (known == quality) {
                 return true;
@@ -150,7 +217,7 @@ public final class DownloadPrefs {
         return false;
     }
 
-    private static List<Integer> parse(String value) {
+    static List<Integer> parse(String value) {
         List<Integer> result = new ArrayList<>();
         if (value == null || value.isEmpty()) {
             return result;
@@ -163,17 +230,6 @@ public final class DownloadPrefs {
             }
         }
         return result;
-    }
-
-    private static String join(List<Integer> values) {
-        StringBuilder result = new StringBuilder();
-        for (Integer value : values) {
-            if (result.length() > 0) {
-                result.append(',');
-            }
-            result.append(value);
-        }
-        return result.toString();
     }
 
     private static SharedPreferences prefs(Context context) {

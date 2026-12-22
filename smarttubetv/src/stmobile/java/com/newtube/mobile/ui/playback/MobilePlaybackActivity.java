@@ -104,7 +104,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegme
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SubtitleSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
@@ -112,6 +111,8 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.SubtitleTrack;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
+import com.newtube.mobile.ui.common.MetaSeparator;
+import com.newtube.mobile.ui.playlist.PlaylistMenu;
 import com.newtube.mobile.casting.CastPickerLauncher;
 import com.newtube.mobile.casting.CastSessionManager;
 import com.newtube.mobile.casting.CastTarget;
@@ -368,6 +369,10 @@ public class MobilePlaybackActivity extends MobileActivity
     private RelatedVideoAdapter mQueueAdapter;
     /** NEWTUBE(queue): the queue card's edit button, shown while the card lists the playback queue. */
     @Nullable private View mQueueEdit;
+    /** NEWTUBE(playlist-menu): Download and the menu of the playlist playing; absent on the playback queue. */
+    @Nullable private ImageButton mQueueDownload;
+    @Nullable private ImageButton mQueueMore;
+    @Nullable private Video mQueuePlaylist;
     /** NEWTUBE(queue): the open queue sheet, which follows the video that plays (setVideo). */
     @Nullable private java.lang.ref.WeakReference<QueueSheet> mQueueSheet;
     /** Collapsed by default, like YouTube's queue. Survives video changes within a session. */
@@ -1107,6 +1112,16 @@ public class MobilePlaybackActivity extends MobileActivity
         mQueueList.setAdapter(mQueueAdapter);
         mQueueList.setMaxHeight(Math.round(getResources().getDisplayMetrics().heightPixels * 0.5f));
         mQueueHeader.setOnClickListener(v -> toggleQueueExpanded());
+        mQueueDownload = findViewById(R.id.mobile_watch_queue_download);
+        mQueueMore = findViewById(R.id.mobile_watch_queue_more);
+        if (mQueueDownload != null && mQueueMore != null) {
+            mQueueDownload.setOnClickListener(v -> {
+                if (mQueuePlaylist != null) {
+                    PlaylistMenu.download(this, mQueuePlaylist);
+                }
+            });
+            mQueueMore.setOnClickListener(v -> showQueuePlaylistMenu());
+        }
         mQueueEdit = findViewById(R.id.mobile_watch_queue_edit);
         if (mQueueEdit != null) {
             mQueueEdit.setOnClickListener(v -> openQueueSheet());
@@ -1572,6 +1587,7 @@ public class MobilePlaybackActivity extends MobileActivity
         PlayerTransitionBridge.LaunchSnapshot launch = PlayerTransitionBridge.take();
 
         mIsResumed = true;
+        bindQueuePlaylistButtons(); // the download sheet may have turned "Keep in sync" on or off
         // NEWTUBE(clock): Settings may have turned the fullscreen time on or off meanwhile.
         updateClockVisibility(mTitleView != null && mTitleView.getVisibility() == View.VISIBLE);
         if (mControlsVisible && !isPlayerSheetShown()) {
@@ -7104,7 +7120,7 @@ public class MobilePlaybackActivity extends MobileActivity
     /**
      * Build the {@link Media3SubtitleManager} over the PlayerView's built-in {@link
      * androidx.media3.ui.SubtitleView} and register it as a player listener (media3's cue path),
-     * so the user's stored {@code SubtitleStyle} (from SubtitleSettingsPresenter) actually takes
+     * so the user's stored {@code SubtitleStyle} (picked in CaptionStyleSheet or Settings) actually takes
      * effect. Mirrors PlaybackFragment.createSubtitleManager(). Idempotent.
      */
     private void createSubtitleManager() {
@@ -7927,16 +7943,24 @@ public class MobilePlaybackActivity extends MobileActivity
             content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
         }
 
-        // Caption appearance (style/size/position + the per-channel memory switch): the existing
-        // settings dialog, rendered by MobileAppDialogActivity like the rest of settings.
+        // Caption appearance: style, size, position and the per-channel memory switch.
         content.findViewById(R.id.captions_sheet_style).setOnClickListener(v -> {
             if (mSheetHandingOff != dialog) {
-                SubtitleSettingsPresenter.instance(this).show();
+                showCaptionStyleSheet();
                 handOffSheet(dialog);
             }
         });
 
         showPlayerSheet(dialog);
+    }
+
+    private void showCaptionStyleSheet() {
+        // Out of the way first (they stay put under an open sheet): every change shows live on the
+        // video's own captions.
+        hideControls();
+        showPlayerSheet(CaptionStyleSheet.create(this,
+                mPlayerView != null ? mPlayerView.getSubtitleView() : null,
+                layoutOrientation() == Configuration.ORIENTATION_LANDSCAPE));
     }
 
     /**
@@ -9173,7 +9197,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean isChosenPlaylist(Video video) {
         String playlistId = video != null ? video.getPlaylistId() : null;
 
-        return playlistId != null && !playlistId.startsWith("RD");
+        return playlistId != null && !Video.isMixId(playlistId);
     }
 
     /**
@@ -9222,10 +9246,14 @@ public class MobilePlaybackActivity extends MobileActivity
         if (TextUtils.isEmpty(name) && info != null) {
             name = info.getTitle();
         }
+        mQueuePlaylist = queuePlaylist(queueGroup, name, info);
+        // NEWTUBE(playlist-menu): a playlist's name gets the whole top line - its buttons leave too
+        // little room to put "Playing from" before it.
+        boolean namedPlaylist = mQueuePlaylist != null && !TextUtils.isEmpty(name);
         if (TextUtils.isEmpty(name)) {
             name = getString(R.string.mobile_watch_queue_fallback);
         }
-        mQueueTitle.setText(getString(R.string.mobile_watch_queue_from, name));
+        mQueueTitle.setText(namedPlaylist ? name : getString(R.string.mobile_watch_queue_from, name));
 
         int size = info != null ? info.getSize() : 0;
         int index = info != null ? info.getCurrentIndex() + 1 : 0; // PlaylistInfo index is 0-based
@@ -9235,12 +9263,15 @@ public class MobilePlaybackActivity extends MobileActivity
             index = indexOfQueueVideo(currentId) + 1; // -1 (absent) collapses to 0 = "unknown"
         }
 
-        if (index > 0 && size > 0) {
-            mQueueSubtitle.setText(getString(R.string.mobile_watch_queue_position, index, size));
-            mQueueSubtitle.setVisibility(View.VISIBLE);
-        } else {
-            mQueueSubtitle.setVisibility(View.GONE);
+        String position = index > 0 && size > 0
+                ? getString(R.string.mobile_watch_queue_position, index, size) : null;
+        if (namedPlaylist) {
+            String from = getString(R.string.mobile_watch_queue_from_playlist);
+            position = position != null ? from + MetaSeparator.DOT + position : from;
         }
+        mQueueSubtitle.setText(position);
+        mQueueSubtitle.setVisibility(position != null ? View.VISIBLE : View.GONE);
+        bindQueuePlaylistButtons();
 
         mQueueAdapter.setCurrentVideoId(currentId);
         mQueueAdapter.submitList(new ArrayList<>(mQueueVideos));
@@ -9250,6 +9281,71 @@ public class MobilePlaybackActivity extends MobileActivity
                     ? View.VISIBLE : View.GONE);
         }
         applyQueueExpanded();
+    }
+
+    /**
+     * NEWTUBE(playlist-menu): the playlist the card lists, as a card of its own, or null for the
+     * playback queue. The id is the listed rows' own; the playing video's when they carry none.
+     */
+    @Nullable
+    private Video queuePlaylist(@Nullable VideoGroup group, @Nullable String name, @Nullable PlaylistInfo info) {
+        if (group != null && group.getType() == MediaGroup.TYPE_PLAYBACK_QUEUE) {
+            return null;
+        }
+        String playlistId = null;
+        String cover = null;
+        for (Video row : mQueueVideos) {
+            if (row != null && row.getPlaylistId() != null) {
+                playlistId = row.getPlaylistId();
+                break;
+            }
+        }
+        if (playlistId == null) {
+            playlistId = info != null && info.getPlaylistId() != null ? info.getPlaylistId()
+                    : getVideo() != null ? getVideo().getPlaylistId() : null;
+        }
+        if (playlistId == null) {
+            return null;
+        }
+        for (Video row : mQueueVideos) {
+            if (row != null && row.getCardImageUrl() != null) {
+                cover = row.getCardImageUrl();
+                break;
+            }
+        }
+        Video playlist = new Video();
+        playlist.playlistId = playlistId;
+        playlist.title = !TextUtils.isEmpty(name) ? name : getString(R.string.mobile_watch_queue_from_playlist);
+        playlist.cardImageUrl = cover;
+        playlist.itemType = com.liskovsoft.mediaserviceinterfaces.data.MediaItem.TYPE_PLAYLIST;
+        return playlist;
+    }
+
+    private void bindQueuePlaylistButtons() {
+        if (mQueueDownload == null || mQueueMore == null) {
+            return;
+        }
+        PlaylistMenu.bindDownloadButton(mQueueDownload, mQueuePlaylist);
+        mQueueMore.setVisibility(mQueuePlaylist != null ? View.VISIBLE : View.GONE);
+        if (mQueuePlaylist != null) {
+            mQueueMore.setContentDescription(getString(R.string.mobile_more_options_for, mQueuePlaylist.getTitle()));
+        }
+    }
+
+    private void showQueuePlaylistMenu() {
+        PlaylistMenu.show(this, mQueuePlaylist, PlaylistMenu.Place.PLAYER, new PlaylistMenu.Host() {
+            @Override
+            public void onLeaving() {
+                prepareChannelNavigation();
+            }
+
+            @Override
+            public void onRenamed(String title) {
+                if (!isDestroyed() && mQueuePlaylist != null) {
+                    mQueueTitle.setText(title);
+                }
+            }
+        });
     }
 
     /** Position of {@code videoId} among the queue rows in hand, or -1. */

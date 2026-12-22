@@ -3,6 +3,7 @@
     <string name="subgen_channel_name">Subtítulos generados</string>
     <string name="subgen_notification_title">Generando subtítulos</string>
     <string name="subgen_notification_done">Subtítulos listos</string>
+    <string name="subgen_notification_failed">No se pudieron generar los subtítulos</string>
 
     <string name="subgen_phase_starting">Empezando…</string>
     <string name="subgen_phase_downloading">Descargando el modelo de %1$s</string>

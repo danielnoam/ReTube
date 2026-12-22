@@ -256,6 +256,22 @@ public class ChannelPagesLoadFailureTest {
     // ChannelUploadsPresenter
     // ---------------------------------------------------------------------------------------
 
+    /** NEWTUBE(playlist-menu): without its id the page showed no header, Download or Shuffle. */
+    @Test
+    public void aPlaylistFromSearchIsHandedToThePageWithItsId() {
+        ChannelUploadsPresenter presenter = newUploadsPresenter();
+        Video card = Video.from(mediaItem(null, null, "VLPLabc"));
+
+        presenter.setChannel(card);
+
+        assertEquals("PLabc", presenter.getChannel().getPlaylistId());
+        assertEquals(null, card.getPlaylistId()); // the search list keeps its own card
+
+        Video uploads = Video.from(mediaItem(null, null, "UC9"));
+        presenter.setChannel(uploads);
+        assertTrue(uploads == presenter.getChannel());
+    }
+
     @Test
     public void emptyPlaylistIsNeutralEmptyAndStopsTheSpinner() {
         FakeUploadsView view = uploadsView(true);

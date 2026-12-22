@@ -27,6 +27,149 @@ got back to READY.
   paused, the old path. If the black box shows up that way, record a log (Settings › Other ›
   Developer, player events) to find why the frame doesn't draw.
 
+## Playlist ⋮ menu: save, download and more (2026-12-21, branch claude/fervent-albattani-scq2ld, Trello "Playlist ⋮ menu: save, download and more", tested on a phone 2026-12-22)
+
+One menu for a playlist everywhere it is shown (`ui/playlist/PlaylistMenu`; `rows(kind, place, …)` is
+the whole decision table and is unit-tested). Cards reach it by long press, through the
+`PlaylistMenus` seam in `VideoMenuPresenter.showMenu`; the playlist page, a playlist pinned to You
+(and Watch later) and the player's "Playing from playlist" card have a ⋮ button.
+
+- **Rows.** Play all, Shuffle, Save playlist (**Saved** once saved: tapping removes it), Share, Pin to
+  You. In the player also Open playlist; own playlists get Sort, Rename and Delete instead of Save;
+  phone playlists Rename and Delete; mixes (`RD…`) only Play all, Shuffle and Share. Open channel,
+  Play next and Add to queue are gone from playlist menus on purpose.
+- **Download is a button next to ⋮**, not a row, except on cards, which have no room for one. Mixes
+  have none: there is no fixed list to download.
+- **Watch later's top bar has only Download and ⋮.** Sort and "Remove watched videos" are rows of that
+  menu (`Place.TAB`): as buttons they left the title 16dp on a 360dp phone. Watch later's own page
+  keeps both as header buttons.
+- **Save is not a download.** Signed in it is YouTube's own "save playlist" (`AccountPlaylists`).
+  Signed out, the link is kept on the phone (`SavedPlaylistLinks`), shows in Playlists, and is part of
+  the "copy to your account" offer after signing in (`LocalPlaylistsCopy`).
+- **Removing a saved playlist can delete one.** YouTube's call for it is the same one that deletes a
+  playlist the account made. `AccountPlaylists.unsave` therefore asks again whose it is right before,
+  and refuses unless YouTube says it isn't the account's own; when the owner couldn't be asked
+  (`Kind.LISTED`) the menu offers neither Saved nor Delete. It bypasses `PlaylistServiceWrapper`,
+  which mixes phone-side copies into the account's list. Keep both.
+- **The menu waits for the account** (up to 4 s, then opens without knowing; an answer is reused for
+  60 s and dropped after any change).
+- **Playlist page from search** had only a title: such cards carry no playlist id, so
+  `ChannelUploadsPresenter.setChannel` now fills it in and the header, count and Download appear.
+- **Player card** shows the playlist's name on top and "Playing from playlist • 1 / 17" under it.
+
+Checked: unit tests (`PlaylistMenuTest`, `SavedPlaylistLinksTest` new), and on a phone with the test
+build of PR #55 (before Watch later's Sort and "Remove watched videos" moved into ⋮). On a 320dp-wide
+phone the player card's "1 / 17" is cut off.
+
+## Compact caption style sheet (2026-12-21, branch claude/cool-bohr-vfy8b4, Trello "Compact "Caption style & size" sheet in the player (sliders)", not yet on a device)
+
+The captions sheet's "Caption style & size" opened the TV dialog, with every size (20) and position
+(41) as a row of its own: 69 rows, ~3,900 dp. It is now one sheet of ~270 dp, `CaptionStyleSheet`
+(`sheet_mobile_caption_style.xml`): style swatches, a slider each for size and position, the
+per-channel switch. Held sideways the swatches and switch sit beside the sliders.
+
+- **Same values.** The sliders step through `AppDialogUtil`'s own size and position options, the ones
+  Settings › Captions lists; a stored value off the steps shows as the nearest and is only rewritten
+  when the slider moves. Double tap = default (1.0x, 10%), also an accessibility action.
+- **Live preview.** The window doesn't dim and the controls hide as the sheet opens. Where the sheet
+  covers the video, `SubtitleView` is translated up and the position range is squeezed into what is
+  left above the sheet (`lift`). It is measured before each frame: the sheet's behavior moves it into
+  place **after** its content's layout, so an on-layout measurement lifted captions nothing covered.
+- **Not changed**: Settings › Captions. `SubtitleSettingsPresenter` stays only for the shared TV
+  settings list (`AppDataSourceManager`), which the phone doesn't open.
+
+Checked here: 12 unit tests (`CaptionStyleSheetTest`), the full unit suite, a debug build, and
+Robolectric renders (dark, light, 360 dp wide, sideways). **Not checked (no device):** dragging the
+sliders inside the sheet, the double tap by hand, TalkBack, the lift over a real fullscreen video.
+
+## Watch later: choose when watched videos leave it, Undo, and a clean-up (2026-12-21, branch claude/wonderful-bohr-xdybe6, not yet on a device)
+
+Settings › App › Hidden videos had an on/off "Remove watched videos from Watch later" (the core's
+`CONTENT_WATCHED_WATCH_LATER`): past 95 % watched, `VideoStateController.syncWithPlaylists` took the video
+off the account's list, signed in only, with no message, and while it was on the core also hid videos
+watched past 80 % whenever it listed Watch later (`MediaGroupOptions`), so a video vanished from the list
+before it was removed.
+
+- **`WatchedWatchLater` (common/misc)** owns the setting now: a threshold in its own prefs file
+  (`newtube_watched_watch_later`): Off (default), 80 %, 90 %, 95 %, to the end (≥ 99 %). Created in
+  `MobileMainApplication.onCreate`, it turns the old switch into 95 % once and **keeps the core flag off**
+  (also after an old backup brings it back), so the list never hides a watched video. The TV row in
+  `GeneralSettingsPresenter` still writes the flag, but nothing on the phone opens it.
+- **As you watch:** `syncWithPlaylists` calls `onProgressSaved` on every progress save. Signed in it goes
+  through `MediaServiceManager.removeFromWatchLaterPlaylist(video, onRemoved)`, whose callback fires only
+  when the video was in Watch later and YouTube took it out; signed out it removes from `LocalWatchLater`.
+  Either way the snackbar "Removed from Watch later · Undo" (through `BaseMenuPresenter.showConfirmation`,
+  the phone's `MobileSnackbar`). Each video is handled once a session, so the next progress save after an
+  Undo doesn't remove it again. Undo puts the account's video back at YouTube's end of the list, the
+  phone's at the top.
+- **Clean-up:** "Remove watched videos now" (Settings), a button on Watch later's own page and a ⋮ row on its tab
+  (`WatchedWatchLaterCleanup`, stmobile). It reads the account's list up to 1,000 videos (like
+  `AccountWatchLater`), counts those watched at the threshold (95 % while it's Off) by YouTube's progress
+  or the phone's own (`VideoStateService`), whichever is further, asks, and removes them one at a time
+  250 ms apart, stopping at the first refusal ("Removed N of M").
+- **First test build crashed on every start.** The migration ran from `MobileMainApplication.onCreate`,
+  where `MediaServiceData.instance()` throws: `GlobalPreferences` is created only later, by
+  `SplashPresenter.initGlobalPrefs()`. Unit tests missed it because `MediaServiceData` skips that check
+  under JUnit (`Helpers.isJUnitTest()`). Now it runs from `SplashPresenter.runOnceTasks()` right after
+  `initGlobalPrefs()`, and a read that is still too early writes nothing and retries on the next use
+  (`coreNotReadyYetDoesNotCrashAndMigratesLater`, whose fake throws as the phone does).
+- **Checked:** `WatchedWatchLaterTest` (9) plus the existing Watch later suites; full unit suite green;
+  debug APK builds. Not yet on a phone (no emulator in the session).
+
+## Default download quality, instant download, generated subtitles for downloads (2026-12-20, branch claude/awesome-darwin-krhviu, not yet on a device)
+
+Settings › Downloads › Default quality was an ordered list of switches: Download started the first
+one the video had **exactly**, otherwise it opened the sheet. Now it is **one quality plus "Download
+instantly"**, shared with the playlist sheet.
+
+- **Fallback.** Instant download takes `DownloadOptions.pickAtOrBelow` (the rule playlists already
+  used): the default, else the highest rung below it, else the lowest. The Snackbar says "720p isn't
+  available" when it fell back (`isFallback`), and **Change** cancels the queued item and opens the
+  sheet. With instant off, the sheet marks the default's row "default".
+- **Migration** (`DownloadPrefs.getDefaultQuality` / `isInstantDownload`, read-time, nothing
+  rewritten): the old list's first switched-on quality becomes the default and instant is on if any
+  was on; nothing set = 1080p and the sheet. The old keys stay readable, the reorder UI is gone.
+- **Playlist sheet** starts on the default and has a "Default quality: 720p ›" row that opens
+  Settings › Downloads (`DownloadPicker.openDownloadSettings`).
+- **Saving subtitles with downloads** was off by default; it is now on for **fresh installs**:
+  `DownloadPrefs.initDefaults` (app start) stores `firstInstallTime == lastUpdateTime` once, so an
+  update keeps the old default and later updates change nothing.
+- **Generated subtitles for downloads** (Downloads › Subtitles › "Generate subtitles on the phone",
+  off by default, hidden without `GeneratedCaptionsUi.isEnabled()`): single-video downloads only,
+  when the video has no caption tracks of its own. The picker decides (`Choice.generateLanguage`:
+  setting language, or `SubgenOffer.defaultLanguage` from the spoken-language tag/title, else the
+  phone's) and, when the model isn't on the phone, asks once ("Download and generate subtitles" /
+  "Download without subtitles"); the share-sheet screen never asks, so it only generates with a
+  model already installed. `DownloadItem.generateLanguage`, `relativePath` and `dirDocument` persist.
+  After the file is published, `DownloadSubgen.startIfWanted` queues a `SubgenJobs` job behind the
+  running one (in-memory queue: a restart drops queued jobs); `SubtitleGenService` **reads the audio
+  from the downloaded file** (`AudioDecoder.Source.of(context, uri)`, so SponsorBlock cuts are
+  already in the timing and nothing is refetched), saves the usual private copy, then
+  `DownloadSubgen.attach` writes `<video>.<lang>.srt` next to the file and adds it to the item's
+  subtitles (deleted with the download). A failed download job posts "Couldn't generate subtitles".
+
+Checked here: unit tests (`DownloadPrefsTest` new, `DownloadOptionsTest` updated) and a debug build.
+**Not checked (no device):** the sheets, the Snackbar, decoding a MediaStore/SAF Uri, the sidecar next
+to an existing download, notifications. Test build first.
+
+## Captions start in the language you picked (2026-12-20, branch claude/sleepy-ramanujan-iw7jpd, Trello "Captions in a random language when video starts", not yet on a device)
+
+A new video sometimes started with captions in a language nobody picked. `Media3TrackAdapter.findTrack`
+matched the stored caption pick by track id first, with no language check, and the generated MPD numbers
+its caption adaptation sets in order (`YouTubeMPDBuilder`: `mId++`), so the last video's id was any
+language here. The fallback was a two-way substring test ("en" inside "French"); with no match,
+`setPreferredTextLanguage` let media3 choose by its own rules.
+
+- **`findSubtitleTrack`** (mirrors `findAudioTrack`): the video's own track with the same name, then one
+  in the same language ("English (United Kingdom)" for "English"), preferred even for an auto-generated
+  pick; then the auto track with the same name; then the auto-generated one in that language; a machine
+  translation ("Spanish*", no parenthetical) only for a translation pick. A pick stored as a bare code
+  (casting, remote) matches codes by primary subtag. The id only breaks ties within one name.
+- **No match = captions off for that video**, the pick kept for the next one.
+- **Checked**: 13 unit tests (`Media3TrackAdapterSubtitleTest`, 10 failed before); full unit suite green.
+- **Not changed**: the CC-button toggle (`MobilePlaybackActivity.toggleCaptions`) still finds the last
+  pick with `ExoFormatItem.equals`'s loose comparison; it runs only on a tap.
+
 ## Generated subtitles (2026-12-18, branch claude/determined-darwin-ettamz, Trello "Introduce an option for videos without the ability to generate subtitles from youtube, to generate them with a different model")
 
 When a video has no captions, or none in the language spoken, the captions sheet offers
