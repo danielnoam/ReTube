@@ -30,11 +30,13 @@ import com.newtube.mobile.downloads.PlaylistSync;
 import com.newtube.mobile.ui.browse.CardButtons;
 import com.newtube.mobile.ui.browse.VideoCardAdapter;
 import com.newtube.mobile.ui.browse.WatchLaterTab;
+import com.newtube.mobile.ui.common.WatchedWatchLaterCleanup;
 import com.newtube.mobile.ui.common.FilteredPageTopUp;
 import com.newtube.mobile.ui.common.MobileActivity;
 import com.newtube.mobile.ui.common.ShortsFilter;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobileMiniPlayerController;
+import com.newtube.mobile.ui.playlist.PlaylistMenu;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,6 +87,8 @@ public class MobileChannelUploadsActivity extends MobileActivity
     private TextView mTitleView;
     private ImageButton mBackButton;
     private MaterialButton mPlayAllButton;
+    /** NEWTUBE(playlist-menu): only for a playlist, not for channel uploads. */
+    private ImageButton mMoreButton;
 
     /** Playlist header row (absent for plain channel uploads) - see {@link PlaylistHeaderAdapter}. */
     private PlaylistHeaderAdapter mHeaderAdapter;
@@ -124,6 +128,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
         mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         mPlayAllButton.setOnClickListener(v -> playAll());
+        mMoreButton.setOnClickListener(v -> showPlaylistMenu());
 
         mPresenter = ChannelUploadsPresenter.instance(this);
 
@@ -174,8 +179,13 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
         mHeaderAdapter.setPlaylist(isPlaylist ? opener : null);
         mHeaderAdapter.setSortable(isPlaylist && PlaylistSort.canSort(opener));
+        mHeaderAdapter.setWatchLater(isPlaylist && WatchLaterTab.isWatchLaterPlaylist(opener.getPlaylistId()));
         applySyncState(isPlaylist ? opener : null);
         applyToolbarTitleAlpha();
+        mMoreButton.setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
+        if (isPlaylist && opener.getTitle() != null) {
+            mMoreButton.setContentDescription(getString(R.string.mobile_more_options_for, opener.getTitle()));
+        }
         mAdapter.setWatchLaterList(isPlaylist && WatchLaterTab.isWatchLaterPlaylist(opener.getPlaylistId())
                 ? mWatchLaterList : null);
     }
@@ -239,6 +249,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
         mTitleView = findViewById(R.id.mobile_channel_uploads_title);
         mBackButton = findViewById(R.id.mobile_channel_uploads_back);
         mPlayAllButton = findViewById(R.id.mobile_channel_uploads_play_all);
+        mMoreButton = findViewById(R.id.mobile_channel_uploads_more);
         mSwipe = findViewById(R.id.mobile_channel_uploads_swipe);
         mLoadState = new PageLoadState(findViewById(R.id.mobile_page_load_state), this::retryFirstPage);
     }
@@ -261,6 +272,11 @@ public class MobileChannelUploadsActivity extends MobileActivity
             @Override
             public void onSort() {
                 sort();
+            }
+
+            @Override
+            public void onRemoveWatched() {
+                removeWatched();
             }
 
             @Override
@@ -382,14 +398,52 @@ public class MobileChannelUploadsActivity extends MobileActivity
      */
     private void downloadPlaylist() {
         Video opener = mPresenter != null ? mPresenter.getChannel() : null;
-        if (opener == null) {
-            return;
+        if (opener != null) {
+            PlaylistMenu.download(this, opener);
         }
-        if (PlaylistSync.isSynced(this, PlaylistDownload.playlistIdOf(opener))) {
-            PlaylistDownload.showSynced(this, opener);
-        } else {
-            PlaylistDownload.show(this, opener);
-        }
+    }
+
+    /** NEWTUBE(playlist-menu): the top bar's three dots. */
+    private void showPlaylistMenu() {
+        Video opener = mPresenter != null ? mPresenter.getChannel() : null;
+        PlaylistMenu.show(this, opener, PlaylistMenu.Place.PAGE, new PlaylistMenu.Host() {
+            @Override
+            public boolean play(boolean shuffle) {
+                if (findFirstPlayableVideo() == null) {
+                    return false; // not loaded (yet)
+                }
+                if (shuffle) {
+                    shuffle();
+                } else {
+                    playAll();
+                }
+                return true;
+            }
+
+            @Override
+            public void onSorted() {
+                reloadSorted(opener.getPlaylistId());
+            }
+
+            @Override
+            public void onRenamed(String title) {
+                if (isShowing(opener.getPlaylistId())) {
+                    applyOpenerTitle();
+                }
+            }
+
+            @Override
+            public void onRemoved() {
+                if (isShowing(opener.getPlaylistId())) {
+                    handleBack();
+                }
+            }
+        });
+    }
+
+    private boolean isShowing(String playlistId) {
+        Video current = mPresenter != null ? mPresenter.getChannel() : null;
+        return !isDestroyed() && current != null && playlistId.equals(current.getPlaylistId());
     }
 
     /** The header's sync check, and the page-open check of a synced playlist (at most hourly). */
@@ -411,12 +465,25 @@ public class MobileChannelUploadsActivity extends MobileActivity
         }
 
         String playlistId = opener.getPlaylistId();
-        PlaylistSort.show(this, playlistId, () -> {
+        PlaylistSort.show(this, playlistId, () -> reloadSorted(playlistId));
+    }
+
+    private void reloadSorted(String playlistId) {
+        if (isShowing(playlistId)) {
+            mGrid.scrollToPosition(0);
+            mPresenter.reload(!mVideos.isEmpty());
+        }
+    }
+
+    /** NEWTUBE(watched-watch-later): clears the watched videos, then the list reloads. */
+    private void removeWatched() {
+        Video opener = mPresenter != null ? mPresenter.getChannel() : null;
+        String playlistId = opener != null ? opener.getPlaylistId() : null;
+        WatchedWatchLaterCleanup.start(this, null, () -> {
             Video current = mPresenter != null ? mPresenter.getChannel() : null;
-            if (isDestroyed() || current == null || !playlistId.equals(current.getPlaylistId())) {
+            if (isDestroyed() || current == null || playlistId == null || !playlistId.equals(current.getPlaylistId())) {
                 return;
             }
-            mGrid.scrollToPosition(0);
             mPresenter.reload(!mVideos.isEmpty());
         });
     }

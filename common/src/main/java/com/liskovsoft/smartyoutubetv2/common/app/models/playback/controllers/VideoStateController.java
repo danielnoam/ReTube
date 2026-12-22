@@ -15,10 +15,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.WatchedWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 public class VideoStateController extends BasePlayerController {
     private static final String TAG = VideoStateController.class.getSimpleName();
@@ -750,9 +750,8 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
-        if (getMediaServiceData().isContentHidden(MediaServiceData.CONTENT_WATCHED_WATCH_LATER) && video.percentWatched > 95) { // remove fully watched
-            MediaServiceManager.instance().removeFromWatchLaterPlaylist(video);
-        }
+        // NEWTUBE(watched-watch-later): past the chosen threshold, off the account's or the phone's Watch later
+        WatchedWatchLater.instance(getContext()).onProgressSaved(video);
 
         if (getGeneralData().isHideWatchedFromNotificationsEnabled()) { // remove any watched length
             MediaServiceManager.instance().hideNotification(video);

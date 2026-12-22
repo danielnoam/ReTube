@@ -2,6 +2,44 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.19.0 — 2026-12-22
+
+New since dn-1.18.0-1.
+
+### New
+
+- **A compact caption style sheet in the player.** Caption style & size is one
+  short sheet instead of a list of 69 rows: tap a style, drag **Size** and
+  **Position**, and see the captions change on the video as you do. Double-tap a
+  slider to reset it.
+- **One ⋮ menu for playlists, everywhere**: cards, the playlist page, playlists
+  pinned to You, Watch later and the player's playlist card, with Download as a
+  button next to it. **Save playlist** keeps someone else's playlist in yours
+  (signed out, on this phone), with Undo when you remove it.
+- **Instant downloads.** Pick one default quality and turn on **Download
+  instantly** (Settings › Downloads › Default quality): Download starts right
+  away, at the next quality down if the video doesn't have yours, and **Change**
+  opens the choices. Hold Download to choose first.
+- **Generated subtitles for downloads.** With Settings › Downloads › Subtitles ›
+  "Generate subtitles on the phone" on, a downloaded video that has no captions
+  gets them made on your phone, in English or Hebrew. Not in the F-Droid build.
+- **Choose when watched videos leave Watch later**: Off, 80%, 90%, 95% or at the
+  end (Settings › App › Hidden videos), with Undo, and **Remove watched videos
+  now** to clear the ones already there. It works signed out too.
+
+### Changed
+
+- New installs save a video's captions with its download. Updates keep your
+  setting.
+- Watched videos are no longer hidden from Watch later before they're removed.
+- Playlist menus no longer have Open channel, Play next and Add to queue.
+
+### Fixed
+
+- **Captions start in the language you picked**, not a random one. If the video
+  doesn't have that language, they stay off for that video.
+- **Playlists opened from search** show the full playlist page header.
+
 ## 1.18.0 — 2026-12-18
 
 The first ReTube minor release: new since dn-1.17.1-16.

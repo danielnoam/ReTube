@@ -80,6 +80,19 @@
             app:iconTint="@color/mobile_color_on_inverse_surface"
             tools:visibility="visible" />
 
+        <!-- NEWTUBE(playlist-menu): the playlist's menu (PlaylistMenu); GONE for channel uploads. -->
+        <ImageButton
+            android:id="@+id/mobile_channel_uploads_more"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_player_more"
+            android:padding="12dp"
+            android:src="@drawable/ic_mobile_more_vert"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
     </LinearLayout>
 
     <FrameLayout

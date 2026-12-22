@@ -79,6 +79,15 @@
     <!-- Playlist page header -->
     <string name="mobile_playlist_play_all">Reproducir todo</string>
     <string name="mobile_playlist_shuffle">Aleatorio</string>
+    <string name="mobile_playlist_menu_save">Guardar lista</string>
+    <string name="mobile_playlist_menu_saved">Guardada</string>
+    <string name="mobile_playlist_saved">Guardada en Listas</string>
+    <string name="mobile_playlist_unsaved">Eliminada de Listas</string>
+    <string name="mobile_playlist_save_failed">No se pudo guardar la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_unsave_failed">No se pudo quitar la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_rename_failed">No se pudo cambiar el nombre de la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_delete_failed">No se pudo eliminar la lista. Inténtalo de nuevo.</string>
+    <string name="mobile_playlist_nothing_to_play">No hay nada que reproducir en esta lista</string>
 
     <!-- Watch-page Save action -->
     <string name="mobile_watch_save">Guardar</string>
@@ -96,6 +105,7 @@
     <string name="mobile_watch_offline">Sin conexión</string>
     <string name="mobile_watch_description">Descripción</string>
     <string name="mobile_watch_queue_from">Reproduciendo de %1$s</string>
+    <string name="mobile_watch_queue_from_playlist">Reproduciendo de una lista</string>
     <string name="mobile_watch_queue_fallback">la cola</string>
     <string name="mobile_watch_queue_now_playing">Reproduciendo ahora</string>
     <!-- NEWTUBE(queue): la hoja de la cola. -->
@@ -370,6 +380,15 @@
     <string name="mobile_rating_not_saved">No se ha podido guardar tu valoración. Comprueba la conexión y vuelve a intentarlo.</string>
     <string name="mobile_download_started">Descarga iniciada</string>
     <string name="mobile_download_started_size">Descarga iniciada • %1$s</string>
+    <string name="mobile_download_started_fallback">Descarga iniciada • %1$s (%2$s no está disponible)</string>
+    <string name="mobile_download_change">Cambiar</string>
+    <string name="mobile_download_default">predeterminada</string>
+    <string name="mobile_download_generate_title">Este vídeo no tiene subtítulos. ¿Generarlos en el teléfono después de la descarga?</string>
+    <string name="mobile_download_generate_yes">Descargar y generar subtítulos</string>
+    <string name="mobile_download_generate_yes_desc">%1$s • antes descarga el modelo de voz una sola vez (%2$s)</string>
+    <string name="mobile_download_generate_no">Descargar sin subtítulos</string>
+    <string name="mobile_download_playlist_default">Calidad predeterminada: %1$s</string>
+    <string name="mobile_download_playlist_default_desc">Abre Ajustes › Descargas</string>
     <string name="mobile_download_done">Descargado</string>
     <string name="mobile_download_done_size">Descargado • %1$s</string>
     <string name="mobile_download_already_here">Ya está descargado</string>
@@ -556,4 +575,21 @@
         <item quantity="one">%1$d vídeo en espera. Abre ReTube para descargarlo.</item>
         <item quantity="other">%1$d vídeos en espera. Abre ReTube para descargarlos.</item>
     </plurals>
+
+    <!-- NEWTUBE(watched-watch-later): "Quitar ya los vídeos vistos" (Ajustes y la página de Ver más tarde). -->
+    <string name="mobile_watched_watch_later_button">Quitar vídeos vistos</string>
+    <string name="mobile_watched_watch_later_checking">Revisando Ver más tarde…</string>
+    <string name="mobile_watched_watch_later_none">No hay vídeos vistos en Ver más tarde</string>
+    <plurals name="mobile_watched_watch_later_confirm">
+        <item quantity="one">¿Quitar %d vídeo visto de Ver más tarde?</item>
+        <item quantity="other">¿Quitar %d vídeos vistos de Ver más tarde?</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_confirm_body">Vídeos que has visto un %1$d%% o más.</string>
+    <string name="mobile_watched_watch_later_confirm_body_end">Vídeos que has visto hasta el final.</string>
+    <string name="mobile_watched_watch_later_remove">Quitar</string>
+    <plurals name="mobile_watched_watch_later_removed">
+        <item quantity="one">%d vídeo quitado</item>
+        <item quantity="other">%d vídeos quitados</item>
+    </plurals>
+    <string name="mobile_watched_watch_later_partial">Se han quitado %1$d de %2$d vídeos. YouTube rechazó el resto; inténtalo más tarde.</string>
 </resources>

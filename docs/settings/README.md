@@ -32,7 +32,8 @@ Settings
                                 Thumbnails: Thumbnail picture · Watch later button
     General                     Language · Location · Open the app on · Original titles ·
                                 Search by voice right away
-    Hidden videos               Watched · Upcoming · Live · Remove watched videos from Watch later
+    Hidden videos               Watched · Watch later (remove watched: Off/80/90/95 %/to the end ·
+                                Remove watched videos now) · Upcoming · Live
     History and privacy         Watch history · Clear watch history · Don't keep search history ·
                                 Clear search history
   Player
@@ -44,7 +45,8 @@ Settings
     Captions                    Style · Size · Distance from the bottom · per channel · Android's settings ·
                                 Generated subtitles › (languages on the phone · Wi-Fi only · storage)
   Features
-    Downloads                   Default quality › · Cut SponsorBlock segments · Subtitles › ·
+    Downloads                   Default quality › (Download instantly · one quality) · Cut SponsorBlock segments ·
+                                Subtitles › (… · Generate subtitles on the phone · Generated language) ·
                                 Playlists (Ask before playlists over · Playlists kept in sync ›) · Folders
     SponsorBlock                on/off · what to do per kind of part · Marks on the seek bar › · More
     DeArrow                     Better titles · Better thumbnails

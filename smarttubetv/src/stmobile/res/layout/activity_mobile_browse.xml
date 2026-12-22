@@ -44,20 +44,32 @@
         android:textColor="@color/mobile_color_on_surface"
         android:textSize="22sp"
         android:textStyle="bold"
-        app:layout_constraintEnd_toStartOf="@id/mobile_sort_button"
+        app:layout_constraintEnd_toStartOf="@id/mobile_playlist_download_button"
         app:layout_constraintStart_toEndOf="@id/mobile_title_back"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- NEWTUBE(playlist-sort): YouTube's own orders for the account's Watch later while its tab
-         is on screen (PlaylistSort); GONE on every other section. -->
+    <!-- NEWTUBE(playlist-menu): the playlist on screen (Watch later, one pinned to You): Download, and
+         its menu below; GONE on every other section. -->
     <ImageButton
-        android:id="@+id/mobile_sort_button"
+        android:id="@+id/mobile_playlist_download_button"
         android:layout_width="48dp"
         android:layout_height="@dimen/mobile_title_bar_height"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/mobile_playlist_sort"
+        android:contentDescription="@string/mobile_download_playlist_button"
         android:padding="12dp"
-        android:src="@drawable/ic_mobile_sort"
+        android:src="@drawable/ic_watch_download"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/mobile_playlist_more_button"
+        app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />
+
+    <ImageButton
+        android:id="@+id/mobile_playlist_more_button"
+        android:layout_width="48dp"
+        android:layout_height="@dimen/mobile_title_bar_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/mobile_player_more"
+        android:padding="12dp"
+        android:src="@drawable/ic_mobile_more_vert"
         android:visibility="gone"
         app:layout_constraintEnd_toStartOf="@id/mobile_productivity_button"
         app:layout_constraintTop_toTopOf="@id/mobile_title_bar" />

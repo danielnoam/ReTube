@@ -11,6 +11,7 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SimpleMediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalPlaylists;
+import com.liskovsoft.smartyoutubetv2.common.misc.LocalWatchLater;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import java.io.IOException;
@@ -32,6 +33,8 @@ public final class PlaylistSource {
     /** YouTube's own limit for a playlist; also the most videos one download takes. */
     static final int MAX_VIDEOS = 5000;
     private static final int MAX_PAGES = 250;
+    /** The phone's own Watch later (signed out), as if it were a phone playlist: LocalWatchLater holds it. */
+    public static final String LOCAL_WATCH_LATER = LocalPlaylists.ID_PREFIX + "watch-later";
 
     /** The playlist id, or null when the card only carries a page key (can't be kept in sync). */
     @Nullable public final String playlistId;
@@ -50,7 +53,7 @@ public final class PlaylistSource {
         if (card == null) {
             return null;
         }
-        String id = idOf(card);
+        String id = card.getCardPlaylistId();
         if (id == null && card.mediaItem == null && card.getReloadPageKey() == null) {
             return null;
         }
@@ -61,19 +64,6 @@ public final class PlaylistSource {
     /** A playlist kept in sync, known only by its id. */
     static PlaylistSource stored(String playlistId, String title) {
         return new PlaylistSource(playlistId, title, null);
-    }
-
-    /** The id a playlist card stands for: its playlist id, or the "VL" browse id search results carry. */
-    @Nullable
-    static String idOf(Video card) {
-        String id = card.getPlaylistId();
-        if (id != null && !id.isEmpty()) {
-            return id;
-        }
-        if (card.channelId != null && card.channelId.startsWith("VL") && card.channelId.length() > 2) {
-            return card.channelId.substring(2);
-        }
-        return null;
     }
 
     public boolean isLocal() {
@@ -95,7 +85,7 @@ public final class PlaylistSource {
         Set<String> seen = new HashSet<>();
 
         if (isLocal()) {
-            for (Video video : LocalPlaylists.instance(context).videos(playlistId)) {
+            for (Video video : localVideos(context)) {
                 add(result, seen, video);
             }
             return result;
@@ -125,6 +115,31 @@ public final class PlaylistSource {
             throw new IOException("playlist not loaded");
         }
         return result;
+    }
+
+    /** The playlist's first videos, for Play all and Shuffle: one request. Empty: nothing to play. */
+    @WorkerThread
+    public List<Video> fetchFirstPage(Context context) {
+        List<Video> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        if (isLocal()) {
+            for (Video video : localVideos(context)) {
+                add(result, seen, video);
+            }
+            return result;
+        }
+        MediaGroup group = firstPage(YouTubeServiceManager.instance().getContentService());
+        if (group != null && group.getMediaItems() != null) {
+            for (MediaItem item : group.getMediaItems()) {
+                add(result, seen, Video.from(item));
+            }
+        }
+        return result;
+    }
+
+    private List<Video> localVideos(Context context) {
+        return LOCAL_WATCH_LATER.equals(playlistId) ? LocalWatchLater.instance(context).list()
+                : LocalPlaylists.instance(context).videos(playlistId);
     }
 
     /** The first page, asked the way the playlist page asks (ChannelUploadsPresenter.obtainUploadsObservable). */

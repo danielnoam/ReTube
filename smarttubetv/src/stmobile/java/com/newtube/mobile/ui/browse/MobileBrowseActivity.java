@@ -61,6 +61,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarServi
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalPlaylists;
 import com.liskovsoft.smartyoutubetv2.common.misc.LocalWatchLater;
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
+import com.newtube.mobile.ui.playlist.PlaylistMenu;
 import com.newtube.mobile.stats.StatsConsent;
 import com.newtube.mobile.downloads.DownloadItem;
 import com.newtube.mobile.downloads.DownloadMenu;
@@ -158,8 +159,8 @@ public class MobileBrowseActivity extends MobileActivity
     private ImageButton mProductivityButton;
     /** Productivity mode as this screen last drew its lists; a change elsewhere reloads them. */
     private boolean mProductivityShown;
-    /** NEWTUBE(playlist-sort): top-bar Sort, only while the account's Watch later is on screen. */
-    private ImageButton mSortButton;
+    private ImageButton mPlaylistDownloadButton;
+    private ImageButton mPlaylistMoreButton;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -307,8 +308,15 @@ public class MobileBrowseActivity extends MobileActivity
         mSearchButton = findViewById(R.id.mobile_search_button);
         mCastButton = findViewById(R.id.mobile_cast_button);
         mProductivityButton = findViewById(R.id.mobile_productivity_button);
-        mSortButton = findViewById(R.id.mobile_sort_button);
-        mSortButton.setOnClickListener(v -> sortWatchLater());
+        mPlaylistDownloadButton = findViewById(R.id.mobile_playlist_download_button);
+        mPlaylistDownloadButton.setOnClickListener(v -> {
+            Video playlist = shownPlaylist();
+            if (playlist != null) {
+                PlaylistMenu.download(this, playlist);
+            }
+        });
+        mPlaylistMoreButton = findViewById(R.id.mobile_playlist_more_button);
+        mPlaylistMoreButton.setOnClickListener(v -> showPlaylistMenu());
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         mMiniPlayerBar = findViewById(R.id.mobile_mini_player);
@@ -1092,7 +1100,7 @@ public class MobileBrowseActivity extends MobileActivity
         boolean subScreen = mSectionFromYou && !mYouShowing
                 && mBottomNav.getMenu().findItem(toMenuItemId(mCurrentSectionId)) == null;
         mTopBar.show(subScreen, getCurrentSectionTitle());
-        syncSortButton();
+        syncPlaylistButtons();
     }
 
     /**
@@ -1512,47 +1520,77 @@ public class MobileBrowseActivity extends MobileActivity
         mAdapter.setChannelAvatars(showsChannelAvatars(mCurrentSectionId) ? this::onChannelAvatarClicked : null);
         mAdapter.setCardButtons(showsChannelAvatars(mCurrentSectionId));
         mAdapter.setWatchLaterList(isWatchLaterShowing() ? mWatchLaterList : null);
-        syncSortButton();
+        syncPlaylistButtons();
     }
 
     /**
-     * NEWTUBE(playlist-sort): the account's Watch later playlist id while its section is on screen,
-     * else null. The phone's own Watch later (signed out) has no YouTube order to set.
+     * NEWTUBE(playlist-menu): the playlist whose videos are on screen - Watch later (the phone's own
+     * one too), or one pinned to You - else null.
      */
-    private String sortablePlaylistId() {
+    @Nullable
+    private Video shownPlaylist() {
         if (mYouShowing) {
             return null;
         }
         for (BrowseSection section : mSections) {
-            if (section.getId() == mCurrentSectionId) {
-                Object data = section.getData();
-                String playlistId = data instanceof Video && WatchLaterTab.isWatchLaterSection(section)
-                        ? ((Video) data).playlistId : null;
-                return com.newtube.mobile.ui.channel.PlaylistSort.canSort(playlistId) ? playlistId : null;
+            if (section.getId() != mCurrentSectionId) {
+                continue;
             }
+            if (section.getId() == LocalWatchLater.SECTION_ID) {
+                Video watchLater = new Video();
+                watchLater.playlistId = com.newtube.mobile.downloads.PlaylistSource.LOCAL_WATCH_LATER;
+                watchLater.title = getString(R.string.header_watch_later);
+                return watchLater;
+            }
+            Object data = section.getData();
+            return data instanceof Video && ((Video) data).getCardPlaylistId() != null ? (Video) data : null;
         }
         return null;
     }
 
-    private void syncSortButton() {
-        if (mSortButton != null) {
-            mSortButton.setVisibility(sortablePlaylistId() != null ? View.VISIBLE : View.GONE);
+    private void syncPlaylistButtons() {
+        if (mPlaylistMoreButton == null) {
+            return;
+        }
+        Video playlist = shownPlaylist();
+        PlaylistMenu.bindDownloadButton(mPlaylistDownloadButton, playlist);
+        mPlaylistMoreButton.setVisibility(playlist != null ? View.VISIBLE : View.GONE);
+        if (playlist != null) {
+            mPlaylistMoreButton.setContentDescription(
+                    getString(R.string.mobile_more_options_for, playlist.getTitle()));
         }
     }
 
-    private void sortWatchLater() {
-        String playlistId = sortablePlaylistId();
-        if (playlistId == null) {
+    private void showPlaylistMenu() {
+        int sectionId = mCurrentSectionId;
+        PlaylistMenu.show(this, shownPlaylist(), PlaylistMenu.Place.TAB, new PlaylistMenu.Host() {
+            @Override
+            public void onSorted() {
+                reloadSection(sectionId);
+            }
+
+            @Override
+            public void onRemoveWatched() {
+                com.newtube.mobile.ui.common.WatchedWatchLaterCleanup.start(
+                        MobileBrowseActivity.this, null, () -> reloadSection(sectionId));
+            }
+
+            @Override
+            public void onUnpinned() {
+                // Its section is gone; You is where it was opened from.
+                if (!isDestroyed() && !mYouShowing && mCurrentSectionId == sectionId) {
+                    showYouPanel();
+                }
+            }
+        });
+    }
+
+    private void reloadSection(int sectionId) {
+        if (isDestroyed() || mPresenter == null || mCurrentSectionId != sectionId) {
             return;
         }
-        int sectionId = mCurrentSectionId;
-        com.newtube.mobile.ui.channel.PlaylistSort.show(this, playlistId, () -> {
-            if (isDestroyed() || mPresenter == null || mCurrentSectionId != sectionId) {
-                return;
-            }
-            mContentSwipe.setRefreshing(true);
-            mPresenter.refresh(false);
-        });
+        mContentSwipe.setRefreshing(true);
+        mPresenter.refresh(false);
     }
 
     private boolean isWatchLaterShowing() {
@@ -1978,6 +2016,7 @@ public class MobileBrowseActivity extends MobileActivity
             mPresenter.onViewResumed();
         }
         mAdapter.syncCardButtons(this);
+        syncPlaylistButtons(); // the download sheet may have turned "Keep in sync" on or off
         // NEWTUBE(watch-later-marks): which feed videos are already in the account's Watch later;
         // a no-op while the last read is under 15 minutes old.
         MediaServiceManager.instance().refreshAccountWatchLater();

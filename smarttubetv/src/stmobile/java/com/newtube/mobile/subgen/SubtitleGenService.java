@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -22,6 +23,7 @@ import androidx.core.content.ContextCompat;
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.downloads.DownloadSubgen;
 import com.newtube.mobile.downloads.TranscriptionAudio;
 import com.newtube.mobile.player.MediaHttpClient;
 
@@ -36,7 +38,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Runs the current {@link SubgenJobs.Job} in the foreground: downloads whatever the language
  * still needs (engine, VAD, model; each file pinned and checked by {@link SecureDownloader}),
- * fetches the video's audio, transcribes it on the phone and saves the subtitles. Same shape as
+ * fetches the video's audio (or reads it from a finished download), transcribes it on the phone
+ * and saves the subtitles; a download's job also writes them next to the downloaded file, and the
+ * next queued download job follows. Same shape as
  * {@code MobileDownloadService}: a progress notification with Cancel and a partial wake lock.
  *
  * <p>The audio is deleted when the job ends, whatever the outcome. Nothing but the pinned files
@@ -97,9 +101,18 @@ public final class SubtitleGenService extends Service {
         File audio = new File(SttStorage.workDir(this), SubgenJobs.safe(job.videoId) + ".m4a");
         try {
             download(job);
-            fetchAudio(job, audio);
-            transcribe(job, audio);
+            AudioDecoder.Source source;
+            if (job.localUri != null) {
+                source = AudioDecoder.Source.of(this, Uri.parse(job.localUri));
+            } else {
+                fetchAudio(job, audio);
+                source = AudioDecoder.Source.of(audio);
+            }
+            transcribe(job, source);
             SubgenJobs.save(this, job.videoId, job.model.language, job.cues(), false);
+            if (job.downloadItemId != null) {
+                DownloadSubgen.attach(this, job.downloadItemId, job.model.language, SubCue.toSrt(job.cues()));
+            }
             job.phase = SubgenJobs.Phase.DONE;
             job.progress = 1;
             job.remainingMs = 0;
@@ -125,10 +138,23 @@ public final class SubtitleGenService extends Service {
             SttStorage.deleteTree(SttStorage.workDir(this));
             SubgenJobs.notifyChanged();
             NetPath.log("subgen end video=" + job.videoId + " lang=" + job.model.language
-                    + " phase=" + job.phase + " cues=" + job.cueCount());
-            mRunning = false;
-            releaseWakeLock();
-            stopSelfCleanly();
+                    + " phase=" + job.phase + " cues=" + job.cueCount()
+                    + (job.downloadItemId != null ? " download=1" : ""));
+            if (job.downloadItemId != null && job.phase == SubgenJobs.Phase.FAILED) {
+                postFailedNotification(job);
+            }
+            SubgenJobs.Job next = SubgenJobs.takeNext();
+            if (next != null) {
+                SubgenJobs.notifyChanged();
+                if (mNotifications != null) {
+                    mNotifications.notify(NOTIFICATION_ID, buildProgressNotification(next));
+                }
+                mWorker.execute(() -> run(next));
+            } else {
+                mRunning = false;
+                releaseWakeLock();
+                stopSelfCleanly();
+            }
         }
     }
 
@@ -186,7 +212,7 @@ public final class SubtitleGenService extends Service {
         });
     }
 
-    private void transcribe(SubgenJobs.Job job, File audio) throws IOException {
+    private void transcribe(SubgenJobs.Job job, AudioDecoder.Source audio) throws IOException {
         job.phase = SubgenJobs.Phase.TRANSCRIBING;
         job.progress = 0;
         SubgenJobs.notifyChanged();
@@ -323,6 +349,9 @@ public final class SubtitleGenService extends Service {
             return builder.setProgress(0, 0, true).build();
         }
         builder.setContentText(SubgenText.phase(this, job));
+        if (!job.title.isEmpty()) {
+            builder.setSubText(job.title);
+        }
         if (job.progress >= 0) {
             builder.setProgress(1000, Math.round(job.progress * 1000), false);
         } else {
@@ -340,6 +369,22 @@ public final class SubtitleGenService extends Service {
                 .setSmallIcon(R.drawable.ic_player_cc)
                 .setContentTitle(getString(R.string.subgen_notification_done))
                 .setContentText(job.title)
+                .setAutoCancel(true)
+                .setSilent(true)
+                .build());
+    }
+
+    /** A download's job runs unwatched, so its failure is said in a notification. */
+    private void postFailedNotification(SubgenJobs.Job job) {
+        if (mNotifications == null) {
+            return;
+        }
+        mNotifications.notify(DONE_NOTIFICATION_ID, new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_player_cc)
+                .setContentTitle(getString(R.string.subgen_notification_failed))
+                .setContentText(job.title)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(job.title + "\n"
+                        + (job.error != null ? job.error : getString(R.string.subgen_error_generic))))
                 .setAutoCancel(true)
                 .setSilent(true)
                 .build());
