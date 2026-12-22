@@ -1216,6 +1216,34 @@
                             android:src="@drawable/ic_queue_drag"
                             android:visibility="gone" />
 
+                        <!-- NEWTUBE(playlist-menu): the playlist playing: Download and its menu
+                             (PlaylistMenu). Not on the playback queue, which has the button above. -->
+                        <ImageButton
+                            android:id="@+id/mobile_watch_queue_download"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="-6dp"
+                            android:layout_marginBottom="-6dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/mobile_download_playlist_button"
+                            android:padding="12dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_watch_download"
+                            android:visibility="gone" />
+
+                        <ImageButton
+                            android:id="@+id/mobile_watch_queue_more"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="-6dp"
+                            android:layout_marginBottom="-6dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/mobile_player_more"
+                            android:padding="12dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_mobile_more_vert"
+                            android:visibility="gone" />
+
                         <ImageView
                             android:id="@+id/mobile_watch_queue_chevron"
                             android:layout_width="24dp"

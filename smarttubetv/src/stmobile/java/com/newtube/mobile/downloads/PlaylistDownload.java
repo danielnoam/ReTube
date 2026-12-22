@@ -47,11 +47,6 @@ public final class PlaylistDownload {
     private PlaylistDownload() {
     }
 
-    /** True when a card stands for a playlist this can download. */
-    public static boolean canDownload(@Nullable Video card) {
-        return card != null && !card.hasVideo() && PlaylistSource.from(card) != null;
-    }
-
     public static void show(Context context, @Nullable Video card) {
         PlaylistSource source = PlaylistSource.from(card);
         if (context == null || source == null) {
@@ -79,7 +74,7 @@ public final class PlaylistDownload {
     /** The playlist id a card stands for (what sync is keyed by), or null. */
     @Nullable
     public static String playlistIdOf(@Nullable Video card) {
-        return card != null ? PlaylistSource.idOf(card) : null;
+        return card != null ? card.getCardPlaylistId() : null;
     }
 
     /**

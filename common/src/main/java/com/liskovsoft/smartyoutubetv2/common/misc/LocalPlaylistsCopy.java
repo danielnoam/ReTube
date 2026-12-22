@@ -34,8 +34,8 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /**
- * NEWTUBE(playlists): copies the phone's playlists ({@link LocalPlaylists}) and Watch later
- * ({@link LocalWatchLater}) to the signed-in account, when the user says yes to the offer the phone
+ * NEWTUBE(playlists): copies the phone's playlists ({@link LocalPlaylists}), the links it saved
+ * ({@link SavedPlaylistLinks}) and Watch later ({@link LocalWatchLater}) to the signed-in account, when the user says yes to the offer the phone
  * makes after signing in. Nothing on the phone is removed: signing out again shows it all as before.
  *
  * <p>Only what this account hasn't been given yet is copied ({@link Copied}, kept per account): a
@@ -126,6 +126,11 @@ public final class LocalPlaylistsCopy {
                 videos += notCopied(copied, playlist.id, store.videos(playlist.id)).size();
             }
         }
+        for (Video link : SavedPlaylistLinks.instance(context).cards()) {
+            if (!copied.hasPlaylist(link.playlistId)) {
+                playlists++;
+            }
+        }
         videos += notCopied(copied, WATCH_LATER, LocalWatchLater.instance(context).oldestFirst()).size();
         return new int[] {playlists, videos};
     }
@@ -170,9 +175,10 @@ public final class LocalPlaylistsCopy {
         prefs(context).edit().putLong(KEY_SETTLED + accountKey, saves).apply();
     }
 
-    /** Every save on the phone so far, Watch later and playlists: it only grows. */
+    /** Every save on the phone so far, Watch later, playlists and saved links: it only grows. */
     private static long saves(@NonNull Context context) {
-        return LocalPlaylists.instance(context).saves() + LocalWatchLater.instance(context).saves();
+        return LocalPlaylists.instance(context).saves() + LocalWatchLater.instance(context).saves()
+                + SavedPlaylistLinks.instance(context).saves();
     }
 
     private static SharedPreferences prefs(@NonNull Context context) {
@@ -247,8 +253,30 @@ public final class LocalPlaylistsCopy {
                     steps.add(addToCopied(service, playlist, videos, copied, outcome));
                 }
             }
+            List<Video> links = SavedPlaylistLinks.instance(app).cards();
+            for (int i = links.size() - 1; i >= 0; i--) {
+                if (!copied.hasPlaylist(links.get(i).playlistId)) {
+                    steps.add(saveLink(service, links.get(i), copied, outcome));
+                }
+            }
             return Completable.concat(steps);
         });
+    }
+
+    /** NEWTUBE(playlist-menu): someone's playlist saved on the phone: saved to the account, as its Save does. */
+    private static Completable saveLink(MediaItemService service, Video link, Copied copied, Outcome outcome) {
+        return service.savePlaylistObserve(link.playlistId)
+                .ignoreElements()
+                .doOnComplete(() -> {
+                    outcome.playlists.incrementAndGet();
+                    copied.putPlaylist(link.playlistId, link.playlistId);
+                    copied.save();
+                })
+                .onErrorComplete(error -> {
+                    Log.e(TAG, "Save %s: %s", link.title, error.getMessage());
+                    outcome.failedPlaylists.incrementAndGet();
+                    return true;
+                });
     }
 
     /**
@@ -409,8 +437,7 @@ public final class LocalPlaylistsCopy {
      * with those alone, each "holding" what it was last told to add. YouTube's own answer starts with
      * Watch later; that list starts with the playlist touched last.
      */
-    @VisibleForTesting
-    static boolean answered(@Nullable List<PlaylistInfo> infos) {
+    public static boolean answered(@Nullable List<PlaylistInfo> infos) {
         return infos != null && !infos.isEmpty() && infos.get(0) != null
                 && YOUTUBE_WATCH_LATER.equals(infos.get(0).getPlaylistId());
     }

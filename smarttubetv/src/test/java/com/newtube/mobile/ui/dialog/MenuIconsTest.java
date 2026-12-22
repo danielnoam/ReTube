@@ -52,6 +52,20 @@ public class MenuIconsTest {
         assertEquals("keys without an icon in MenuIcons", "[]", missing.toString());
     }
 
+    /** NEWTUBE(playlist-menu): PlaylistMenu's rows: add(dialog, "key", ...). */
+    @Test
+    public void everyPlaylistMenuRowHasAnIcon() throws IOException {
+        File file = new File("src/stmobile/java/com/newtube/mobile/ui/playlist/PlaylistMenu.java");
+        String source = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        Matcher matcher = Pattern.compile("add\\(dialog, \"([a-z_]+)\"").matcher(source);
+        int rows = 0;
+        while (matcher.find()) {
+            rows++;
+            assertTrue(matcher.group(1), MenuIcons.forKey(matcher.group(1)) != 0);
+        }
+        assertEquals(12, rows);
+    }
+
     @Test
     public void noKeyMeansNoIcon() {
         assertEquals(0, MenuIcons.forKey(null));
