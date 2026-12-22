@@ -2,6 +2,30 @@
 
 All notable user-facing changes to NewTube, the phone app built on SmartTube.
 
+## 1.20.0 — 2026-12-22
+
+New since dn-1.19.0-1. All of it is in Settings › About › **Test builds**, where
+you can try a change before it's released.
+
+### New
+
+- **See what to test.** The arrow on a build opens a sheet with its version and
+  the steps to try. Tick each expected result once you've seen it: your ticks
+  stay on your phone, for that build only.
+- **Cancel a download**, with the X on the build, in its sheet or in the
+  notification.
+
+### Changed
+
+- **Downloads carry on when you leave the app**, with a notification that shows
+  the progress and says when the build is ready to install.
+- Each build shows its size, and its progress in orange.
+
+### Fixed
+
+- The list of builds no longer disappears while one downloads.
+- A finished download is still ready to install after Android closes the app.
+
 ## 1.19.0 — 2026-12-22
 
 New since dn-1.18.0-1.
