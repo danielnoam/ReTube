@@ -101,3 +101,27 @@ jobs:
           notes="Built from ${GITHUB_SHA::8}. $signing Pick the arm64-v8a APK for a modern phone, or universal if unsure."
           gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ReTube $TAG" --notes "$notes"
+
+  # The new release has a higher versionCode than every test build, so Android would refuse them on
+  # an updated phone. Done here because a release published with the workflow token starts no workflow.
+  test-builds:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEY != '' }}
+    steps:
+      - name: Check out
+        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rebuild the test builds
+        if: ${{ env.HAS_SIGNING_KEY == 'true' }}   # without the key there are no test builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/rebuild-test-builds.sh

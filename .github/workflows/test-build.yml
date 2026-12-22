@@ -3,8 +3,9 @@ name: Test build
 # Builds a branch's signed release APK and puts it on the pre-release test-<branch> (see
 # docs/releases/TEST-BUILDS.md). A push builds only when the branch's open pull request has the
 # label test or test-android, or "manual testing" in its title; a run by hand always builds.
-# The APK gets the latest dn-* release's revision as its forkRevision, so it has the same
-# versionCode as that release: it installs over it, and the release installs back over it.
+# The APK gets the latest dn-* release's version and revision, so it has the same versionCode as
+# that release: it installs over it, and the release installs back over it. A new release makes the
+# existing test builds too old to install, so fork-release.yml runs this again for each of them.
 on:
   push:
     branches-ignore: [main]
@@ -67,7 +68,13 @@ jobs:
           TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
           [[ "$TAG" =~ ^dn-[0-9]+\.[0-9]+\.[0-9]+-([1-9][0-9]?)$ ]] || { echo "::error::Latest release $TAG is not a dn-<x.y.z>-<N> tag"; exit 1; }
           echo "n=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "pr=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')" >> "$GITHUB_OUTPUT"
+
+      - name: Use the release's version
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: bash tools/match-release-version.sh "$TAG"
 
       - name: Set up JDK 21
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
