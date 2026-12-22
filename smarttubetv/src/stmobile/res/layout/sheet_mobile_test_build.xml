@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A test build's details (TestBuildSheet): its version, what to test, and its download. Only the
+     middle scrolls, so the button stays on screen. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_mobile_sheet"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/bg_mobile_sheet_handle" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="4dp">
+
+            <TextView
+                android:id="@+id/test_build_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="19sp"
+                tools:targetApi="p" />
+
+            <TextView
+                android:id="@+id/test_build_version"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textIsSelectable="true"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/test_build_intro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/mobile_test_build_intro_bg"
+                android:drawablePadding="10dp"
+                android:drawableStart="@drawable/ic_channel_about_info"
+                android:drawableTint="@color/mobile_test_build_intro_text"
+                android:gravity="center_vertical"
+                android:lineSpacingMultiplier="1.1"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp"
+                android:textColor="@color/mobile_test_build_intro_text"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/test_build_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:paddingBottom="8dp"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="@dimen/mobile_settings_row_summary_size" />
+
+            <!-- A pull request without steps to tick: what it says, as it says it. -->
+            <TextView
+                android:id="@+id/test_build_what"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.15"
+                android:paddingBottom="20dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textIsSelectable="true"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/test_build_steps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/test_build_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/mobile_color_divider" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/test_build_button"
+            style="@style/Widget.NewTube.Button.Pill"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginVertical="8dp"
+            android:textColor="@color/mobile_test_build_button_text"
+            android:textSize="15sp"
+            app:backgroundTint="@color/mobile_test_build_button_bg"
+            app:cornerRadius="14dp"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="@color/mobile_test_build_button_text"
+            app:rippleColor="?attr/colorControlHighlight" />
+
+    </LinearLayout>
+
+</LinearLayout>

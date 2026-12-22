@@ -7,4 +7,10 @@
     <color name="mobile_settings_test_build_ready">#66BB6A</color>
     <!-- "Download failed". -->
     <color name="mobile_settings_test_build_failed">#FF7B72</color>
+    <!-- A build's sheet: the box over the steps, the steps' numbers, the expected results. -->
+    <color name="mobile_test_build_intro_bg">#33271B</color>
+    <color name="mobile_test_build_intro_text">#FFD2A6</color>
+    <color name="mobile_test_build_number_bg">#3A2A1A</color>
+    <color name="mobile_test_build_number_text">#FFAD66</color>
+    <color name="mobile_test_build_check_bg">#272B27</color>
 </resources>

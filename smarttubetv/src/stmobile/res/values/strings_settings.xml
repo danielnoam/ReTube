@@ -386,8 +386,11 @@
     <string name="mobile_settings_test_build_cancel">Cancel the download</string>
     <string name="mobile_settings_test_build_busy">Another build is downloading</string>
     <string name="mobile_settings_test_build_details">Version and what to test</string>
-    <string name="mobile_settings_test_build_details_close">Close</string>
-    <string name="mobile_settings_test_build_version">Version</string>
+    <string name="mobile_settings_test_build_sheet_download">Download</string>
+    <string name="mobile_settings_test_build_sheet_download_size">Download · %1$s</string>
+    <string name="mobile_settings_test_build_sheet_cancel">Cancel download · %1$d%%</string>
+    <string name="mobile_settings_test_build_sheet_install">Install</string>
+    <string name="mobile_settings_test_build_sheet_retry">Download failed, try again</string>
     <string name="mobile_settings_test_build_what">What to test</string>
     <string name="mobile_settings_test_build_what_loading">Reading the pull request…</string>
     <string name="mobile_settings_test_build_what_failed">Couldn\'t reach GitHub. Close this and open it again to retry.</string>

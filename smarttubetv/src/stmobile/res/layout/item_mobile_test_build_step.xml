@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One step of a test build's sheet: its number on a line that leads to the next, its actions and
+     expected results filled in by TestBuildSheet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="28dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/test_build_step_number"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/mobile_test_build_number_bg"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:textColor="@color/mobile_test_build_number_text"
+            android:textSize="14dp"
+            tools:ignore="SpUsage"
+            tools:text="1" />
+
+        <View
+            android:id="@+id/test_build_step_rail"
+            android:layout_width="2dp"
+            android:layout_height="0dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="2dp"
+            android:layout_weight="1"
+            android:background="@color/mobile_color_divider" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/test_build_step_items"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingBottom="20dp">
+
+        <TextView
+            android:id="@+id/test_build_step_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:minHeight="28dp"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="@dimen/mobile_settings_row_title_size"
+            tools:targetApi="p"
+            tools:text="Cancel a download" />
+
+    </LinearLayout>
+
+</LinearLayout>

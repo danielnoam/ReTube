@@ -13,7 +13,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.BaseAdapter;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -58,7 +57,7 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
     private TextView mTitle;
     @Nullable private AlertDialog mDialog;
     /** Settings > About > Test builds only: a build's version and what to test. */
-    @Nullable private TestBuildPanel mTestBuildPanel;
+    @Nullable private TestBuildSheet mTestBuildSheet;
     @Nullable private String mHighlight;
     /**
      * NEWTUBE(import): Android's file picker, for rows that read a file (Backup > Import). The
@@ -181,13 +180,6 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
                         getResources().getDisplayMetrics().heightPixels / 4);
             }
         }
-        if (SettingsPages.TEST_BUILDS.equals(mPageId)) {
-            FrameLayout root = new FrameLayout(requireContext());
-            root.addView(view);
-            mTestBuildPanel = new TestBuildPanel(root, view);
-            requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), mTestBuildPanel.backCallback());
-            return root;
-        }
         return view;
     }
 
@@ -306,7 +298,10 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
             mDialog.dismiss();
             mDialog = null;
         }
-        mTestBuildPanel = null;
+        if (mTestBuildSheet != null) {
+            mTestBuildSheet.dismiss();
+            mTestBuildSheet = null;
+        }
         super.onDestroyView();
     }
 
@@ -316,14 +311,21 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
             return;
         }
         SettingsPages.Page page = SettingsPages.TEST_BUILDS.equals(mPageId)
-                ? TestBuildPages.testBuilds(requireContext(), (build, arrow) -> {
-                    if (mTestBuildPanel != null) {
-                        mTestBuildPanel.open(build, arrow);
-                    }
-                })
+                ? TestBuildPages.testBuilds(requireContext(), this::showTestBuild)
                 : SettingsPages.build(requireContext(), mPageId);
         mTitle.setText(page.title);
         mAdapter.submit(page.rows);
+        if (mTestBuildSheet != null) {
+            mTestBuildSheet.refresh();
+        }
+    }
+
+    private void showTestBuild(TestBuilds.Build build) {
+        if (mTestBuildSheet != null) {
+            mTestBuildSheet.dismiss();
+        }
+        mTestBuildSheet = new TestBuildSheet(requireContext(), build, () -> TestBuildPages.tap(this, build));
+        mTestBuildSheet.show();
     }
 
     /** Opens another page of the tree on top of this one. */

@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
+
 import org.junit.Test;
 
 /** What the Test builds panel takes from a pull request's description. Shapes of real ones. */
@@ -48,5 +50,37 @@ public class TestNotesTest {
         assertEquals("A paused video keeps its track.", notes.text);
         assertEquals("", TestNotes.parse("").text);
         assertEquals("", TestNotes.parse(SIGNATURE).text);
+    }
+
+    @Test
+    public void readsStepsWithTheirExpectedResults() {
+        TestNotes notes = TestNotes.parse("## What to test\r\nInstall this build first.\r\n\r\n1. **Open the sheet**\r\n"
+                + "   - Go to **Settings › About**\r\n     and `wait`\r\n   - Tap [the arrow](https://x.y)\r\n   - [ ] It slides *up*\r\n"
+                + "   - [x] The page stays behind\r\n\r\n2. Cancel\r\n   - [ ] It stops\r\n\r\n## Privacy\r\nNone" + SIGNATURE);
+        assertEquals("Install this build first.", notes.intro);
+        assertEquals(2, notes.steps.size());
+        TestNotes.Step open = notes.steps.get(0);
+        assertEquals("Open the sheet", open.title);
+        assertEquals(Arrays.asList("Go to **Settings › About** and wait", "Tap the arrow"), open.actions);
+        assertEquals(Arrays.asList("It slides up", "The page stays behind"), open.expected);
+        assertEquals("Cancel", notes.steps.get(1).title);
+        assertEquals(Arrays.asList("It stops"), notes.steps.get(1).expected);
+    }
+
+    @Test
+    public void anythingElseStaysPlainText() {
+        String[] bodies = {
+                "## What to test\n1. Tap it: it stops.\n2. Tap again.", // no expected results
+                "## What to test\n- [ ] It stops\n- [ ] It starts", // no steps
+                "## What to test\n1. Tap it\n   - [ ] It stops\n\nAnd one more thing.",
+                "## What to test\n1. Tap it\n   - [ ] It stops\n### Then\n2. Wait",
+        };
+        for (String body : bodies) {
+            TestNotes notes = TestNotes.parse(body);
+            assertTrue(body, notes.listed);
+            assertTrue(body, notes.steps.isEmpty());
+            assertFalse(body, notes.text.isEmpty());
+        }
+        assertTrue(TestNotes.parse(bodies[2]).text.endsWith("And one more thing."));
     }
 }

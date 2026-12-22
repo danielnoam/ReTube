@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What should happen in a step: ticked once it did. The whole box is the target. The theme makes this
+     a MaterialCheckBox, which would paint its own colour over the box and its tick. -->
+<CheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:background="@drawable/mobile_test_build_check_bg"
+    android:button="@drawable/mobile_test_build_box"
+    android:gravity="top|start"
+    android:lineSpacingMultiplier="1.1"
+    android:minHeight="48dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="14dp"
+    android:textColor="@color/mobile_settings_test_build_ready"
+    android:textSize="14sp"
+    app:useMaterialThemeColors="false" />

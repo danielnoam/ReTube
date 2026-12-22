@@ -1,12 +1,13 @@
 package com.newtube.mobile.update;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * What a pull request's description says to test, as plain text for the Test builds panel. Pull
+ * What a pull request's description says to test, for a test build's sheet. Pull
  * requests should have a "## What to test" section (docs/releases/TEST-BUILDS.md); older ones say it
  * in other words, so this looks, in order, for:
  * <ol>
@@ -15,6 +16,10 @@ import java.util.regex.Pattern;
  *     <li>a section titled like "Not tested" or "Not checked".</li>
  * </ol>
  * With none of them it is the description's first section, and {@link #listed} is false.
+ *
+ * <p>Numbered steps with their expected results as task list items ({@code - [ ] It stops}) are read
+ * into {@link #steps}, which the sheet shows with a checkbox for each result. Anything else is only
+ * {@link #text}, so a description written another way loses nothing.</p>
  */
 public final class TestNotes {
     private static final Pattern HEADING = Pattern.compile("^\\s{0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$");
@@ -24,28 +29,97 @@ public final class TestNotes {
     private static final Pattern NOT_TESTED = Pattern.compile("\\b(not|never) (yet )?(tested|checked|verified)\\b|\\buntested\\b",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern TO_TRY_LINE = Pattern.compile("\\b(to (try|test)( it| this)?( (on|in|with) [^:]{1,40})?|on a (phone|device)):", Pattern.CASE_INSENSITIVE);
+    private static final Pattern STEP = Pattern.compile("^\\d+[.)]\\s+(.+)$");
     private static final Pattern BULLET = Pattern.compile("^(\\s*)[-*+]\\s+(\\[[ xX]\\]\\s+)?");
 
     /** Empty when the description is. */
     public final String text;
     /** False: the description doesn't say what to test, and {@link #text} is its opening instead. */
     public final boolean listed;
+    /** What stands before the first step ("Install this build first"); empty without steps. */
+    public final String intro;
+    /** Empty when the description has no steps with expected results. */
+    public final List<Step> steps;
 
-    private TestNotes(String text, boolean listed) {
-        this.text = text;
+    /** One numbered step. {@code actions} and {@code expected} keep their {@code **bold**} marks. */
+    public static final class Step {
+        public final String title;
+        public final List<String> actions = new ArrayList<>();
+        /** What should happen: a checkbox each. */
+        public final List<String> expected = new ArrayList<>();
+
+        Step(String title) {
+            this.title = title;
+        }
+    }
+
+    private TestNotes(List<String> lines, boolean listed) {
+        this.text = plain(lines);
         this.listed = listed;
+        List<String> before = new ArrayList<>();
+        List<Step> found = listed ? steps(lines, before) : Collections.emptyList();
+        this.steps = Collections.unmodifiableList(found);
+        this.intro = found.isEmpty() ? "" : plain(before);
     }
 
     static TestNotes parse(String body) {
         List<String> lines = lines(body);
-        String found = section(lines, TO_TEST);
+        List<String> found = section(lines, TO_TEST);
         if (found.isEmpty()) {
-            found = steps(lines);
+            found = toTry(lines);
         }
         if (found.isEmpty()) {
             found = section(lines, NOT_TESTED);
         }
         return found.isEmpty() ? new TestNotes(opening(lines), false) : new TestNotes(found, true);
+    }
+
+    /**
+     * The numbered steps, and in {@code before} what precedes them. Empty when none of them has an
+     * expected result, or when there is something here this can't place.
+     */
+    private static List<Step> steps(List<String> lines, List<String> before) {
+        int base = base(lines);
+        List<Step> steps = new ArrayList<>();
+        List<String> items = null; // where the last item went, for a line that carries it on
+        boolean checks = false;
+        boolean afterBlank = false;
+        for (String line : lines) {
+            if (line.trim().isEmpty()) {
+                afterBlank = true;
+                if (steps.isEmpty()) {
+                    before.add(line);
+                }
+                continue;
+            }
+            int indent = indent(line) - base;
+            String text = line.trim();
+            Matcher step = STEP.matcher(text);
+            Matcher bullet = BULLET.matcher(text);
+            if (HEADING.matcher(line).matches()) {
+                return Collections.emptyList();
+            } else if (indent <= 0 && step.matches()) {
+                steps.add(new Step(plain(Collections.singletonList(step.group(1)))));
+                items = null;
+            } else if (steps.isEmpty()) {
+                before.add(line);
+            } else if (indent <= 0) {
+                return Collections.emptyList();
+            } else if (bullet.find()) {
+                Step last = steps.get(steps.size() - 1);
+                boolean check = bullet.group(2) != null;
+                checks |= check;
+                items = check ? last.expected : last.actions;
+                items.add(inline(text.substring(bullet.end())));
+            } else if (items != null && !afterBlank) {
+                items.set(items.size() - 1, items.get(items.size() - 1) + " " + inline(text));
+            } else {
+                items = steps.get(steps.size() - 1).actions;
+                items.add(inline(text));
+            }
+            afterBlank = false;
+        }
+        return checks ? steps : Collections.emptyList();
     }
 
     /** The description without HTML comments, and up to the signature Claude Code puts at its end. */
@@ -63,7 +137,7 @@ public final class TestNotes {
     }
 
     /** What is under the first heading that matches, down to the next heading of its level or above. */
-    private static String section(List<String> lines, Pattern title) {
+    private static List<String> section(List<String> lines, Pattern title) {
         for (int i = 0; i < lines.size(); i++) {
             Matcher heading = HEADING.matcher(lines.get(i));
             if (!heading.matches() || !title.matcher(heading.group(2)).find()) {
@@ -77,16 +151,16 @@ public final class TestNotes {
                 }
                 end++;
             }
-            String text = plain(lines.subList(i + 1, end));
-            if (!text.isEmpty()) {
-                return text;
+            List<String> found = lines.subList(i + 1, end);
+            if (!plain(found).isEmpty()) {
+                return found;
             }
         }
-        return "";
+        return Collections.emptyList();
     }
 
     /** "To try on the test build: ..." inside another section: the rest of the line and what is indented under it. */
-    private static String steps(List<String> lines) {
+    private static List<String> toTry(List<String> lines) {
         for (int i = 0; i < lines.size(); i++) {
             Matcher line = TO_TRY_LINE.matcher(lines.get(i));
             if (!line.find()) {
@@ -103,15 +177,14 @@ public final class TestNotes {
                 }
                 found.add(next);
             }
-            String text = plain(found);
-            if (!text.isEmpty()) {
-                return text;
+            if (!plain(found).isEmpty()) {
+                return found;
             }
         }
-        return "";
+        return Collections.emptyList();
     }
 
-    private static String opening(List<String> lines) {
+    private static List<String> opening(List<String> lines) {
         List<String> found = new ArrayList<>();
         for (String line : lines) {
             if (HEADING.matcher(line).matches()) {
@@ -122,7 +195,18 @@ public final class TestNotes {
                 found.add(line);
             }
         }
-        return plain(found);
+        return found;
+    }
+
+    /** The smallest indent of a line that says something. */
+    private static int base(List<String> lines) {
+        int base = Integer.MAX_VALUE;
+        for (String line : lines) {
+            if (!line.trim().isEmpty()) {
+                base = Math.min(base, indent(line));
+            }
+        }
+        return base;
     }
 
     private static int indent(String line) {
@@ -135,12 +219,7 @@ public final class TestNotes {
 
     /** Markdown as plain text: bullets as dots, links as their words, no emphasis or code marks. */
     static String plain(List<String> lines) {
-        int base = Integer.MAX_VALUE;
-        for (String line : lines.isEmpty() ? lines : lines.subList(lines.get(0).trim().isEmpty() ? 1 : 0, lines.size())) {
-            if (!line.trim().isEmpty()) {
-                base = Math.min(base, indent(line));
-            }
-        }
+        int base = base(lines);
         StringBuilder out = new StringBuilder();
         for (String line : lines) {
             String text = line.substring(Math.min(base, indent(line)));
@@ -148,12 +227,16 @@ public final class TestNotes {
             if (heading.matches()) {
                 text = heading.group(2);
             }
-            text = BULLET.matcher(text).replaceFirst("$1• ")
-                    .replaceAll("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1")
-                    .replaceAll("\\*\\*|__|`", "")
-                    .replaceAll("(?<![\\w*])\\*([^*\\s][^*]*)\\*(?![\\w*])", "$1");
+            text = inline(BULLET.matcher(text).replaceFirst("$1• ")).replace("**", "");
             out.append(text.replaceFirst("\\s+$", "")).append('\n');
         }
         return out.toString().replaceAll("\n{3,}", "\n\n").trim();
+    }
+
+    /** One line without its links, code and emphasis marks; {@code **bold**} stays. */
+    private static String inline(String text) {
+        return text.replaceAll("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1")
+                .replaceAll("__|`", "")
+                .replaceAll("(?<![\\w*])\\*([^*\\s][^*]*)\\*(?![\\w*])", "$1");
     }
 }

@@ -10,6 +10,8 @@ import android.text.format.Formatter;
 import android.text.style.ForegroundColorSpan;
 
 import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -24,14 +26,14 @@ final class TestBuildPages {
     private TestBuildPages() {
     }
 
-    /** Opens a build's details; {@code arrow} is the button that was tapped. */
+    /** Opens a build's details. */
     interface Details {
-        void open(TestBuilds.Build build, android.view.View arrow);
+        void open(TestBuilds.Build build);
     }
 
     /** The page as the search index reads it. */
     static SettingsPages.Page testBuilds(Context context) {
-        return testBuilds(context, (build, arrow) -> { });
+        return testBuilds(context, build -> { });
     }
 
     static SettingsPages.Page testBuilds(Context context, Details details) {
@@ -53,8 +55,8 @@ final class TestBuildPages {
         for (TestBuilds.Build build : TestBuilds.builds()) {
             SettingsRow row = SettingsRow.action(build.title, rowSummary(context, build, false), page -> tap(page, build));
             addCancel(context, row, build);
-            row.endButton(R.drawable.ic_mobile_stats_chevron_left, context.getString(R.string.mobile_settings_test_build_details),
-                    arrow -> details.open(build, arrow));
+            row.endButton(R.drawable.ic_mobile_test_build_details, context.getString(R.string.mobile_settings_test_build_details),
+                    arrow -> details.open(build));
             rows.add(row);
         }
 
@@ -99,12 +101,58 @@ final class TestBuildPages {
         return TextUtils.concat(meta + "\n" + (built != null ? built + "\n" : ""), action(context, build, release));
     }
 
+    /** The button of a build's sheet, in the state its download is in. */
+    static final class SheetAction {
+        final String text;
+        final boolean enabled;
+        /** 0: none. */
+        @DrawableRes final int icon;
+
+        private SheetAction(String text, boolean enabled, @DrawableRes int icon) {
+            this.text = text;
+            this.enabled = enabled;
+            this.icon = icon;
+        }
+    }
+
+    /** Null when the build has no APK for this phone. */
+    @Nullable
+    static SheetAction sheetAction(Context context, TestBuilds.Build build) {
+        if (build.apkUrl == null) {
+            return null;
+        }
+        TestBuilds.Dl state = TestBuilds.dlStateOf(build);
+        if (state == TestBuilds.Dl.DOWNLOADING) {
+            return new SheetAction(context.getString(R.string.mobile_settings_test_build_sheet_cancel,
+                    TestBuilds.percent(TestBuilds.dlBytes(), TestBuilds.dlTotal())), true, R.drawable.ic_sheet_close);
+        }
+        if (isInstalled(build)) {
+            return new SheetAction(context.getString(R.string.mobile_settings_test_build_installed), false, R.drawable.ic_mobile_check);
+        }
+        if (TestBuilds.dlState() == TestBuilds.Dl.DOWNLOADING) {
+            return new SheetAction(context.getString(R.string.mobile_settings_test_build_busy), false, 0);
+        }
+        if (state == TestBuilds.Dl.READY) {
+            return new SheetAction(context.getString(R.string.mobile_settings_test_build_sheet_install), true, 0);
+        }
+        if (state == TestBuilds.Dl.FAILED) {
+            return new SheetAction(context.getString(R.string.mobile_settings_test_build_sheet_retry), true, R.drawable.ic_menu_download);
+        }
+        return new SheetAction(build.apkSize > 0
+                ? context.getString(R.string.mobile_settings_test_build_sheet_download_size, Formatter.formatShortFileSize(context, build.apkSize))
+                : context.getString(R.string.mobile_settings_test_build_sheet_download), true, R.drawable.ic_menu_download);
+    }
+
+    private static boolean isInstalled(TestBuilds.Build build) {
+        return TestBuilds.isTestBuild() && !build.commit.isEmpty() && build.commit.startsWith(TestBuilds.installedCommit());
+    }
+
     private static CharSequence action(Context context, TestBuilds.Build build, boolean release) {
         TestBuilds.Dl state = TestBuilds.dlStateOf(build);
         if (state == TestBuilds.Dl.DOWNLOADING) {
             return colored(context, TestBuilds.downloadingText(context), R.color.mobile_settings_test_build_downloading);
         }
-        if (!release && TestBuilds.isTestBuild() && !build.commit.isEmpty() && build.commit.startsWith(TestBuilds.installedCommit())) {
+        if (!release && isInstalled(build)) {
             return colored(context, context.getString(R.string.mobile_settings_test_build_installed), R.color.mobile_settings_test_build_ready);
         }
         if (state == TestBuilds.Dl.READY) {
@@ -126,7 +174,7 @@ final class TestBuildPages {
         return colored;
     }
 
-    private static void tap(SettingsPageFragment page, TestBuilds.Build build) {
+    static void tap(SettingsPageFragment page, TestBuilds.Build build) {
         if (build.apkUrl == null) {
             return;
         }

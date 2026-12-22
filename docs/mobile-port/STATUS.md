@@ -9,7 +9,7 @@ Phone-only: the TV flavors, vendored ExoPlayer fork and Leanback modules were
 deleted. Playback uses Media3 1.10.1 with embedded Cronet and an OkHttp fallback.
 Toolchain: AGP 9.2.1 / Gradle 9.6.1 / compileSdk 37 / targetSdk 37 / minSdk 24.
 
-## Test builds page: cancel, background download, details panel (2026-12-22, branch claude/clever-wright-gr181x, not yet on a device)
+## Test builds page: cancel, background download, details sheet (2026-12-22, branch claude/clever-wright-gr181x, not yet on a device)
 
 Settings › About › Test builds. How it works: `docs/releases/TEST-BUILDS.md`.
 
@@ -20,10 +20,12 @@ Settings › About › Test builds. How it works: `docs/releases/TEST-BUILDS.md`
   remembered by tag and commit, so it survives a process death and never passes for a newer build.
 - **The list stays** while it refreshes. It shared one thread with the download, so coming back to the page
   mid-download used to show "Looking for test builds…" until the download ended.
-- State colours, the APK's size, and the arrow's panel (`TestBuildPanel`) with the version and what to test.
+- State colours, the APK's size, and the arrow's sheet (`TestBuildSheet`): the version, the steps to test with
+  a checkbox for each expected result (`TestChecks` keeps the ticks by tag and commit), and the download.
 
 To check on a phone: Home and screen off mid-download, both notifications, the install from the
-notification (app open and closed), the panel's slide and Back.
+notification (app open and closed), the sheet (scroll, swipe down, landscape, light theme) and its ticks after
+installing the build.
 
 ## Playlist ⋮ menu: save, download and more (2026-12-21, branch claude/fervent-albattani-scq2ld, Trello "Playlist ⋮ menu: save, download and more", tested on a phone 2026-12-22)
 
